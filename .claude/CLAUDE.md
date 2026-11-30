@@ -52,6 +52,9 @@ kolumnę „Stan” w `docs/roadmap.md`.
 - repozytorium `github.com/polestorm/goxsdgo` (publiczne od 2026-11-26, wydanie v0.1.0); commit i push tylko na prośbę właściciela.
 
 Zasady:
+- **reguły wspólne rodziny go*go** są w globalnym `~/.claude/CLAUDE.md` (sekcja „Układ repozytoriów go*go”
+  oraz sekcje o atrybucji commitów, tagach, języku kodu, porównaniach i fuzzingu) i nie są tu powtarzane; ten
+  plik podaje tylko to, co własne dla projektu, oraz odstępstwa, które mają pierwszeństwo;
 - **czysty rodowód** (`docs/provenance.md`): piszemy z rekomendacji W3C. Nie czytaj, nie kopiuj i nie przenoś kodu
   innych walidatorów XSD ani parserów XML z walidacją (libxml2, Xerces, Saxon, xmlschema dla Pythona, lxml,
   go-libxml2, helium, walidatory XSD w Go i podobne). Wolno uruchamiać je jako czarną skrzynkę, żeby porównać wynik.
@@ -72,24 +75,13 @@ Zasady:
   `go test ./xsd ./internal/datatypes -update` (flagę `-update` mają tylko pakiety z zapadkami); walidator odniesienia: `tools/compare` (polecenia w `docs/testing.md`);
 - **żadnych prawdziwych danych podatników ani klientów w korpusie**: tylko przykłady opublikowane przez MF i dokumenty
   syntetyczne (`testdata/README.md`);
-- nazwy plików, pakietów i identyfikatorów po angielsku; komentarze i dokumentacja po polsku; po angielsku: `README.md`,
-  `docs/comparison.md`, `docs/contested-cases.md` (generuje `tools/bench`), `docs/provenance.md`, `docs/migrating-from-libxml2.md`, `docs/methodology.md`, `docs/results/`, `xmlreader/README.md`, `CHANGELOG.md` i `docs/known-issues.md` (strony
-  publiczne) oraz komentarze
-  dokumentacyjne publicznego API (opis pakietu, eksportowane typy, funkcje, metody, stałe, zmienne i pola struktur
-  w `xsd/` i `xmlreader/`), bo
-  pokazuje je pkg.go.dev (decyzja właściciela z 2026-11-25, jak w gomdgo); komentarze wewnętrzne i pakiety
-  `internal/` zostają po polsku;
-  komunikaty błędów biblioteki po angielsku, ze stałym kodem do tłumaczenia przez wywołującego;
+- po angielsku są też `docs/comparison.md`, `docs/contested-cases.md` (generuje `tools/bench`),
+  `docs/provenance.md`, `docs/migrating-from-libxml2.md`, `docs/methodology.md`, `docs/results/`,
+  `xmlreader/README.md`, `CHANGELOG.md` i `docs/known-issues.md` (strony publiczne); publiczne API to `xsd/`
+  i `xmlreader/`;
 - każdy obsługiwany element rekomendacji ma wymaganie w `requirements/` i test, który je wskazuje;
-- każda decyzja = plik w `docs/adr/`; pytania bez decyzji w `docs/adr/open-questions.md`;
-- liczby (zaliczone przypadki, zgodność z odniesieniem) są datowane i podpisane sposobem pomiaru;
-- opisy commitów po angielsku; przed commitem muszą przechodzić `gofmt`, `go vet ./...` i `go test ./...`;
-- opis commita kończy się jedną linią `Made with the help of Claude Code` (po pustym wierszu); nie dopisuj
-  `Co-Authored-By` ani `Claude-Session` (decyzja właściciela z 2026-11-25, jak w gomdgo, gopdfgo i gomermaidgo;
-  tego dnia przepisano opisy wszystkich commitów, więc ich identyfikatory się zmieniły);
-- **porównania z konkurencją są powtarzalne** (reguła globalna): każda liczba w README i `docs/comparison.md` ma
-  dane wejściowe z `tools/fetch` albo generatora, polecenie w `docs/methodology.md` i surowy wynik w `docs/results/`
-  (`go -C tools/bench run . -root ../.. publish`); żadnej liczby z korpusu prywatnego w porównaniu;
+- **porównania z konkurencją**: dane wejściowe z `tools/fetch` albo generatora, polecenie
+  w `docs/methodology.md`, surowy wynik w `docs/results/` (`go -C tools/bench run . -root ../.. publish`);
 - **komunikaty dla ludzi (EN/PL) są w prywatnym `../goxsdgo-messages`** (`github.com/polestorm/goxsdgo-messages`,
   wydzielone 2026-11-26 z historią); polskich tekstów komunikatów nie dopisujemy do tego repozytorium ani do jego
   dokumentów (decyzja właściciela). Nowy albo zmieniony kod w `xsd/codes.go` wymaga wpisu
@@ -103,8 +95,7 @@ Zasady:
   `goxsdgo/xmlreader` to przestarzała warstwa zgodności (aliasy, API v0.3.0): bez nowych funkcji przekazujących.
   Podbicie wersji goxmlgo: wpis w `CHANGELOG.md`, zrzut `TestDumpErrors` przed i po, K1–K3, pomiar szybkości;
   wymagania delegowane w `requirements/xml.md` i `datatypes.md` wskazują wersję z `go.mod` (test to sprawdza);
-- w katalogu głównym trzymamy tylko `README.md`, `CHANGELOG.md`, `LICENSE`, `NOTICE`, `go.mod` (i `.gitignore`); ten
-  plik leży w `.claude/CLAUDE.md`;
+- **odstępstwo od układu rodziny**: w katalogu głównym są też `CHANGELOG.md` i `go.sum`;
 - **teczka walidacyjna** (dla odbiorców walidujących moduł, np. QMS `module-validation.md`): każda zmiana ma wpis
   w `CHANGELOG.md` z klasą wpływu 0–3 i ID wymagań; `docs/known-issues.md` aktualne przed tagiem; `docs/risk.md`
   (ryzyka bez klas, klasy nadaje odbiorca) i `docs/design.md` przeglądane przy zmianach klasy 2 i 3; tagi
