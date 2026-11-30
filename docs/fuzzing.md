@@ -185,3 +185,19 @@ następnego wydania. Zamiast niej paczka z `72166c9` w `~/fuzz/goxsdgo/72166c9/`
 skopiować `~/fuzz/goxsdgo/72166c9/fuzzpack/work/journal.tsv` i `go -C tools/fuzz run . -root ../.. -import
 journal.tsv`, potem zbudować pakiet dowodów. Przy kolejnym restarcie NAS-a zadanie trzeba ustawić ponownie
 (`grep goxsdgo ~/fuzz/queue.log`, `ps … | grep queue.sh`).
+
+## Wynik kampanii na Synology (2026-11-29 06:18 – 2026-11-30 06:18): K5 dla v0.6.0
+
+Zadanie ruszyło 2026-11-29 06:18 i skończyło się 2026-11-30 06:18 (`rc=0`): 6 przebiegów, 24,0 h zegarowo na
+Synology (Celeron J4125, 3 workery), 4 900 896 467 wykonań, 0 błędów. Kod biblioteki `72166c9` to kod wydania
+v0.6.0, więc K5 (≥ 24 h bez paniki) jest spełnione dla v0.6.0. Następne kampanie idą na Mac mini M5 Pro (pierwszy
+wybór od 2026-11-30), Synology jest zapasem.
+
+| Data | Commit | Pakiet | Fuzzer | Czas | Wykonania | Wynik |
+|---|---|---|---|---|---|---|
+| 2026-11-29 06:18 | `72166c9` | ./internal/datatypes | `FuzzDecimal` | 4h0m0s | 1470519052 | ok (Synology) |
+| 2026-11-29 10:18 | `72166c9` | ./internal/datatypes | `FuzzLexical` | 4h0m0s | 1093322997 | ok (Synology) |
+| 2026-11-29 14:18 | `72166c9` | ./internal/regex | `FuzzRegexTranslate` | 4h0m1s | 907409806 | ok (Synology) |
+| 2026-11-29 18:18 | `72166c9` | ./internal/schema | `FuzzContentModel` | 4h0m0s | 1085091509 | ok (Synology) |
+| 2026-11-29 22:18 | `72166c9` | ./xsd | `FuzzCompile` | 4h0m0s | 150071530 | ok (Synology) |
+| 2026-11-30 02:18 | `72166c9` | ./xsd | `FuzzValidate` | 4h0m3s | 194481573 | ok (Synology) |
