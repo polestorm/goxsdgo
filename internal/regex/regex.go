@@ -10,6 +10,7 @@ package regex
 import (
 	"fmt"
 	"regexp"
+	"regexp/syntax"
 	"strconv"
 	"strings"
 	"sync"
@@ -63,9 +64,9 @@ func Compile(pattern string) (*Regexp, error) {
 	if err != nil {
 		return nil, err
 	}
-	re, err := regexp.Compile(re2)
+	re, err := compileRE2(pattern, re2)
 	if err != nil {
-		return nil, &Error{Code: CodeTooLarge, Pattern: pattern, Message: err.Error()}
+		return nil, err
 	}
 	r := &Regexp{src: pattern, re: re}
 	if usesNames {
@@ -73,11 +74,65 @@ func Compile(pattern string) (*Regexp, error) {
 		if err != nil {
 			return nil, err
 		}
-		if r.re5, err = regexp.Compile(re25); err != nil {
-			return nil, &Error{Code: CodeTooLarge, Pattern: pattern, Message: err.Error()}
+		if r.re5, err = compileRE2(pattern, re25); err != nil {
+			return nil, err
 		}
 	}
 	return r, nil
+}
+
+// maxProgram ogranicza szacowany rozmiar programu RE2 (liczbę instrukcji po rozwinięciu liczników). Długość
+// tekstu (maxExpansion) nie wystarcza: tekst X{1000} jest krótki, a program ma 1000 kopii X, więc kopie
+// zewnętrznego licznika z dużym licznikiem w środku dawały ponad 10 GB pamięci przy kompilacji
+// (FuzzRegexTranslate, 2026-12-03, KI-15). Limit w regexp/syntax liczy tylko iloczyny zagnieżdżonych liczników.
+const maxProgram = 1 << 20
+
+// compileRE2 kompiluje przetłumaczone wyrażenie, gdy jego program zmieści się w maxProgram.
+func compileRE2(pattern, re2 string) (*regexp.Regexp, error) {
+	tree, err := syntax.Parse(re2, syntax.Perl)
+	if err != nil {
+		return nil, &Error{Code: CodeTooLarge, Pattern: pattern, Message: err.Error()}
+	}
+	if programSize(tree) > maxProgram {
+		return nil, &Error{Code: CodeTooLarge, Pattern: pattern, Message: "expression too large after expanding quantifiers"}
+	}
+	re, err := regexp.Compile(re2)
+	if err != nil {
+		return nil, &Error{Code: CodeTooLarge, Pattern: pattern, Message: err.Error()}
+	}
+	return re, nil
+}
+
+// programSize szacuje od góry liczbę instrukcji programu RE2 dla drzewa re: licznik {n,m} to m kopii
+// poddrzewa (n+1 bez górnej granicy), konkatenacja i alternatywa to suma. Wynik nasyca się powyżej
+// maxProgram, więc nie przepełnia int.
+func programSize(re *syntax.Regexp) int {
+	add := func(a, b int) int { return min(a+b, maxProgram+1) }
+	mul := func(a, n int) int {
+		if n != 0 && a > (maxProgram+1)/n {
+			return maxProgram + 1
+		}
+		return min(a*n, maxProgram+1)
+	}
+	switch re.Op {
+	case syntax.OpLiteral:
+		return max(len(re.Rune), 1)
+	case syntax.OpCapture, syntax.OpStar, syntax.OpPlus, syntax.OpQuest:
+		return add(programSize(re.Sub[0]), 2)
+	case syntax.OpRepeat:
+		n := re.Max
+		if n == -1 {
+			n = re.Min + 1
+		}
+		return add(mul(programSize(re.Sub[0]), n), n)
+	case syntax.OpConcat, syntax.OpAlternate:
+		s := len(re.Sub)
+		for _, sub := range re.Sub {
+			s = add(s, programSize(sub))
+		}
+		return s
+	}
+	return 1
 }
 
 // MatchString mówi, czy cały napis s należy do języka wyrażenia (klasy nazw według XML 1.0 Second Edition).

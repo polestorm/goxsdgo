@@ -33,7 +33,9 @@ niejednoznacznie; ten ADR zapisuje rozstrzygnięcia.
    z dodatku E. -0001-02-29 jest więc niepoprawne. W XSD 1.1 (rok 0000 jako 1 p.n.e.) byłoby inaczej.
 6. **Ograniczenia implementacji** (część 2 wymaga ich udokumentowania): rok do 12 cyfr, pola duration do 15 cyfr,
    decimal, ułamek sekundy i liczba sekund w duration bez ograniczenia. Przekroczenie limitu oznacza literał
-   spoza przestrzeni leksykalnej (cvc-datatype-valid.1.2.1).
+   spoza przestrzeni leksykalnej (cvc-datatype-valid.1.2.1). Postać kanoniczna duration mieści się w tych limitach
+   (poprawka z 2026-12-03, KI-14): ponad 999999999999999 dni zapisujemy samymi sekundami, a lata ponad limit
+   dopełniamy miesiącami (`P999999999999999Y12M`).
 7. **Kody błędów.** Walidacja tekstu: identyfikatory reguł z rekomendacji (`cvc-datatype-valid.1.2.1`, `.1.2.2`,
    `.1.2.3`, `cvc-pattern-valid`, `cvc-enumeration-valid`, `cvc-length-valid`, `cvc-minLength-valid`,
    `cvc-maxLength-valid`, `cvc-minInclusive-valid`, `cvc-maxInclusive-valid`, `cvc-minExclusive-valid`,
@@ -50,7 +52,9 @@ niejednoznacznie; ten ADR zapisuje rozstrzygnięcia.
    - **Liczniki powyżej 1000** (granica `regexp/syntax`): `X{n,m}` rozkładamy na odcinki po 1000
      (`X{0,2500}` ≡ `X{0,1000}X{0,1000}X{0,500}`, ten sam język). Gdy X sam zawiera licznik i iloczyn
      przekroczyłby 1000, rozwijamy zewnętrzny licznik na kopie X. Wyrażenie dłuższe po rozwinięciu niż 1 MiB
-     dostaje `regex-too-large`.
+     dostaje `regex-too-large`; tak samo wyrażenie, którego program RE2 miałby ponad 2^20 instrukcji (szacunek
+     na drzewie `regexp/syntax` przed kompilacją: licznik razy rozmiar poddrzewa; od 2026-12-04, KI-15). Sam limit
+     tekstu nie wystarczał: `X{1000}` to krótki tekst i 1000 kopii X w programie.
    - **`\i` i `\c`** według produkcji Letter i NameChar z XML 1.0 Second Edition (dodatek B), bo do niej odsyła
      część 2. Tablice generuje `internal/regex/gentables.go` z tekstu rekomendacji, z sumą SHA-256 źródła.
    - **Bloki:** Unicode 3.1 Blocks.txt bez bloków surogatów. Generator sprawdza, że wszystkie 85 wierszy tablicy

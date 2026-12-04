@@ -53,7 +53,7 @@ zebrane w jednym miejscu i pomiary względem libxml2, także na prywatnym korpus
    | dokumenty schematu | `Config.MaxDocuments` | 1000 |
    | zagnieżdżenie include, import, redefine | `Config.MaxDepth` | 64 |
    | konfiguracje liczników w jednym modelu | `schema.MaxConfigurations` | 1024 |
-   | rozmiar wzorca po rozwinięciu liczników | `internal/regex` | 1 MiB tekstu RE2 (`regex-too-large`) |
+   | rozmiar wzorca po rozwinięciu liczników | `internal/regex` | 1 MiB tekstu RE2 i 2^20 instrukcji programu RE2 (`regex-too-large`; drugi limit od 2026-12-04, KI-15) |
 
    Nowe w API: `xsd.DocumentLimits`, `Config.Document` i `DefaultDocumentLimits()` (zgodnie wstecz: wartość zerowa
    to wartości domyślne, ujemna wyłącza limit). Wcześniej limity czytnika dokumentu nie były dostępne przez `xsd`.

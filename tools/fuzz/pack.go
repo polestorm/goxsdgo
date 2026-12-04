@@ -62,7 +62,9 @@ func pack(root, dir string, fuzzers []fuzzer, targets []string, withData bool) e
 			if err != nil {
 				return err
 			}
-			cmd := exec.Command("go", "test", "-c", "-o", out, p)
+			// -fuzz=Fuzz: binarka z instrumentacją pokrycia; bez niej fuzzer mutuje ziarna na ślepo (ostrzeżenie
+			// „not built with coverage instrumentation”), tak biegły kampanie z paczki do 2026-11-30.
+			cmd := exec.Command("go", "test", "-c", "-fuzz=Fuzz", "-o", out, p)
 			cmd.Dir = root
 			cmd.Env = append(os.Environ(), "GOOS="+goos, "GOARCH="+goarch, "CGO_ENABLED=0")
 			if b, err := cmd.CombinedOutput(); err != nil {
@@ -277,10 +279,13 @@ func importJournal(src, journal, host string) error {
 		}
 		secs, _ := strconv.ParseInt(cols[4], 10, 64)
 		execs, _ := strconv.ParseInt(cols[5], 10, 64)
+		// Wynik jest w ostatniej kolumnie: dziennik run.sh z paczki ma 7 kolumn, a kolejka stacji M5 Pro i M6
+		// dopisuje przed wynikiem liczbę procesów (8 kolumn).
+		res := cols[len(cols)-1]
 		r := result{fuzzer: fuzzer{pkg: cols[2], name: cols[3]}, start: start, elapsed: time.Duration(secs) * time.Second,
-			execs: execs, commit: cols[1], ok: cols[6] == "ok"}
+			execs: execs, commit: cols[1], ok: res == "ok"}
 		if !r.ok {
-			r.detail = cols[6]
+			r.detail = res
 		}
 		r.host = host
 		rs = append(rs, r)

@@ -644,15 +644,31 @@ func (d *DurationValue) compare(e *DurationValue) Order {
 	return result
 }
 
+// maxDurationField to największa wartość pola duration, która mieści się w limicie maxDurationDigits.
+var maxDurationField = func() int64 {
+	n := int64(1)
+	for range maxDurationDigits {
+		n *= 10
+	}
+	return n - 1
+}()
+
 // String zwraca znormalizowany zapis duration (rekomendacja 1.0 nie definiuje postaci kanonicznej): lata
-// i miesiące z liczby miesięcy, dni, godziny, minuty i sekundy z liczby sekund.
+// i miesiące z liczby miesięcy, dni, godziny, minuty i sekundy z liczby sekund. Zapis musi dać się przeczytać
+// z powrotem, więc mieści się w limicie cyfr pól: gdy lat byłoby więcej, niż limit pozwala, nadmiar zostaje
+// w miesiącach (P999999999999999Y12M), a gdy dni, zapis podaje same sekundy, które limitu nie mają.
 func (d *DurationValue) String() string {
 	var b strings.Builder
 	if d.Negative {
 		b.WriteByte('-')
 	}
 	b.WriteByte('P')
-	if y, m := d.Months/12, d.Months%12; y != 0 || m != 0 {
+	y, m := d.Months/12, d.Months%12
+	if y > maxDurationField {
+		// Months ≤ 13·maxDurationField (dwa pola po 15 cyfr), więc reszta mieści się w polu miesięcy.
+		y, m = maxDurationField, d.Months-12*maxDurationField
+	}
+	if y != 0 || m != 0 {
 		if y != 0 {
 			fmt.Fprintf(&b, "%dY", y)
 		}
@@ -670,6 +686,15 @@ func (d *DurationValue) String() string {
 	}
 	day := big.NewInt(secondsPerDay)
 	days, rest := new(big.Int).QuoRem(whole, day, new(big.Int))
+	if days.Cmp(big.NewInt(maxDurationField)) > 0 {
+		b.WriteByte('T')
+		b.WriteString(whole.String())
+		if frac != "" {
+			b.WriteString("." + frac)
+		}
+		b.WriteByte('S')
+		return b.String()
+	}
 	r := rest.Int64()
 	h, mi, sec := r/3600, r%3600/60, r%60
 	if days.Sign() != 0 {

@@ -22,7 +22,8 @@ go -C tools/fuzz run . -root ../.. -pack ../../out/fuzzpack -targets linux/amd64
 go -C tools/fuzz run . -root ../.. -pack ../../out/fuzzpack -data=false            # bez danych testowych
 ```
 
-Paczka zawiera binarki testów fuzzerów z `go test -c` (`CGO_ENABLED=0`, statyczne) dla linux/amd64 i linux/arm64,
+Paczka zawiera binarki testów fuzzerów z `go test -c -fuzz=Fuzz` (z instrumentacją pokrycia, `CGO_ENABLED=0`,
+statyczne) dla linux/amd64 i linux/arm64,
 wejścia regresji `testdata/fuzz/*` pakietów oraz pobrane dane testowe, które fuzzery czytają jako wejścia startowe
 (schematy i przykłady MF, zestaw W3C XSD, XML Conformance), w tym samym układzie katalogów co repozytorium. Danych
 prywatnych w niej nie ma. Na serwerze (sh, BusyBox ash albo dash; bez bash):
@@ -50,6 +51,10 @@ go -C tools/fuzz run . -root ../.. -import /ścieżka/do/journal.tsv   # wynik z
   ':!*testdata/*' ':!docs' ':!*.md' ':!tools' ':!.github' ':!.claude'` — pusty wynik; od 2026-11-26 także dane
   testowe w każdym katalogu `testdata`, pliki `.md`, CI i ustawienia Claude).
 - Wiersz z oznaczeniem „(zmiany)” to przebieg na kodzie z niezatwierdzonymi zmianami: nie liczy się do K5.
+- Wiersz z oznaczeniem „bez instrumentacji” to przebieg binarki zbudowanej bez `-fuzz` (wszystkie paczki
+  `tools/fuzz -pack` do 2026-11-30, więc wszystkie przebiegi na Synology do tego dnia): fuzzer mutował ziarna na
+  ślepo, nie śledząc pokrycia, więc przebieg nie liczy się do K5 (`tools/evidence` pomija go). Od 2026-12-04 paczka
+  buduje binarki z `-fuzz=Fuzz`; początek dziennika fuzzera ma pokazywać `gathering baseline coverage`.
 - Przebieg zakończony błędem zeruje licznik dla kodu, którego dotyczy: błąd naprawiamy, wejście zostaje w
   `testdata/fuzz/<Fuzzer>/` jako test regresji, a godziny liczymy od nowego commitu.
 - Od v0.5.0 (ADR 0014) kod czytnika jest w module goxmlgo; jego wersja w `go.mod` jest częścią kodu biblioteki, więc
@@ -119,13 +124,13 @@ Paczka z `d8c4e60` (kod biblioteki jak w `51b65ae`), 7 fuzzerów po 203 min, 3 w
 
 | Data | Commit | Pakiet | Fuzzer | Czas | Wykonania | Wynik |
 |---|---|---|---|---|---|---|
-| 2026-11-25 19:57 | `d8c4e60` | ./internal/datatypes | `FuzzDecimal` | 3h23m0s | 1256022899 | ok (Synology) |
-| 2026-11-25 23:20 | `d8c4e60` | ./internal/datatypes | `FuzzLexical` | 1s | 0 | **błąd**: FAIL rc=1 input=internal/datatypes/testdata/fuzz/FuzzLexical/f16e7cb754284fef log=~/fuzz/goxsdgo/7aa29c4/fuzzpack/work/logs/20261125-232016-FuzzLexical.log (Synology) |
-| 2026-11-25 23:20 | `d8c4e60` | ./internal/regex | `FuzzRegexTranslate` | 11m50s | 47289214 | **błąd**: FAIL rc=1 input=internal/regex/testdata/fuzz/FuzzRegexTranslate/91dd650195e5d5ae log=~/fuzz/goxsdgo/7aa29c4/fuzzpack/work/logs/20261125-232017-FuzzRegexTranslate.log (Synology) |
-| 2026-11-25 23:32 | `d8c4e60` | ./internal/schema | `FuzzContentModel` | 3h23m0s | 918296274 | ok (Synology) |
-| 2026-11-26 02:55 | `d8c4e60` | ./internal/xmlreader | `FuzzReader` | 3h23m0s | 358040267 | ok (Synology) |
-| 2026-11-26 06:18 | `d8c4e60` | ./xsd | `FuzzCompile` | 3h23m1s | 136133422 | ok (Synology) |
-| 2026-11-26 09:41 | `d8c4e60` | ./xsd | `FuzzValidate` | 3h23m1s | 176876533 | ok (Synology) |
+| 2026-11-25 19:57 | `d8c4e60` | ./internal/datatypes | `FuzzDecimal` | 3h23m0s | 1256022899 | ok (Synology, bez instrumentacji) |
+| 2026-11-25 23:20 | `d8c4e60` | ./internal/datatypes | `FuzzLexical` | 1s | 0 | **błąd**: FAIL rc=1 input=internal/datatypes/testdata/fuzz/FuzzLexical/f16e7cb754284fef log=~/fuzz/goxsdgo/7aa29c4/fuzzpack/work/logs/20261125-232016-FuzzLexical.log (Synology, bez instrumentacji) |
+| 2026-11-25 23:20 | `d8c4e60` | ./internal/regex | `FuzzRegexTranslate` | 11m50s | 47289214 | **błąd**: FAIL rc=1 input=internal/regex/testdata/fuzz/FuzzRegexTranslate/91dd650195e5d5ae log=~/fuzz/goxsdgo/7aa29c4/fuzzpack/work/logs/20261125-232017-FuzzRegexTranslate.log (Synology, bez instrumentacji) |
+| 2026-11-25 23:32 | `d8c4e60` | ./internal/schema | `FuzzContentModel` | 3h23m0s | 918296274 | ok (Synology, bez instrumentacji) |
+| 2026-11-26 02:55 | `d8c4e60` | ./internal/xmlreader | `FuzzReader` | 3h23m0s | 358040267 | ok (Synology, bez instrumentacji) |
+| 2026-11-26 06:18 | `d8c4e60` | ./xsd | `FuzzCompile` | 3h23m1s | 136133422 | ok (Synology, bez instrumentacji) |
+| 2026-11-26 09:41 | `d8c4e60` | ./xsd | `FuzzValidate` | 3h23m1s | 176876533 | ok (Synology, bez instrumentacji) |
 
 Łącznie 17,1 h bez paniki; dwa przebiegi zakończone naruszeniem niezmiennika testu, żadne nie jest błędem biblioteki
 (wejścia są w repozytorium jako regresje, w `internal/datatypes/testdata/fuzz/FuzzLexical/` i
@@ -186,18 +191,58 @@ skopiować `~/fuzz/goxsdgo/72166c9/fuzzpack/work/journal.tsv` i `go -C tools/fuz
 journal.tsv`, potem zbudować pakiet dowodów. Przy kolejnym restarcie NAS-a zadanie trzeba ustawić ponownie
 (`grep goxsdgo ~/fuzz/queue.log`, `ps … | grep queue.sh`).
 
-## Wynik kampanii na Synology (2026-11-29 06:18 – 2026-11-30 06:18): K5 dla v0.6.0
+## Wynik kampanii na Synology (2026-11-29 06:18 – 2026-11-30 06:18)
 
 Zadanie ruszyło 2026-11-29 06:18 i skończyło się 2026-11-30 06:18 (`rc=0`): 6 przebiegów, 24,0 h zegarowo na
-Synology (Celeron J4125, 3 workery), 4 900 896 467 wykonań, 0 błędów. Kod biblioteki `72166c9` to kod wydania
-v0.6.0, więc K5 (≥ 24 h bez paniki) jest spełnione dla v0.6.0. Następne kampanie idą na Mac mini M5 Pro (pierwszy
+Synology (Celeron J4125, 3 workery), 4 900 896 467 wykonań, 0 błędów, na kodzie biblioteki v0.6.0 (`72166c9`).
+Sprostowanie (2026-12-04): binarki paczki nie miały instrumentacji pokrycia (każdy dziennik fuzzera zaczyna się od
+„not built with coverage instrumentation”), więc ta kampania nie spełnia K5, choć tak ją opisał commit `2049965`;
+kampania z instrumentacją na tym samym kodzie (niżej) znalazła dwa błędy. Następne kampanie idą na Mac mini M5 Pro (pierwszy
 wybór od 2026-11-30), Synology jest zapasem.
 
 | Data | Commit | Pakiet | Fuzzer | Czas | Wykonania | Wynik |
 |---|---|---|---|---|---|---|
-| 2026-11-29 06:18 | `72166c9` | ./internal/datatypes | `FuzzDecimal` | 4h0m0s | 1470519052 | ok (Synology) |
-| 2026-11-29 10:18 | `72166c9` | ./internal/datatypes | `FuzzLexical` | 4h0m0s | 1093322997 | ok (Synology) |
-| 2026-11-29 14:18 | `72166c9` | ./internal/regex | `FuzzRegexTranslate` | 4h0m1s | 907409806 | ok (Synology) |
-| 2026-11-29 18:18 | `72166c9` | ./internal/schema | `FuzzContentModel` | 4h0m0s | 1085091509 | ok (Synology) |
-| 2026-11-29 22:18 | `72166c9` | ./xsd | `FuzzCompile` | 4h0m0s | 150071530 | ok (Synology) |
-| 2026-11-30 02:18 | `72166c9` | ./xsd | `FuzzValidate` | 4h0m3s | 194481573 | ok (Synology) |
+| 2026-11-29 06:18 | `72166c9` | ./internal/datatypes | `FuzzDecimal` | 4h0m0s | 1470519052 | ok (Synology, bez instrumentacji) |
+| 2026-11-29 10:18 | `72166c9` | ./internal/datatypes | `FuzzLexical` | 4h0m0s | 1093322997 | ok (Synology, bez instrumentacji) |
+| 2026-11-29 14:18 | `72166c9` | ./internal/regex | `FuzzRegexTranslate` | 4h0m1s | 907409806 | ok (Synology, bez instrumentacji) |
+| 2026-11-29 18:18 | `72166c9` | ./internal/schema | `FuzzContentModel` | 4h0m0s | 1085091509 | ok (Synology, bez instrumentacji) |
+| 2026-11-29 22:18 | `72166c9` | ./xsd | `FuzzCompile` | 4h0m0s | 150071530 | ok (Synology, bez instrumentacji) |
+| 2026-11-30 02:18 | `72166c9` | ./xsd | `FuzzValidate` | 4h0m3s | 194481573 | ok (Synology, bez instrumentacji) |
+
+## Kampania na M5 Pro z instrumentacją pokrycia (2026-12-03): błąd w `FuzzLexical`
+
+Pierwsza kampania goxsdgo z binarkami zbudowanymi z `-fuzz` (z instrumentacją pokrycia): zadanie
+`~/fuzz/goxsdgo/2049965` na stacji M5 Pro (Apple M5 Pro, 15 rdzeni, darwin/arm64, go1.26.6), sześć fuzzerów
+jednocześnie, każdy 2 procesy × 12 h = 24 h rdzenia, start 2026-12-03 14:53. Według reguł rodziny kampanie na
+Synology do 2026-11-30 (w tym ta z `72166c9` wyżej) biegły bez instrumentacji, więc mutowały ziarna na ślepo.
+
+`FuzzLexical` zatrzymał się po 13 min (13 675 529 wykonań): `PT100000000000000000000S` jest poprawnym
+`duration`, ale jego postać kanoniczna `P1157407407407407DT9H46M40S` ma 16 cyfr dni, więc nasz własny limit pól
+(ADR 0005, pkt 6) jej nie przyjmował. Poprawka w `DurationValue.String`: ponad 999999999999999 dni zapis podaje
+same sekundy, a lata ponad limit dopełnia miesiącami; wejście regresji
+`internal/datatypes/testdata/fuzz/FuzzLexical/7c59586d5f0c1a3e`, przypadki w `TestImplementationLimits`
+(DT-018), opis w `docs/known-issues.md` (KI-14). Krótki przebieg sprawdzający po poprawce (lokalnie, 90 s,
+2 procesy, 2,4 mln wykonań) bez błędu.
+
+`FuzzRegexTranslate` przerwał się po 2 h 36 min („fuzzing process hung or terminated unexpectedly”) na wzorcu
+`((0|000|000|000{1111117}){73})`: 30 znaków, a kompilacja RE2 zajmowała 10,4 GB pamięci i ok. 7 s, także przez
+`xsd.Compile` ze schematem z takim aspektem `pattern` (KI-15). Limit 1 MiB tekstu RE2 nie łapał tego przypadku: tekst
+po tłumaczeniu ma 894 KB, ale każde `X{1000}` to w programie 1000 kopii X, a zewnętrzny licznik kopiuje całość 73
+razy. Poprawka w `internal/regex`: przed `regexp.Compile` szacujemy rozmiar programu RE2 na drzewie
+`regexp/syntax` (licznik razy rozmiar poddrzewa) i ponad 2^20 instrukcji (ok. 300 MB) zwracamy `regex-too-large`
+(RE-011); sam fuzzer kompiluje odtąd przez `Compile`, nie przez `regexp.Compile` na wyniku `Translate`. Wejście
+regresji `internal/regex/testdata/fuzz/FuzzRegexTranslate/8df9dde3f7398b92`, przypadki w
+`TestLargeQuantifiers` (także limit zaalokowanej pamięci).
+
+Pozostałe cztery fuzzery przeszły po 12 h na 2 procesach (`run.sh` stacji uruchamia sześć fuzzerów naraz). Kod
+biblioteki `2049965` to kod v0.6.0, więc dwa błędy dotyczą v0.6.0: K5 dla v0.6.0 nie jest spełnione (KI-4 wraca do
+otwartych), a godziny liczymy od nowa od commitu z obiema poprawkami.
+
+| Data | Commit | Pakiet | Fuzzer | Czas | Wykonania | Wynik |
+|---|---|---|---|---|---|---|
+| 2026-12-03 14:53 | `2049965` | ./internal/datatypes | `FuzzLexical` | 13m3s | 13675529 | **błąd**: FAIL rc=1 input=internal/datatypes/testdata/fuzz/FuzzLexical/7c59586d5f0c1a3e log=/Users/storm/fuzz/goxsdgo/2049965/work/logs/20261203-145344-internal-datatypes-FuzzLexical.log (M5 Pro, 2 procesy) |
+| 2026-12-03 14:53 | `2049965` | ./internal/regex | `FuzzRegexTranslate` | 2h36m9s | 512191187 | **błąd**: FAIL rc=1 input=internal/regex/testdata/fuzz/FuzzRegexTranslate/8df9dde3f7398b92 log=/Users/storm/fuzz/goxsdgo/2049965/work/logs/20261203-145344-internal-regex-FuzzRegexTranslate.log (M5 Pro, 2 procesy) |
+| 2026-12-03 14:53 | `2049965` | ./internal/datatypes | `FuzzDecimal` | 12h0m0s | 3112511268 | ok (M5 Pro, 2 procesy) |
+| 2026-12-03 14:53 | `2049965` | ./xsd | `FuzzValidate` | 12h0m0s | 1723875038 | ok (M5 Pro, 2 procesy) |
+| 2026-12-03 14:53 | `2049965` | ./xsd | `FuzzCompile` | 12h0m0s | 1723664601 | ok (M5 Pro, 2 procesy) |
+| 2026-12-03 14:53 | `2049965` | ./internal/schema | `FuzzContentModel` | 12h0m0s | 2156829816 | ok (M5 Pro, 2 procesy) |

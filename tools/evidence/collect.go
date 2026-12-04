@@ -624,6 +624,9 @@ type FuzzRun struct {
 	Result   string `json:"result"`
 	// Dirty: przebieg na kodzie z niezatwierdzonymi zmianami (oznaczenie „(zmiany)”); nie liczy się do K5.
 	Dirty bool `json:"dirty,omitempty"`
+	// Blind: binarka bez instrumentacji pokrycia (oznaczenie „bez instrumentacji” w wyniku: paczki tools/fuzz do
+	// 2026-11-30); fuzzer mutował ziarna na ślepo, więc przebieg nie liczy się do K5.
+	Blind bool `json:"blind,omitempty"`
 	// Counted: wiersz liczy się do K5 (wynik „ok”, commit kandydata albo bez zmian biblioteki, bez „(zmiany)”).
 	Counted bool `json:"counted"`
 	seconds time.Duration
@@ -656,6 +659,7 @@ func parseFuzzJournal(text string) []FuzzRun {
 		r := FuzzRun{Date: cells[0], Commit: hexRe.FindString(cells[1]), Package: cells[2], Fuzzer: fuzzer,
 			Duration: cells[4], Execs: cells[5], Result: strings.Join(cells[6:], "|")}
 		r.Dirty = strings.Contains(cells[1], "(zmiany)") || strings.Contains(r.Result, "(zmiany)")
+		r.Blind = strings.Contains(r.Result, "bez instrumentacji")
 		if d, err := time.ParseDuration(r.Duration); err == nil {
 			r.seconds = d
 		}
@@ -670,7 +674,7 @@ func countFuzzHours(runs []FuzzRun, same func(commit string) bool) time.Duration
 	var total time.Duration
 	for i := range runs {
 		r := &runs[i]
-		r.Counted = strings.HasPrefix(r.Result, "ok") && !r.Dirty && r.seconds > 0 && r.Commit != "" && same(r.Commit)
+		r.Counted = strings.HasPrefix(r.Result, "ok") && !r.Dirty && !r.Blind && r.seconds > 0 && r.Commit != "" && same(r.Commit)
 		if r.Counted {
 			total += r.seconds
 		}

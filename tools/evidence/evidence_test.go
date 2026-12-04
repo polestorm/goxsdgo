@@ -45,7 +45,8 @@ func TestFive(t *testing.T) {}
 			"| 2026-11-25 15:59 | `abc1234` | ./x | `FuzzA` | 15m3s | 10 | ok; przerwany |\n" +
 			"| 2026-11-25 16:00 | `abc1234` (zmiany) | ./x | `FuzzA` | 2h0m0s | 10 | ok |\n" +
 			"| 2026-11-26 10:00 | `def5678` | ./x | `FuzzB` | 3h0m0s | 10 | FAIL rc=1 |\n" +
-			"| 2026-11-26 11:00 | `def5678` | ./x | `FuzzB` | — | — | nieuruchomiony |\n",
+			"| 2026-11-26 11:00 | `def5678` | ./x | `FuzzB` | — | — | nieuruchomiony |\n" +
+			"| 2026-11-26 12:00 | `abc1234` | ./x | `FuzzA` | 4h0m0s | 10 | ok (Synology, bez instrumentacji) |\n",
 	}
 	for name, body := range files {
 		p := filepath.Join(root, filepath.FromSlash(name))
@@ -114,14 +115,14 @@ func TestFuzzHoursCountOnlyCleanRunsOfTheCandidate(t *testing.T) {
 	root := fakeRepo(t)
 	b, _ := os.ReadFile(filepath.Join(root, "docs", "fuzzing.md"))
 	runs := parseFuzzJournal(string(b))
-	if len(runs) != 4 {
+	if len(runs) != 5 {
 		t.Fatalf("%d runs: %+v", len(runs), runs)
 	}
 	total := countFuzzHours(runs, func(c string) bool { return c == "abc1234" || c == "def5678" })
 	if total != 15*time.Minute+3*time.Second {
 		t.Errorf("counted %v; rows %+v", total, runs)
 	}
-	if !runs[1].Dirty || runs[1].Counted || runs[2].Counted || runs[3].Counted {
+	if !runs[1].Dirty || runs[1].Counted || runs[2].Counted || runs[3].Counted || !runs[4].Blind || runs[4].Counted {
 		t.Errorf("flags: %+v", runs)
 	}
 }

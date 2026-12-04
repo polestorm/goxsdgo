@@ -110,7 +110,7 @@ Its requirements, conformance results, fuzzing and the comparison with `encoding
 ## Status
 
 - Feature complete for XSD 1.0; the API may still change before 1.0. Requires Go 1.26 or newer (goxsdgo v0.5.0 and earlier: Go 1.22).
-- Acceptance criteria met, including 24 h of fuzzing on the v0.6.0 code, except agreement with libxml2 on the W3C schema tests (K3: same verdict in 96.8%, target 99.5%; the suite sides with goxsdgo in most differences): [docs/evidence.md](docs/evidence.md).
+- Acceptance criteria met except two: agreement with libxml2 on the W3C schema tests (K3: same verdict in 96.8%, target 99.5%; the suite sides with goxsdgo in most differences) and 24 h of coverage-guided fuzzing on the current code (K5, in progress): [docs/evidence.md](docs/evidence.md).
 
 ## Testing
 

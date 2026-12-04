@@ -15,4 +15,4 @@ Kod: `internal/regex`.
 | RE-008 | Wyrażenia klas znaków (produkcje [12]–[22]): grupy pozytywne i negatywne (dopełnienie względem znaków XML), przedziały s-e (e >= s), `-` jako znak tylko na początku albo na końcu grupy (także tuż przed odejmowaniem), odejmowanie klas `[G-[C]]` z zagnieżdżaniem. |
 | RE-009 | Błędne wyrażenie dostaje kod regex-syntax i pozycję w tekście wyrażenia. |
 | RE-010 | Dopasowanie w czasie liniowym względem długości tekstu, bez nawrotów, także dla wyrażeń patologicznych (np. `(a*)*b`, `(a\|aa)*c`). |
-| RE-011 | Liczniki większe niż 1000 (granica RE2) działają przez rozkład na odcinki albo rozwinięcie, z zachowaniem języka; wyrażenie zbyt duże po rozwinięciu (ponad 1 MiB tekstu RE2) dostaje kod regex-too-large. |
+| RE-011 | Liczniki większe niż 1000 (granica RE2) działają przez rozkład na odcinki albo rozwinięcie, z zachowaniem języka; wyrażenie zbyt duże po rozwinięciu (ponad 1 MiB tekstu RE2 albo ponad 2^20 instrukcji programu RE2 według szacunku na drzewie `regexp/syntax`, KI-15) dostaje kod regex-too-large, bez zajmowania pamięci na kompilację. |

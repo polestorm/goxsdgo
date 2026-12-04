@@ -664,6 +664,28 @@ func TestImplementationLimits(t *testing.T) {
 	if _, err := bt(t, "duration").Validate("P1000000000000000D", nil); err == nil {
 		t.Error("16-digit duration field accepted beyond the documented limit")
 	}
+	// Postać kanoniczna wartości z dużymi polami mieści się w tych samych limitach (znalezione fuzzingiem
+	// 2026-12-03): dni z 16 cyframi zapisujemy samymi sekundami, lata ponad limit dopełniamy miesiącami.
+	for _, c := range []struct{ in, want string }{
+		{"PT100000000000000000000S", "PT100000000000000000000S"},
+		{"-PT999999999999999H", "-P41666666666666DT15H"},
+		{"P999999999999999DT999999999999999H", "PT89999999999999910000S"},
+		{"P999999999999999Y999999999999999M", "P999999999999999Y999999999999999M"},
+		{"P999999999999999Y12M", "P999999999999999Y12M"},
+	} {
+		ty := bt(t, "duration")
+		v, err := ty.Validate(c.in, nil)
+		if err != nil {
+			t.Fatalf("%s: %v", c.in, err)
+		}
+		got := ty.Canonical(v)
+		if got != c.want {
+			t.Errorf("canonical of %s: %s, want %s", c.in, got, c.want)
+		}
+		if _, err := ty.Validate(got, nil); err != nil {
+			t.Errorf("canonical %s of %s invalid: %v", got, c.in, err)
+		}
+	}
 	if _, err := bt(t, "decimal").Validate(strings.Repeat("9", 500)+"."+strings.Repeat("1", 500), nil); err != nil {
 		t.Errorf("long decimal: %v", err)
 	}

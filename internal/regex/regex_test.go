@@ -4,6 +4,7 @@ import (
 	"errors"
 	"html"
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -270,6 +271,24 @@ func TestLargeQuantifiers(t *testing.T) {
 	if !errors.As(err, &e) || e.Code != CodeTooLarge {
 		t.Errorf("overflowing quantifier: %v", err)
 	}
+	// Krótki tekst RE2, ogromny program: kopie zewnętrznego licznika z dużym licznikiem w środku (FuzzRegexTranslate
+	// na M5 Pro, 2026-12-03, KI-15; wcześniej 10 GB pamięci i kilka sekund). Teraz szybki błąd i mało pamięci.
+	for _, p := range []string{"((0|000|000|000{1111117}){73})", "(ab){0,999990}", "((a{1000}b){1000}){2}"} {
+		var before, after runtime.MemStats
+		runtime.ReadMemStats(&before)
+		_, err = Compile(p)
+		runtime.ReadMemStats(&after)
+		if !errors.As(err, &e) || e.Code != CodeTooLarge {
+			t.Errorf("%s: %v, want regex-too-large", p, err)
+		}
+		if mb := (after.TotalAlloc - before.TotalAlloc) >> 20; mb > 256 {
+			t.Errorf("%s: %d MB allocated", p, mb)
+		}
+	}
+	// Największe przyjmowane: ok. 1 mln instrukcji programu RE2.
+	if _, err := Compile("(ab){0,300000}"); err != nil {
+		t.Errorf("(ab){0,300000}: %v", err)
+	}
 }
 
 // REQ: RE-010
@@ -338,16 +357,18 @@ func FuzzRegexTranslate(f *testing.F) {
 		if err != nil {
 			return
 		}
-		if _, err := regexp.Compile(s); err != nil {
+		// Kompilacja tylko przez Compile, które pilnuje rozmiaru programu RE2 (maxProgram): regexp.Compile wprost
+		// na wyniku Translate zajmowało do 10 GB (KI-15). regex-too-large to poprawny wynik; inny błąd RE2 to błąd
+		// tłumacza.
+		if _, err := Compile(pattern); err != nil {
 			var e *Error
-			// Compile zgłasza przekroczenie rozmiaru jako regex-too-large; inne błędy RE2 to błąd tłumacza.
-			if _, cerr := Compile(pattern); !errors.As(cerr, &e) || e.Code != CodeTooLarge {
+			if !errors.As(err, &e) || e.Code != CodeTooLarge {
 				t.Fatalf("%q -> %q: %v", pattern, s, err)
 			}
 			return
 		}
 		// Tłumaczenie i kompilacja RE2 są liniowe względem rozmiaru rozwinięcia (do maxExpansion); duży licznik,
-		// np. (ab){0,999990}, daje program RE2 z ok. 2 mln instrukcji: 0,4 s na Apple M4, 2,2–8,4 s na Celeronie
+		// np. (ab){0,999990} (do 2026-12-04 przyjmowane, ok. 2 mln instrukcji): 0,4 s na Apple M4, 2,2–8,4 s na Celeronie
 		// J4125 z nice -n 19 obok innej kampanii (czas zegarowy). Próg 60 s łapie wzrost wykładniczy, a nie
 		// wolny albo zajęty sprzęt.
 		if d := time.Since(start); d > 60*time.Second {
