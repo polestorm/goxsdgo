@@ -246,3 +246,9 @@ otwartych), a godziny liczymy od nowa od commitu z obiema poprawkami.
 | 2026-12-03 14:53 | `2049965` | ./xsd | `FuzzValidate` | 12h0m0s | 1723875038 | ok (M5 Pro, 2 procesy) |
 | 2026-12-03 14:53 | `2049965` | ./xsd | `FuzzCompile` | 12h0m0s | 1723664601 | ok (M5 Pro, 2 procesy) |
 | 2026-12-03 14:53 | `2049965` | ./internal/schema | `FuzzContentModel` | 12h0m0s | 2156829816 | ok (M5 Pro, 2 procesy) |
+
+## Kampania K5 na kandydacie `7c25128` (KI-14 i KI-15 poprawione)
+
+Zlecona 2026-12-04 na M6 (kolejka stacji wolna od ok. 05:41 2026-12-05; M5 Pro miał w kolejce zadania do ok.
+07:40): sześć fuzzerów naraz, każdy 1 proces przez 24 h zegarowo, czyli 24 h rdzenia na fuzzer. Zadanie składa
+`fuzzboard/mkjob.sh` z commitu, który zmienia tylko dokumentację względem `7c25128`; binarki z `-fuzz=Fuzz`.
