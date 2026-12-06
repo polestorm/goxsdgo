@@ -694,6 +694,48 @@ func TestImplementationLimits(t *testing.T) {
 	}
 }
 
+// REQ: DT-008
+// TestNoYearZero: XSD 1.0 nie ma roku 0000, przed 0001 jest -0001 (3.2.7). Sprowadzenie strefy do UTC, 24:00:00
+// i przesunięcie strefy date przechodzą przez granicę bez roku 0 (FuzzLexical, M6, 2026-12-05).
+func TestNoYearZero(t *testing.T) {
+	for _, c := range []struct{ typ, in, canonical string }{
+		{"dateTime", "0001-01-01T00:00:00+10:00", "-0001-12-31T14:00:00Z"},
+		{"dateTime", "-0001-12-31T20:00:00-10:00", "0001-01-01T06:00:00Z"},
+		{"dateTime", "-0001-12-31T24:00:00", "0001-01-01T00:00:00"},
+		{"date", "0001-01-01+13:00", "-0001-12-31-11:00"},
+		{"date", "-0001-12-31-12:00", "0001-01-01+12:00"},
+	} {
+		ty := bt(t, c.typ)
+		v, err := ty.Validate(c.in, nil)
+		if err != nil {
+			t.Fatalf("%s %q: %v", c.typ, c.in, err)
+		}
+		if got := ty.Canonical(v); got != c.canonical {
+			t.Errorf("%s %q: canonical %q, want %q", c.typ, c.in, got, c.canonical)
+		}
+		w, err := ty.Validate(c.canonical, nil)
+		if err != nil {
+			t.Fatalf("%s %q: %v", c.typ, c.canonical, err)
+		}
+		if !Identical(v, w) {
+			t.Errorf("%s: %q and %q differ", c.typ, c.in, c.canonical)
+		}
+	}
+	ty := bt(t, "dateTime")
+	a, _ := ty.Validate("-0001-12-31T23:59:59Z", nil)
+	b, _ := ty.Validate("0001-01-01T00:00:00Z", nil)
+	c, _ := ty.Validate("0001-01-01T00:00:01Z", nil)
+	if Compare(a, b) != Less || Compare(b, c) != Less {
+		t.Errorf("order across year 0: %v %v", Compare(a, b), Compare(b, c))
+	}
+	// Jedna sekunda przed 0001-01-01: między wartościami nie ma roku 0.
+	as, _ := a.(*DateTimeValue).instant()
+	bs, _ := b.(*DateTimeValue).instant()
+	if bs-as != 1 {
+		t.Errorf("-0001-12-31T23:59:59Z to 0001-01-01T00:00:00Z: %d s, want 1", bs-as)
+	}
+}
+
 func FuzzLexical(f *testing.F) {
 	for _, s := range []string{"1.5", "-0", "1E5", "INF", "P1Y2M", "2002-10-10T12:00:00-05:00", "--02-29", "QUJD", "0FB7", "true"} {
 		f.Add(s)

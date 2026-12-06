@@ -274,6 +274,9 @@ func (v *DateTimeValue) addDays(n int64) {
 		v.Month--
 		if v.Month < 1 {
 			v.Month, v.Year = 12, v.Year-1
+			if v.Year == 0 {
+				v.Year = -1 // XSD 1.0 nie ma roku 0000: przed 0001 jest -0001 (3.2.7)
+			}
 		}
 		day += int64(daysInMonth(v.Year, v.Month))
 	}
@@ -282,6 +285,9 @@ func (v *DateTimeValue) addDays(n int64) {
 		v.Month++
 		if v.Month > 12 {
 			v.Month, v.Year = 1, v.Year+1
+			if v.Year == 0 {
+				v.Year = 1
+			}
 		}
 	}
 	v.Day = int(day)
@@ -336,7 +342,13 @@ func (v *DateTimeValue) instant() (int64, string) {
 	if !f.year && f.month && f.day {
 		y = 1972 // gMonthDay: dowolny rok przestępny
 	}
-	secs := daysFromCivil(y, m, d)*secondsPerDay + int64(v.Hour*3600+v.Minute*60+v.Second)
+	days := daysFromCivil(y, m, d)
+	if y < 0 {
+		// Rok 0000 nie istnieje (3.2.7), więc -0001-12-31 to dzień przed 0001-01-01: pomijamy 366 dni
+		// roku 0 liczonego przez daysFromCivil (przestępny według reguły z dodatku E).
+		days += 366
+	}
+	secs := days*secondsPerDay + int64(v.Hour*3600+v.Minute*60+v.Second)
 	if v.HasTZ {
 		secs -= int64(v.TZ) * 60
 	}

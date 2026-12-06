@@ -279,9 +279,13 @@ func importJournal(src, journal, host string) error {
 		}
 		secs, _ := strconv.ParseInt(cols[4], 10, 64)
 		execs, _ := strconv.ParseInt(cols[5], 10, 64)
-		// Wynik jest w ostatniej kolumnie: dziennik run.sh z paczki ma 7 kolumn, a kolejka stacji M5 Pro i M6
-		// dopisuje przed wynikiem liczbę procesów (8 kolumn).
-		res := cols[len(cols)-1]
+		// Dziennik run.sh z paczki ma 7 kolumn (wynik ostatni). Kolejka stacji M5 Pro, M6 i PGX dopisuje przed
+		// wynikiem liczbę procesów (8 kolumn), a od 2026-12-04 po wyniku współczynnik godzin rdzenia i stację
+		// (10 kolumn).
+		res := cols[6]
+		if len(cols) >= 8 {
+			res = cols[7]
+		}
 		r := result{fuzzer: fuzzer{pkg: cols[2], name: cols[3]}, start: start, elapsed: time.Duration(secs) * time.Second,
 			execs: execs, commit: cols[1], ok: res == "ok"}
 		if !r.ok {

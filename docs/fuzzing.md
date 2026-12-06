@@ -252,3 +252,20 @@ otwartych), a godziny liczymy od nowa od commitu z obiema poprawkami.
 Zlecona 2026-12-04 na M6 (kolejka stacji wolna od ok. 05:41 2026-12-05; M5 Pro miał w kolejce zadania do ok.
 07:40): sześć fuzzerów naraz, każdy 1 proces przez 24 h zegarowo, czyli 24 h rdzenia na fuzzer. Zadanie składa
 `fuzzboard/mkjob.sh` z commitu, który zmienia tylko dokumentację względem `7c25128`; binarki z `-fuzz=Fuzz`.
+
+`FuzzLexical` zatrzymał się po 41 min: `0001-01-01T00:00:00+10:00` jest poprawnym `dateTime`, ale po sprowadzeniu
+do UTC dawał wartość i postać kanoniczną w roku `0000`, którego XSD 1.0 nie ma (przed `0001` jest `-0001`, 3.2.7),
+więc goxsdgo nie przyjmowało własnej postaci kanonicznej (KI-16). Poprawka: arytmetyka dat (`addDays`) pomija rok 0,
+a chwila porównania (`instant`) nie liczy jego 366 dni; `TestNoYearZero` (DT-008), wejście regresji
+`internal/datatypes/testdata/fuzz/FuzzLexical/66f1d28811fdb6ab`. Pozostałe pięć fuzzerów przeszło 24 h bez błędu.
+Poprawka zmienia kod biblioteki, więc te godziny nie liczą się do K5 kandydata z poprawką; nowa kampania od commitu
+z KI-16.
+
+| Data | Commit | Pakiet | Fuzzer | Czas | Wykonania | Wynik |
+|---|---|---|---|---|---|---|
+| 2026-12-05 05:42 | `c12e464` | ./internal/datatypes | `FuzzLexical` | 41m10s | 34423419 | **błąd**: FAIL rc=1 input=internal/datatypes/testdata/fuzz/FuzzLexical/66f1d28811fdb6ab log=/Users/storm/fuzz/goxsdgo/c12e464/work/logs/20261205-054204-internal-datatypes-FuzzLexical.log (M6, 1 proces) |
+| 2026-12-05 05:42 | `c12e464` | ./internal/datatypes | `FuzzDecimal` | 24h0m0s | 4107477930 | ok (M6, 1 proces) |
+| 2026-12-05 05:42 | `c12e464` | ./xsd | `FuzzValidate` | 24h0m0s | 1945569151 | ok (M6, 1 proces) |
+| 2026-12-05 05:42 | `c12e464` | ./internal/regex | `FuzzRegexTranslate` | 24h0m0s | 2945206209 | ok (M6, 1 proces) |
+| 2026-12-05 05:42 | `c12e464` | ./internal/schema | `FuzzContentModel` | 24h0m0s | 2795268506 | ok (M6, 1 proces) |
+| 2026-12-05 05:42 | `c12e464` | ./xsd | `FuzzCompile` | 24h0m0s | 1470965721 | ok (M6, 1 proces) |

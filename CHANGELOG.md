@@ -32,6 +32,13 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
   than the limit leave the rest in months. Only values beyond about 2.7 · 10^12 years are affected; which literals
   are valid is unchanged. Found by fuzzing with coverage instrumentation on 2026-12-03 (KI-14). DT-018.
 
+- **Class 1.** Date arithmetic skips the year 0000, which XSD 1.0 does not have (`-0001` is the year before `0001`,
+  Part 2, 3.2.7): a `dateTime` with a time zone, `24:00:00` or a `date` whose time zone moves it across that boundary
+  got a canonical form in year `0000`, which goxsdgo itself rejected, and compared unequal to the same instant
+  written in UTC. Now `0001-01-01T00:00:00+10:00` is `-0001-12-31T14:00:00Z`, and `-0001-12-31T23:59:59Z` is one
+  second before `0001-01-01T00:00:00Z`. Only values within a day of 1 January 0001 change; which literals are
+  valid is unchanged. Found by fuzzing with coverage instrumentation on 2026-12-05 (KI-16). DT-008.
+
 ## v0.6.0 (2026-11-28)
 
 - **Class 3.** goxsdgo needs **Go 1.26** (until v0.5.0: Go 1.22), because the XML reader goxmlgo v0.5.0 needs it
