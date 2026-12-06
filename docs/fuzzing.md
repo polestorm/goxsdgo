@@ -269,3 +269,9 @@ z KI-16.
 | 2026-12-05 05:42 | `c12e464` | ./internal/regex | `FuzzRegexTranslate` | 24h0m0s | 2945206209 | ok (M6, 1 proces) |
 | 2026-12-05 05:42 | `c12e464` | ./internal/schema | `FuzzContentModel` | 24h0m0s | 2795268506 | ok (M6, 1 proces) |
 | 2026-12-05 05:42 | `c12e464` | ./xsd | `FuzzCompile` | 24h0m0s | 1470965721 | ok (M6, 1 proces) |
+
+## Kampania K5 na kandydacie `0ea74f9` (KI-14, KI-15 i KI-16 poprawione)
+
+Zlecona 2026-12-06 na M5 Pro (wszystkie stacje wolne): sześć fuzzerów naraz, każdy 2 procesy przez 12 h, czyli
+24 h rdzenia na fuzzer (12 procesów, limit stacji). Zadanie składa
+`fuzzboard/mkjob.sh` z commitu, który zmienia tylko dokumentację względem `0ea74f9`; binarki z `-fuzz=Fuzz`.
