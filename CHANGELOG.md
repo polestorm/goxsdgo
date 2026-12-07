@@ -13,7 +13,7 @@ Every release lists its changes with an impact class and the requirements they t
 Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Known limitations:
 [docs/known-issues.md](docs/known-issues.md).
 
-## Unreleased
+## v0.7.0 (2026-12-07)
 
 - **Class 2.** A `pattern` whose regular expression would compile to more than about one million RE2 instructions
   after expanding quantifiers is rejected with `regex-too-large`. Until now the limit was 1 MiB of translated text,
@@ -22,16 +22,17 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
   instructions, such as `(ab){0,999990}`, compiled before and are now rejected; none of the W3C suite or the MF
   schemas comes near the limit (largest about 2,000). Found by fuzzing with coverage instrumentation on 2026-12-03.
   RE-011.
-- **Class 0.** Correction: the 24 h fuzzing campaign on `72166c9`, recorded as meeting K5 for v0.6.0 in the previous
-  entry of this section, ran test binaries without coverage instrumentation, so it does not count; a campaign with
-  instrumentation on the same code found KI-14 and KI-15. Known issue KI-4 is open again. `tools/fuzz -pack` now
-  builds instrumented binaries and `tools/evidence` does not count runs marked "bez instrumentacji" (EVD-003).
+- **Class 0.** 24 h of fuzzing (K5) is met for this release: six coverage-guided fuzzers, 24 core-hours each
+  (12 h × 2 processes on an Apple M5 Pro) on the v0.7.0 library code without failure (docs/fuzzing.md); known
+  issue KI-4 is closed. Correction: the 24 h campaign on the v0.6.0 code (`72166c9`), recorded on `main` on
+  2026-12-03 as meeting K5, ran test binaries without coverage instrumentation, like every campaign before it, so
+  it does not count; the instrumented campaigns found KI-14, KI-15 and KI-16. `tools/fuzz -pack` builds
+  instrumented binaries and `tools/evidence` does not count runs marked "bez instrumentacji" (EVD-003).
 - **Class 1.** The canonical form of a `duration` with very large fields stays within the documented limit of 15
   digits per field, so it can be read back: more than 999999999999999 days are written as seconds only
   (`PT100000000000000000000S` gave `P1157407407407407DT9H46M40S`, which goxsdgo itself rejected), and more years
   than the limit leave the rest in months. Only values beyond about 2.7 · 10^12 years are affected; which literals
   are valid is unchanged. Found by fuzzing with coverage instrumentation on 2026-12-03 (KI-14). DT-018.
-
 - **Class 1.** Date arithmetic skips the year 0000, which XSD 1.0 does not have (`-0001` is the year before `0001`,
   Part 2, 3.2.7): a `dateTime` with a time zone, `24:00:00` or a `date` whose time zone moves it across that boundary
   got a canonical form in year `0000`, which goxsdgo itself rejected, and compared unequal to the same instant

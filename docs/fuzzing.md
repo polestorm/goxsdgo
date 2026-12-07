@@ -275,3 +275,16 @@ z KI-16.
 Zlecona 2026-12-06 na M5 Pro (wszystkie stacje wolne): sześć fuzzerów naraz, każdy 2 procesy przez 12 h, czyli
 24 h rdzenia na fuzzer (12 procesów, limit stacji). Zadanie składa
 `fuzzboard/mkjob.sh` z commitu, który zmienia tylko dokumentację względem `0ea74f9`; binarki z `-fuzz=Fuzz`.
+
+Wszystkie sześć fuzzerów przeszło 12 h zegarowo na 2 procesach bez błędu (24 h rdzenia na fuzzer, 1,5–3,5 mld
+wykonań), dzienniki zaczynają się od „gathering baseline coverage”, nowych wejść błędu brak. K5 spełnione dla
+kandydata `0ea74f9`; KI-4 zamknięte.
+
+| Data | Commit | Pakiet | Fuzzer | Czas | Wykonania | Wynik |
+|---|---|---|---|---|---|---|
+| 2026-12-06 12:01 | `7c6405e` | ./internal/schema | `FuzzContentModel` | 12h0m1s | 2350008502 | ok (M5 Pro, 2 procesy) |
+| 2026-12-06 12:01 | `7c6405e` | ./xsd | `FuzzValidate` | 12h0m1s | 1624010075 | ok (M5 Pro, 2 procesy) |
+| 2026-12-06 12:01 | `7c6405e` | ./internal/regex | `FuzzRegexTranslate` | 12h0m1s | 2487225412 | ok (M5 Pro, 2 procesy) |
+| 2026-12-06 12:01 | `7c6405e` | ./internal/datatypes | `FuzzLexical` | 12h0m1s | 1652833858 | ok (M5 Pro, 2 procesy) |
+| 2026-12-06 12:01 | `7c6405e` | ./internal/datatypes | `FuzzDecimal` | 12h0m1s | 3504721213 | ok (M5 Pro, 2 procesy) |
+| 2026-12-06 12:01 | `7c6405e` | ./xsd | `FuzzCompile` | 12h0m2s | 1523108327 | ok (M5 Pro, 2 procesy) |
