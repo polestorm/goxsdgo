@@ -13,6 +13,15 @@ Every release lists its changes with an impact class and the requirements they t
 Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Known limitations:
 [docs/known-issues.md](docs/known-issues.md).
 
+## Unreleased (v0.7.1)
+
+- **Class 1.** The quantifier `{0,}` in a `pattern` means "zero or more", like `*`. Until now `X{0,}` matched only the
+  empty string, so `[0-9]{0,}` rejected `1`: valid documents got `cvc-pattern-valid`, and a schema could be rejected
+  when the value of a facet or a default was checked against such a pattern. `*`, `{1,}` and `{0,m}` were not affected.
+  Every release from v0.1.0 to v0.7.0 has the defect (KI-17). The W3C suite does not detect it and the MF schemas do
+  not use `{0,}`: every error of every in-scope W3C case and corpus document is unchanged (`TestDumpErrors`). Found on
+  2026-12-14 by comparing the expressions with a second, independent engine. RE-002.
+
 ## v0.7.0 (2026-12-07)
 
 - **Class 2.** A `pattern` whose regular expression would compile to more than about one million RE2 instructions

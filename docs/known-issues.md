@@ -8,12 +8,13 @@ that closed it. Differences case by case: [differences.md](differences.md) (Poli
 (`docs/differences.md`); those a validator user meets are also here.
 
 Risk: **low** — no effect on the MF corpus or on typical configuration schemas; **medium** — a consumer can meet
-it and has to know; **high** — can change a verdict without a visible sign. No high entry is open.
+it and has to know; **high** — can change a verdict without a visible sign. One high entry is open: KI-17.
 
 ## Open
 
 | # | Issue | Risk | Workaround |
 |---|---|---|---|
+| KI-17 | **The quantifier `{0,}` matches only the empty string** in v0.1.0 – v0.7.0: with a `pattern` such as `[0-9]{0,}` a valid value (`1`) is rejected with `cvc-pattern-valid`. `*`, `{1,}` and `{0,m}` work. The MF schemas do not use `{0,}`; the W3C suite does not detect the defect. | **high** | Write `*` instead of `{0,}` (the same language), or use `main`, where it is fixed; the fix will be in v0.7.1. |
 | KI-1 | **Different verdicts from libxml2** in 530 W3C cases (schemas mostly; in 521 of them the test suite agrees with goxsdgo). A schema or a document accepted by libxml2 can be rejected, or the other way round. On the MF corpus (170 schemas, 15 documents) both give the same verdicts. | medium | Before switching from libxml2, run both on your own schemas and documents; categories and their effect: [differences.md](differences.md). |
 | KI-2 | **70 W3C cases** in scope fail where goxsdgo follows the text of the recommendation and the suite reads it differently (names by XML 1.0 2e, missing components, a few disputed or queried cases). | low | `NameRules: NamesXML10Edition5` for names by XML 1.0 5e; the rest is explained per case in [differences.md](differences.md). |
 | KI-3 | **Content models that need more than 1024 configurations** (counters inside ambiguous nested repetitions) stop with `ErrLimit` instead of a verdict (4 W3C cases). | low | `ErrLimit` is never a verdict: treat it as "not validated". Such models are not in the MF schemas. |

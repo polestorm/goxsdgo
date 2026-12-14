@@ -6,7 +6,7 @@ Kod: `internal/regex`.
 | Id | Wymaganie |
 |---|---|
 | RE-001 | Wyrażenie jest kotwiczone na całym napisie (dodatek F, uwaga na początku); puste wyrażenie i pusta gałąź oznaczają pusty napis. |
-| RE-002 | Gałęzie, części i liczniki (produkcje [1]–[8]): `?`, `*`, `+`, `{n}`, `{n,}`, `{n,m}` z n <= m; `{0,0}` to tylko pusty napis; licznik bez atomu albo po liczniku to błąd. |
+| RE-002 | Gałęzie, części i liczniki (produkcje [1]–[8]): `?`, `*`, `+`, `{n}`, `{n,}`, `{n,m}` z n <= m; `{0,0}` to tylko pusty napis, `{0,}` to samo co `*`; licznik bez atomu albo po liczniku to błąd. |
 | RE-003 | Znaki zwykłe i metaznaki (produkcja [10] i definicja metaznaku): metaznaki `.\?*+{}()[]\|` trzeba poprzedzić `\`; `^` i `$` są znakami zwykłymi; znak spoza znaków XML to błąd. |
 | RE-004 | Ucieczki jednoznakowe (produkcja [24]): `\n \r \t \\ \| \. \- \^ \? \* \+ \{ \} \( \) \[ \]`; inne ucieczki to błąd. |
 | RE-005 | Ucieczki wieloznakowe (produkcje [37], [37a]): `.` (bez #xA i #xD), `\s \S`, `\i \I \c \C` według produkcji Letter i NameChar z XML 1.0 Second Edition (dodatek B), `\d \D` (kategoria Nd), `\w \W` (wszystko poza P, Z i C). |

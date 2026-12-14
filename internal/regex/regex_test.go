@@ -68,6 +68,40 @@ func TestQuantifiers(t *testing.T) {
 	}
 }
 
+// REQ: RE-002
+// TestQuantifierEquivalents: {0,}, {1,} i {0,1} to inne zapisy *, + i ?, także dla atomu z licznikiem w środku.
+// Do v0.7.0 X{0,} dopasowywało tylko pusty napis (KI-17); zestaw W3C tego nie wykrywa.
+func TestQuantifierEquivalents(t *testing.T) {
+	inputs := []string{"", "a", "b", "aa", "ab", "ba", "aab", "aaaa", "x", "xa", "xaa", "1", "12", "a1",
+		strings.Repeat("a", 600), strings.Repeat("a", 1200), strings.Repeat("a", 1201)}
+	for _, atom := range []string{"a", "[0-9]", `\w`, "(a+|b)", "(ab)", "(a{2})", "(a{600})", "(a{0,})", "(a|)"} {
+		for _, q := range [][2]string{{"{0,}", "*"}, {"{00,}", "*"}, {"{1,}", "+"}, {"{0,1}", "?"}} {
+			for _, wrap := range [][2]string{{"", ""}, {"x", ""}, {"(", "){2}"}, {"(", "b?){0,3}"}} {
+				p1, p2 := wrap[0]+atom+q[0]+wrap[1], wrap[0]+atom+q[1]+wrap[1]
+				r1, err1 := Compile(p1)
+				r2, err2 := Compile(p2)
+				if err1 != nil || err2 != nil {
+					t.Errorf("%s: %v; %s: %v", p1, err1, p2, err2)
+					continue
+				}
+				for _, s := range inputs {
+					if g, w := r1.MatchString(s), r2.MatchString(s); g != w {
+						t.Errorf("%s on %.20q (%d bytes): %v, but %s: %v", p1, s, len(s), g, p2, w)
+					}
+				}
+			}
+		}
+	}
+	runMatch(t, []matchCase{
+		{"a{0,}", []string{"", "a", "aaa"}, []string{"b", "ab"}},
+		{"(a+|b){0,}", []string{"", "a", "bb", "aab"}, []string{"c"}},
+		{"x[0-9]{0,}", []string{"x", "x1", "x123"}, []string{"", "1", "xa"}},
+		{"(a{2}){0,}", []string{"", "aa", "aaaa"}, []string{"a", "aaa"}},
+		{"a{0}b", []string{"b"}, []string{"ab"}},
+		{"a{0,0}b", []string{"b"}, []string{"ab"}},
+	})
+}
+
 // REQ: RE-003
 func TestNormalCharacters(t *testing.T) {
 	runMatch(t, []matchCase{

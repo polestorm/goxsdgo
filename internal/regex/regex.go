@@ -366,11 +366,8 @@ func repeatFits(size, inner, n, m int) bool {
 // konkatenację kopii X. Czas dopasowania zostaje liniowy; rośnie rozmiar programu RE2.
 func emitRepeat(b *strings.Builder, x string, inner, n, m int) int {
 	g := "(?:" + x + ")"
-	count := n
-	if m > n {
-		count = m
-	}
-	if count == 0 {
+	count := max(n, m, 1) // m == -1 (brak górnej granicy) przy n == 0 to X*, nie X{0} (KI-17)
+	if m == 0 {
 		// X{0} i X{0,0}: tylko pusty napis.
 		b.WriteString("(?:)")
 		return 1
