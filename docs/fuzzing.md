@@ -288,3 +288,10 @@ kandydata `0ea74f9`; KI-4 zamknięte.
 | 2026-12-06 12:01 | `7c6405e` | ./internal/datatypes | `FuzzLexical` | 12h0m1s | 1652833858 | ok (M5 Pro, 2 procesy) |
 | 2026-12-06 12:01 | `7c6405e` | ./internal/datatypes | `FuzzDecimal` | 12h0m1s | 3504721213 | ok (M5 Pro, 2 procesy) |
 | 2026-12-06 12:01 | `7c6405e` | ./xsd | `FuzzCompile` | 12h0m2s | 1523108327 | ok (M5 Pro, 2 procesy) |
+
+## Kampania K5 na kandydacie `6eccbbd` (v0.7.0 z poprawką KI-17)
+
+Zlecona 2026-12-14 przez `fuzzboard submit goxsdgo 24h all`: sześć fuzzerów, po 24 h rdzenia na fuzzer, z commitu,
+który zmienia tylko dokumentację względem `6eccbbd`. Stację, liczbę procesów i wynik zapisujemy po zakończeniu.
+KI-17 nie mogło zostać znalezione fuzzingiem: `FuzzRegexTranslate` sprawdza, czy tłumaczenie się kompiluje, a nie czy
+zachowuje język wyrażenia.
