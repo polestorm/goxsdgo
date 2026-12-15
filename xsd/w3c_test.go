@@ -37,7 +37,7 @@ func runW3CSuite(t *testing.T, tokens []string, version Version, ratchet, header
 	if _, err := os.Stat(w3cRoot + "/suite.xml"); err != nil {
 		t.Skip(testkit.FetchHint)
 	}
-	cases, err := w3c.Load(os.DirFS(w3cRoot), tokens)
+	cases, err := w3c.Load(testkit.CaseSensitive(os.DirFS(w3cRoot)), tokens)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +48,8 @@ func runW3CSuite(t *testing.T, tokens []string, version Version, ratchet, header
 		t.Fatal(err)
 	}
 	const extra = "_w3c-schemas"
-	fsys := testkit.Overlay(os.DirFS(w3cRoot), extra, os.DirFS(w3cSchemas))
+	// Nazwy plików rozróżniają wielkość liter na każdym systemie, żeby wynik był ten sam na macOS i w CI na Linuksie.
+	fsys := testkit.Overlay(testkit.CaseSensitive(os.DirFS(w3cRoot)), extra, testkit.CaseSensitive(os.DirFS(w3cSchemas)))
 	cfg := Config{Locations: testkit.PrefixLocations(src.Locations("w3c-schemas"), extra), Version: version}
 	passed := map[string]bool{}
 	schemas := map[string]compiled{}

@@ -72,7 +72,7 @@ func TestW3CSuiteNameRules5(t *testing.T) {
 	if _, err := os.Stat(w3cRoot + "/suite.xml"); err != nil {
 		t.Skip(testkit.FetchHint)
 	}
-	cases, err := w3c.Load(os.DirFS(w3cRoot), w3c.Tokens1_0)
+	cases, err := w3c.Load(testkit.CaseSensitive(os.DirFS(w3cRoot)), w3c.Tokens1_0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +81,7 @@ func TestW3CSuiteNameRules5(t *testing.T) {
 		t.Fatal(err)
 	}
 	const extra = "_w3c-schemas"
-	fsys := testkit.Overlay(os.DirFS(w3cRoot), extra, os.DirFS(w3cSchemas))
+	fsys := testkit.Overlay(testkit.CaseSensitive(os.DirFS(w3cRoot)), extra, testkit.CaseSensitive(os.DirFS(w3cSchemas)))
 	base := Config{Locations: testkit.PrefixLocations(src.Locations("w3c-schemas"), extra)}
 	schemaExpected := map[string]w3c.Validity{}
 	for _, c := range cases {

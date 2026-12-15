@@ -1,6 +1,6 @@
 # W3C XML Schema test suite, XSD 1.1 mode (TestW3CSuite11, go test ./xsd -update; ADR 0016).
 # A case stops passing only with an explanation in the commit message.
-# in scope 41661, passing 40252
+# in scope 41661, passing 40258
 # mode: failing
 All/all001/all001.n01.xml
 All/all001/all001.n02.xml
@@ -403,12 +403,6 @@ ConditionalInclusion/s4_2_2v01/s4_2_2v01s
 EDCWildcard/s3_8_6v01/s3_8_6v01i
 ID_IDREF/s3_3_4ii24/s3_3_4ii24i
 ID_IDREF/s3_3_4ii24/s3_3_4ii24s
-ID_IDREF/s3_3_4v10/s3_3_4v10i
-ID_IDREF/s3_3_4v13/s3_3_4v13i
-ID_IDREF/s3_3_4v14/s3_3_4v14i
-ID_IDREF/s3_3_4v15/s3_3_4v15i
-ID_IDREF/s3_3_4v16/s3_3_4v16i
-ID_IDREF/s3_3_4v21/s3_3_4v21i
 Id/id022/id022.v01.xml
 Id/id040/id040.n01.xml
 Id/id040/id040.n02.xml

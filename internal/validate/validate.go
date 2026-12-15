@@ -950,10 +950,15 @@ func (v *validator) specialValues(st *schema.SimpleType, val datatypes.Value, ow
 	path := lp.String()
 	switch kind {
 	case specialID:
+		if v.sch.XSD11 && owner == 0 {
+			// XSD 1.1 (3.17.5.2): ID w treści elementu wiąże się z jego rodzicem; korzeń rodzica nie ma, więc taki
+			// ID nie wskazuje żadnego elementu i nie trafia do tabeli ID/IDREF (s3_3_4ii26, s3_3_4ii27).
+			return
+		}
 		for _, x := range values {
 			s := stringOf(x)
 			prev, dup := v.ids[s]
-			if dup && (!v.sch.XSD11 || prev != owner || owner == 0) {
+			if dup && (!v.sch.XSD11 || prev != owner) {
 				v.report(Error{Code: CodeIDDuplicate, Line: line, Column: col, Path: path, Name: name, Value: s,
 					Message: fmt.Sprintf("ID %q is not unique in the document", s)})
 				continue

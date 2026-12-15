@@ -73,6 +73,10 @@ func TestVersion11Rules(t *testing.T) {
 			<xs:element name="r"><xs:complexType><xs:sequence><xs:element name="e" maxOccurs="4"><xs:complexType>
 			<xs:attribute name="id" type="u"/></xs:complexType></xs:element></xs:sequence></xs:complexType></xs:element></xs:schema>`,
 			`<r><e id="7"/><e id="7"/><e id="k"/><e id="k"/></r>`, "ok", "cvc-id.2"},
+		{"ID in root content binds nothing", `<xs:schema ` + xsdNS + `><xs:simpleType name="ids"><xs:list itemType="xs:ID"/></xs:simpleType>
+			<xs:element name="r"><xs:complexType><xs:simpleContent><xs:extension base="ids">
+			<xs:attribute name="ref" type="xs:IDREF"/></xs:extension></xs:simpleContent></xs:complexType></xs:element></xs:schema>`,
+			`<r ref="b">a b</r>`, "ok", "cvc-id.1"},
 		// VER-005: cykl grup atrybutów.
 		{"attribute group cycle", `<xs:schema ` + xsdNS + `>
 			<xs:attributeGroup name="a"><xs:attribute name="x"/><xs:attributeGroup ref="b"/></xs:attributeGroup>

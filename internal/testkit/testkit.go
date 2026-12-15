@@ -13,9 +13,11 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -231,4 +233,54 @@ func SampleFiles(dir string, exts []string, max, maxSize int) [][]byte {
 		}
 	}
 	return out
+}
+
+// CaseSensitive zwraca system plików, który rozróżnia wielkość liter w nazwach na każdym systemie. Na macOS i Windows
+// os.DirFS otwiera "S3_3_4ii26.xsd" jako plik "s3_3_4ii26.xsd", a na Linuksie nie, więc wynik zestawu W3C zależałby
+// od systemu (przypadki z błędną wielkością liter we wskazówkach xsi:schemaLocation). Odniesieniem jest Linux:
+// adresy URI rozróżniają wielkość liter, a CI biegnie na Linuksie.
+func CaseSensitive(fsys fs.FS) fs.FS {
+	return &caseFS{fsys: fsys, dirs: map[string]map[string]bool{}}
+}
+
+type caseFS struct {
+	fsys fs.FS
+	mu   sync.Mutex
+	dirs map[string]map[string]bool // katalog → dokładne nazwy jego wpisów
+}
+
+func (c *caseFS) Open(name string) (fs.File, error) {
+	if !fs.ValidPath(name) {
+		return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrInvalid}
+	}
+	if name != "." && !c.exact(name) {
+		return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrNotExist}
+	}
+	return c.fsys.Open(name)
+}
+
+// exact mówi, czy każdy składnik ścieżki name istnieje dokładnie pod tą nazwą.
+func (c *caseFS) exact(name string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	dir := "."
+	for _, part := range strings.Split(name, "/") {
+		entries, ok := c.dirs[dir]
+		if !ok {
+			list, err := fs.ReadDir(c.fsys, dir)
+			if err != nil {
+				return false
+			}
+			entries = make(map[string]bool, len(list))
+			for _, e := range list {
+				entries[e.Name()] = true
+			}
+			c.dirs[dir] = entries
+		}
+		if !entries[part] {
+			return false
+		}
+		dir = path.Join(dir, part)
+	}
+	return true
 }

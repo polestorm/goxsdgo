@@ -15,6 +15,12 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
 
 ## Unreleased
 
+- **Class 1.** XSD 1.1 mode: an ID in the content of the root element no longer enters the ID/IDREF table, because in
+  XSD 1.1 it binds to the parent element and the root has none (Part 1, 3.17.5.2); an IDREF to it is now
+  `cvc-id.1`. Test harness: file names in the W3C suite are case-sensitive on every system, so macOS gives the same
+  result as Linux CI (eight IBM ID cases point to their schema with a different letter case). The W3C suite in 1.1
+  mode: 40,258 of 41,661. XSD 1.0 mode unchanged. VER-004.
+
 - **Class 2.** XSD 1.1 mode, stage 11.2 (ADR 0016): datatypes of XSD 1.1 Part 2. New built-in types
   `xs:anyAtomicType`, `xs:dateTimeStamp`, `xs:dayTimeDuration` and `xs:yearMonthDuration`, visible only in
   `Version11` mode (in schemas and in `xsi:type`); the `explicitTimezone` facet with the new codes
