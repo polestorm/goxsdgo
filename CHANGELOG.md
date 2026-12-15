@@ -13,7 +13,7 @@ Every release lists its changes with an impact class and the requirements they t
 Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Known limitations:
 [docs/known-issues.md](docs/known-issues.md).
 
-## Unreleased (v0.7.1)
+## v0.7.1 (2026-12-15)
 
 - **Class 1.** The quantifier `{0,}` in a `pattern` means "zero or more", like `*`. Until now `X{0,}` matched only the
   empty string, so `[0-9]{0,}` rejected `1`: valid documents got `cvc-pattern-valid`, and a schema could be rejected
@@ -21,6 +21,11 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
   Every release from v0.1.0 to v0.7.0 has the defect (KI-17). The W3C suite does not detect it and the MF schemas do
   not use `{0,}`: every error of every in-scope W3C case and corpus document is unchanged (`TestDumpErrors`). Found on
   2026-12-14 by comparing the expressions with a second, independent engine. RE-002.
+- **Class 0.** 24 h of fuzzing (K5) is met for this release: six coverage-guided fuzzers, 24 core-hours each
+  (14 h 24 min × 3 processes on pgx1, linux/arm64, NVIDIA GB10, counting its 10 fast cores) on the v0.7.1 library
+  code without failure; [docs/test-log.md](docs/test-log.md) starts with this release.
+- **Class 0.** New known issue KI-18: matching a `pattern` with a quantifier in the thousands against a value about as
+  long is slow (`[0-9]{1,100000}` on 60,000 digits: 42 s); verdicts are correct. Documentation only.
 
 ## v0.7.0 (2026-12-07)
 

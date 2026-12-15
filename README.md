@@ -110,8 +110,8 @@ Its requirements, conformance results, fuzzing and the comparison with `encoding
 ## Status
 
 - Feature complete for XSD 1.0; the API may still change before 1.0. Requires Go 1.26 or newer (goxsdgo v0.5.0 and earlier: Go 1.22).
-- Acceptance criteria met, except agreement with libxml2 on the W3C schema tests (K3: same verdict in 96.8%, target 99.5%; in 519 of the 528 differences the W3C suite expects the verdict of goxsdgo, so matching libxml2 would mean breaking the recommendation, and the other 9 are documented deviations; [docs/differences.md](docs/differences.md)): [docs/evidence.md](docs/evidence.md). Fuzzing (K5): six coverage-guided fuzzers, 24 core-hours each on the v0.7.0 code without failure, 2026-12-07 ([docs/fuzzing.md](docs/fuzzing.md)); repeated for the fix of KI-17 before v0.7.1.
-- **Known defect in v0.1.0–v0.7.0**: the quantifier `{0,}` in a `pattern` matches only the empty string; write `*` instead. Fixed on `main`, KI-17 in [docs/known-issues.md](docs/known-issues.md).
+- Acceptance criteria met, except agreement with libxml2 on the W3C schema tests (K3: same verdict in 96.8%, target 99.5%; in 519 of the 528 differences the W3C suite expects the verdict of goxsdgo, so matching libxml2 would mean breaking the recommendation, and the other 9 are documented deviations; [docs/differences.md](docs/differences.md)): [docs/evidence.md](docs/evidence.md). Fuzzing (K5) of v0.7.1: six coverage-guided fuzzers, 24 core-hours each (144 core-hours in total), longest wall-clock run 14 h 24 min, without failure, 2026-12-15 ([docs/test-log.md](docs/test-log.md)).
+- **Known defect in v0.1.0–v0.7.0**: the quantifier `{0,}` in a `pattern` matches only the empty string; fixed in v0.7.1 (KI-17 in [docs/known-issues.md](docs/known-issues.md)).
 
 ## Testing
 
@@ -133,6 +133,7 @@ without Go. The comparison with other validators: [docs/methodology.md](docs/met
 - [`docs/migrating-from-libxml2.md`](docs/migrating-from-libxml2.md): moving from libxml2 to goxsdgo, error fields
   and codes.
 - [`docs/provenance.md`](docs/provenance.md): sources and clean-room rules.
+- [`docs/test-log.md`](docs/test-log.md): releases, fuzzing campaigns and corpus runs (from v0.7.1).
 - [`CHANGELOG.md`](CHANGELOG.md) (changes with an impact class) and [`docs/known-issues.md`](docs/known-issues.md)
   (known limitations, risk, workaround); release artifacts (test report, traceability, coverage, staticcheck,
   govulncheck, SBOM) are attached to every [release](https://github.com/polestorm/goxsdgo/releases).

@@ -295,3 +295,18 @@ Zlecona 2026-12-14 przez `fuzzboard submit goxsdgo 24h all`: sześć fuzzerów, 
 który zmienia tylko dokumentację względem `6eccbbd`. Stację, liczbę procesów i wynik zapisujemy po zakończeniu.
 KI-17 nie mogło zostać znalezione fuzzingiem: `FuzzRegexTranslate` sprawdza, czy tłumaczenie się kompiluje, a nie czy
 zachowuje język wyrażenia.
+
+Wynik: zadanie `goxsdgo-c39dcbd` biegło na pgx1 (linux/arm64, GB10) od 2026-12-14 18:57 do 2026-12-15 09:21: sześć
+fuzzerów naraz, każdy 3 procesy przez 14 h 24 min (51 841 s), razem 18 procesów. Liczymy 10 szybkich rdzeni, więc
+godziny rdzenia na fuzzer to 14,4 h × 3 × 10/18 = 24 h. Wszystkie sześć przeszło bez błędu (1,3–6,0 mld wykonań,
+razem 19,5 mld), dzienniki zaczynają się od „gathering baseline coverage”, ostrzeżenia o braku instrumentacji brak,
+nowych wejść błędu brak. K5 spełnione dla kandydata `6eccbbd` (v0.7.1).
+
+| Data | Commit | Pakiet | Fuzzer | Czas | Wykonania | Wynik |
+|---|---|---|---|---|---|---|
+| 2026-12-14 18:57 | `c39dcbd` | ./xsd | `FuzzValidate` | 14h24m1s | 1486445437 | ok (pgx1 (linux/arm64, GB10), 3 procesy) |
+| 2026-12-14 18:57 | `c39dcbd` | ./internal/datatypes | `FuzzLexical` | 14h24m1s | 3094610891 | ok (pgx1 (linux/arm64, GB10), 3 procesy) |
+| 2026-12-14 18:57 | `c39dcbd` | ./internal/datatypes | `FuzzDecimal` | 14h24m1s | 5961105723 | ok (pgx1 (linux/arm64, GB10), 3 procesy) |
+| 2026-12-14 18:57 | `c39dcbd` | ./internal/regex | `FuzzRegexTranslate` | 14h24m1s | 3944577650 | ok (pgx1 (linux/arm64, GB10), 3 procesy) |
+| 2026-12-14 18:57 | `c39dcbd` | ./internal/schema | `FuzzContentModel` | 14h24m1s | 3727183133 | ok (pgx1 (linux/arm64, GB10), 3 procesy) |
+| 2026-12-14 18:57 | `c39dcbd` | ./xsd | `FuzzCompile` | 14h24m2s | 1301987392 | ok (pgx1 (linux/arm64, GB10), 3 procesy) |
