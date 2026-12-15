@@ -55,11 +55,28 @@ const (
 	FacetMinInclusive
 	FacetTotalDigits
 	FacetFractionDigits
+	// FacetExplicitTimezone to aspekt XSD 1.1 (część 2, 4.3.14); w XSD 1.0 nie istnieje, więc schemat w trybie
+	// 1.0 go nie przekazuje.
+	FacetExplicitTimezone
 	numFacets
 )
 
 var facetNames = [...]string{"length", "minLength", "maxLength", "pattern", "enumeration", "whiteSpace",
-	"maxInclusive", "maxExclusive", "minExclusive", "minInclusive", "totalDigits", "fractionDigits"}
+	"maxInclusive", "maxExclusive", "minExclusive", "minInclusive", "totalDigits", "fractionDigits",
+	"explicitTimezone"}
+
+// Timezone to wartość aspektu explicitTimezone (XSD 1.1, część 2, 4.3.14).
+type Timezone uint8
+
+const (
+	TimezoneOptional Timezone = iota
+	TimezoneRequired
+	TimezoneProhibited
+)
+
+var timezoneNames = [...]string{"optional", "required", "prohibited"}
+
+func (z Timezone) String() string { return timezoneNames[z] }
 
 func (f FacetKind) String() string { return facetNames[f] }
 
@@ -124,6 +141,7 @@ type facets struct {
 	enumLexical                    []string
 	minInc, minExc, maxInc, maxExc Value
 	totalDigits, fractionDigits    uint64
+	explicitTimezone               Timezone
 }
 
 func (f facets) clone() facets {
@@ -198,9 +216,10 @@ func applicable(base *Type) facetSet {
 		return setOf(FacetPattern, FacetWhiteSpace)
 	case KindDecimal:
 		return ordered | setOf(FacetTotalDigits, FacetFractionDigits)
-	case KindFloat, KindDouble, KindDuration, KindDateTime, KindTime, KindDate, KindGYearMonth, KindGYear,
-		KindGMonthDay, KindGDay, KindGMonth:
+	case KindFloat, KindDouble, KindDuration:
 		return ordered
+	case KindDateTime, KindTime, KindDate, KindGYearMonth, KindGYear, KindGMonthDay, KindGDay, KindGMonth:
+		return ordered | setOf(FacetExplicitTimezone)
 	}
 	return 0 // anySimpleType
 }
@@ -279,7 +298,7 @@ func Restrict(base *Type, specs []FacetSpec, ctx *Context) (*Type, error) {
 				return nil, err
 			}
 		case FacetMinInclusive, FacetMinExclusive, FacetMaxInclusive, FacetMaxExclusive:
-			v, err := boundValue(base, s, namesOf(ctx))
+			v, err := boundValue(base, s, ctx)
 			if err != nil {
 				return nil, err
 			}
@@ -289,6 +308,18 @@ func Restrict(base *Type, specs []FacetSpec, ctx *Context) (*Type, error) {
 				}
 			}
 			*t.f.bound(s.Kind) = v
+		case FacetExplicitTimezone:
+			z, ok := parseTimezone(s.Value)
+			if !ok {
+				return nil, errorf(CodeFacetValue, s.Value, "explicitTimezone", "must be optional, required or prohibited")
+			}
+			if base.f.fixed.has(FacetExplicitTimezone) && z != base.f.explicitTimezone {
+				return nil, errorf(CodeFacetFixed, s.Value, "explicitTimezone", "base type fixes explicitTimezone to %s", base.f.explicitTimezone)
+			}
+			if base.f.explicitTimezone != TimezoneOptional && z != base.f.explicitTimezone {
+				return nil, errorf(CodeTimezoneRestriction, s.Value, "explicitTimezone", "base type has %s", base.f.explicitTimezone)
+			}
+			t.f.explicitTimezone = z
 		}
 	}
 	if len(stepPatterns) > 0 {
@@ -308,6 +339,15 @@ func Restrict(base *Type, specs []FacetSpec, ctx *Context) (*Type, error) {
 		return nil, errorf(CodeFractionTotal, fmt.Sprint(t.f.fractionDigits), "fractionDigits", "totalDigits is %d", t.f.totalDigits)
 	}
 	return t, nil
+}
+
+func parseTimezone(s string) (Timezone, bool) {
+	for i, n := range timezoneNames {
+		if collapse(s) == n {
+			return Timezone(i), true
+		}
+	}
+	return 0, false
 }
 
 func parseWhiteSpace(s string) (WhiteSpace, bool) {
@@ -434,9 +474,14 @@ func (f *facets) bound(k FacetKind) *Value {
 
 // boundValue czyta wartość aspektu granicznego: musi należeć do przestrzeni wartości typu bazowego, a dla
 // maxExclusive i minExclusive może też równać się tej samej granicy typu bazowego (4.3.8, 4.3.9).
-func boundValue(base *Type, s FacetSpec, ed xmlchars.Edition) (Value, *Error) {
+func boundValue(base *Type, s FacetSpec, ctx *Context) (Value, *Error) {
+	ed := namesOf(ctx)
 	lexical := normalize(s.Value, base.f.whiteSpace)
-	v, ok := parsePrimitive(base.primitive, lexical, nil)
+	var pctx *Context
+	if is11(ctx) {
+		pctx = &Context{XSD11: true}
+	}
+	v, ok := parsePrimitive(base.primitive, lexical, pctx)
 	if !ok {
 		return nil, errorf(CodeFacetValue, s.Value, s.Kind.String(), "not a valid %s literal", base.primitive)
 	}
@@ -721,6 +766,11 @@ func (t *Type) checkValueFacets(v Value, lexical string, withBounds bool) *Error
 			if has(FacetFractionDigits) && uint64(frac) > f.fractionDigits {
 				return errorf(CodeFractionDigits, lexical, "fractionDigits", "%d fraction digits, maximum %d", frac, f.fractionDigits)
 			}
+		}
+	}
+	if f.explicitTimezone != TimezoneOptional {
+		if d, ok := v.(*DateTimeValue); ok && d.HasTZ != (f.explicitTimezone == TimezoneRequired) {
+			return errorf(CodeExplicitTimezone, lexical, "explicitTimezone", "time zone offset is %s", f.explicitTimezone)
 		}
 	}
 	if !withBounds {

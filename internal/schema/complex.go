@@ -130,7 +130,7 @@ func (l *loader) buildSimpleContent(sc *node, ct *ComplexType) {
 	default:
 		l.errorf(CodeComplexTypeRep+".2.1", der.attrPos("base"), "simple content restriction needs a base with simple content or emptiable mixed content")
 	}
-	if start == anySimple && l.cfg.XSD11 {
+	if (start == anySimple || start == anyAtomic) && l.cfg.XSD11 {
 		// XSD 1.1 (3.4.2.2, błąd 14559): restrykcja treści prostej tworzy zawsze nowy typ prosty, a typ z bazą
 		// anySimpleType narusza Derivation Valid (Restriction, Simple) 1.1.
 		l.errorf(CodeSimpleRestricts+".1.1", der.pos(), "anySimpleType cannot be the base of a restriction")
@@ -141,7 +141,7 @@ func (l *loader) buildSimpleContent(sc *node, ct *ComplexType) {
 		if specs := facetSpecs(der); len(specs) > 0 {
 			if start == anySimple {
 				l.errorf(CodeSimpleRestricts+".1.1", der.pos(), "anySimpleType cannot be the base of a restriction")
-			} else if dt, err := datatypes.Restrict(start.DT, specs, &datatypes.Context{Namespaces: der, Names: der.doc.names, XSD11: l.cfg.XSD11}); err != nil {
+			} else if dt, err := datatypes.Restrict(start.DT, specs, dtContext(der)); err != nil {
 				l.datatypeError(err, der)
 			} else {
 				st := &SimpleType{DT: dt, Base: start, Item: start.Item, Members: start.Members, Pos: der.pos()}

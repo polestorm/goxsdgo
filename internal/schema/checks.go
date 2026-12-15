@@ -381,6 +381,11 @@ func derivedOKSimple(d *SimpleType, b Type, subset DerivationSet) bool {
 	if d.Base == b {
 		return true
 	}
+	if b == Type(anyAtomic) && d.DT.Variety() == datatypes.Atomic && d != anyAtomic {
+		// XSD 1.1: typy pierwotne mają bazę anyAtomicType (część 2, 3.2.2); u nas wspólne z 1.0 komponenty
+		// wskazują anySimpleType, więc każdy typ atomowy jest z niego wyprowadzony.
+		return true
+	}
 	if bs, ok := d.Base.(*SimpleType); ok && d.Base != Type(anyType) && derivedOKSimple(bs, b, subset) {
 		return true
 	}

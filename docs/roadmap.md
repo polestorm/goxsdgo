@@ -20,8 +20,8 @@ Szacunki z 2026-11-24, w godzinach pracy z asystentem. Kryteria zakończenia ca�
 
 | Etap | Zakres | Stan |
 |---|---|---|
-| 11.1 | `Config.Version`, osobna zapadka 1.1, reguły zmienione w 1.1 | zrobione 2026-12-15 (niezatwierdzone): 39 974 / 41 661, tryb 1.0 bez zmian; VER-001…012 |
-| 11.2 | typy i fasety 1.1 (`dateTimeStamp`, `dayTimeDuration`, `yearMonthDuration`, `anyAtomicType`, `explicitTimezone`, rok 0000, `anyURI`) | — |
+| 11.1 | `Config.Version`, osobna zapadka 1.1, reguły zmienione w 1.1 | zrobione 2026-12-15 (`b4d9b00`): 39 974 / 41 661, tryb 1.0 bez zmian; VER-001…012 |
+| 11.2 | typy i fasety 1.1 (`dateTimeStamp`, `dayTimeDuration`, `yearMonthDuration`, `anyAtomicType`, `explicitTimezone`, rok 0000, `anyURI`) | zrobione 2026-12-15 (niezatwierdzone): 40 252 / 41 661, tryb 1.0 bez zmian; VER-013, VER-014 |
 | 11.3 | `notQName`/`notNamespace`, `openContent`, `defaultAttributes`, `xs:all` 1.1, lokalny `targetNamespace`, atrybuty dziedziczone, `ref` w ograniczeniach tożsamości | — |
 | 11.4 | interfejs XPath, moduł `xsd11` na goxpath3go; asercje, alternatywy, `xs:error` | czeka na tag goxpath3go v0.1.0 |
 | 11.5 | `xs:override`, `vc:`, semantyczna restrykcja typu złożonego | — |

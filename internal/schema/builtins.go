@@ -9,13 +9,17 @@ import (
 // Komponenty wbudowane: ur-typ anyType (3.4.7), prosty ur-typ anySimpleType (3.14.7), 44 typy z części 2
 // i cztery deklaracje atrybutów xsi (3.2.7). Są niezmienne i wspólne dla wszystkich schematów.
 var (
-	builtinOnce   sync.Once
-	anyType       *ComplexType
-	anySimple     *SimpleType
-	builtinTypes  map[string]*SimpleType
-	builtinByDT   map[*datatypes.Type]*SimpleType
-	xsiAttributes map[string]*AttributeDecl
-	xmlAttributes map[string]*AttributeDecl
+	builtinOnce  sync.Once
+	anyType      *ComplexType
+	anySimple    *SimpleType
+	builtinTypes map[string]*SimpleType
+	builtinByDT  map[*datatypes.Type]*SimpleType
+	// builtinTypes11: typy wbudowane dodane w XSD 1.1 (ADR 0016), widoczne tylko w trybie 1.1; anyAtomic to
+	// xs:anyAtomicType.
+	builtinTypes11 map[string]*SimpleType
+	anyAtomic      *SimpleType
+	xsiAttributes  map[string]*AttributeDecl
+	xmlAttributes  map[string]*AttributeDecl
 )
 
 func initBuiltins() {
@@ -37,6 +41,21 @@ func initBuiltins() {
 			st := &SimpleType{Name: QName{Space: NamespaceXSD, Local: name}, DT: dt, Builtin: true}
 			builtinTypes[name] = st
 			builtinByDT[dt] = st
+		}
+		builtinTypes11 = map[string]*SimpleType{}
+		for _, name := range datatypes.BuiltinNames11() {
+			dt := datatypes.Builtin11(name)
+			st := &SimpleType{Name: QName{Space: NamespaceXSD, Local: name}, DT: dt, Builtin: true}
+			builtinTypes11[name] = st
+			builtinByDT[dt] = st
+		}
+		anyAtomic = builtinTypes11["anyAtomicType"]
+		for _, st := range builtinTypes11 {
+			if b := builtinByDT[st.DT.Base()]; b != nil {
+				st.Base = b
+			} else {
+				st.Base = anySimple
+			}
 		}
 		for _, st := range builtinTypes {
 			if st == anySimple {
@@ -91,6 +110,17 @@ func AnySimpleType() *SimpleType { initBuiltins(); return anySimple }
 // BuiltinType zwraca wbudowany typ prosty o nazwie lokalnej name albo nil.
 func BuiltinType(name string) *SimpleType { initBuiltins(); return builtinTypes[name] }
 
+// builtinType zwraca typ wbudowany o nazwie lokalnej name; v11 dodaje typy XSD 1.1.
+func builtinType(name string, v11 bool) *SimpleType {
+	initBuiltins()
+	if v11 {
+		if st := builtinTypes11[name]; st != nil {
+			return st
+		}
+	}
+	return builtinTypes[name]
+}
+
 // LookupType zwraca typ globalny o nazwie q, także wbudowany (dla xsi:type w etapie 5).
 func (s *Schema) LookupType(q QName) Type {
 	if q.Space == NamespaceXSD {
@@ -98,7 +128,7 @@ func (s *Schema) LookupType(q QName) Type {
 		if q.Local == "anyType" {
 			return anyType
 		}
-		if st := builtinTypes[q.Local]; st != nil {
+		if st := builtinType(q.Local, s.XSD11); st != nil {
 			return st
 		}
 	}

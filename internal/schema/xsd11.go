@@ -11,7 +11,7 @@ const NamespaceVC = "http://www.w3.org/2007/XMLSchema-versioning"
 // unsupported11Elements to elementy XSD 1.1 bez implementacji w trybie 1.1.
 var unsupported11Elements = map[string]bool{
 	"assert": true, "assertion": true, "alternative": true, "override": true, "openContent": true,
-	"defaultOpenContent": true, "explicitTimezone": true,
+	"defaultOpenContent": true,
 }
 
 // unsupported11Attrs to atrybuty bez przestrzeni nazw na elementach XSD, które wprowadza XSD 1.1, z elementami,
@@ -21,10 +21,11 @@ var unsupported11Attrs = map[string]string{
 	"notQName": "", "notNamespace": "", "inheritable": "attribute",
 }
 
-// unsupported11Types to typy wbudowane dodane w XSD 1.1 (część 2, 3.4) i xs:error (część 1, 3.16.7.3).
+// unsupported11Types to typy wbudowane XSD 1.1 bez implementacji: xs:error (część 1, 3.16.7.3, etap 11.4).
+// Typy z części 2 (anyAtomicType, dateTimeStamp, dayTimeDuration, yearMonthDuration) działają od etapu 11.2;
+// precisionDecimal nie należy do rekomendacji, więc jest zwykłym nieznanym typem (src-resolve).
 var unsupported11Types = map[string]bool{
-	"dateTimeStamp": true, "dayTimeDuration": true, "yearMonthDuration": true, "anyAtomicType": true,
-	"error": true, "precisionDecimal": true,
+	"error": true,
 }
 
 // check11 szuka w dokumencie schematu konstrukcji XSD 1.1, których tryb 1.1 jeszcze nie obsługuje.

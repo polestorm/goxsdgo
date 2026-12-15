@@ -16,7 +16,7 @@ i może się zmieniać, a do tłumaczenia służy kod i parametry.
 - **Źródło**: `goxsdgo` — kod emituje walidator; `goxmlgo` — kod czytnika XML `github.com/polestorm/goxmlgo/xmlreader`
   (ADR 0014), przekazany przez walidator bez zmian; jego opis i reguła są też w `docs/errors.md` goxmlgo.
 
-Kodów: 237 (schema 144, document 80, limit 13); własnych 43; z odpowiednikiem libxml2 224.
+Kodów: 239 (schema 145, document 81, limit 13); własnych 43; z odpowiednikiem libxml2 226.
 
 ## Błędy dokumentu
 
@@ -51,6 +51,7 @@ Kodów: 237 (schema 144, document 80, limit 13); własnych 43; z odpowiednikiem 
 | `cvc-elt.5.2.2.2.2` | goxsdgo | [XSD 1 3.3.4](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cvc-elt) | Path, Name, Value | 1858 (observed 64/64) | The value of an element does not match its fixed value. |
 | `cvc-entity` | goxsdgo | [XSD 2 3.3.11](https://www.w3.org/TR/2004/REC-xmlschema-2-20041028/#ENTITY), własny | Path, Name, Value | 1824 (assigned by meaning (value not valid for its type)) | An ENTITY or ENTITIES value is not the name of an unparsed entity declared in the document. |
 | `cvc-enumeration-valid` | goxsdgo | [XSD 2 4.3.5.4](https://www.w3.org/TR/2004/REC-xmlschema-2-20041028/#cvc-enumeration-valid) | Path, Name, Value, Facet, Type | 1840 (observed 2850/2852) | The value is not one of the enumerated values. |
+| `cvc-explicitTimezone-valid` | goxsdgo | [XSD 1.1/2 4.3.14.3](https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#cvc-explicitTimezone-valid) | Path, Name, Value, Facet, Type | 1824 (assigned like cvc-datatype-valid.1.2.1 (Version11 only; libxml2 has no XSD 1.1)) | A date or time value has a time zone offset the explicitTimezone facet prohibits, or lacks one it requires (Version11 mode only). |
 | `cvc-fractionDigits-valid` | goxsdgo | [XSD 2 4.3.12.3](https://www.w3.org/TR/2004/REC-xmlschema-2-20041028/#cvc-fractionDigits-valid) | Path, Name, Value, Facet, Type | 1838 (observed 50/50) | The value has more fraction digits than fractionDigits. |
 | `cvc-id.1` | goxsdgo | [XSD 1 3.3.4](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cvc-id) | Path, Value | 1824 (assigned like cvc-id.2; libxml2 does not check IDREF values) | An IDREF value does not match any ID in the document. |
 | `cvc-id.2` | goxsdgo | [XSD 1 3.3.4](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cvc-id) | Path, Name, Value | 1824 (observed 5/5) | An ID value is not unique in the document. |
@@ -201,7 +202,7 @@ Kodów: 237 (schema 144, document 80, limit 13); własnych 43; z odpowiednikiem 
 | `src-attribute.3.1` | goxsdgo | [XSD 1 3.2.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-attribute) | Document | 3035 (observed 2/2) | A local xs:attribute has both or neither of name and ref. |
 | `src-attribute.3.2` | goxsdgo | [XSD 1 3.2.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-attribute) | Document | 3035 (observed 5/7) | xs:attribute with ref has attributes or children that are not allowed. |
 | `src-attribute.4` | goxsdgo | [XSD 1 3.2.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-attribute) | Document | 3055 (observed 4/4) | xs:attribute has both a type attribute and a simpleType child. |
-| `src-attribute.5` | goxsdgo | [XSD 1.1 3.2.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-attribute) | Document | 3052 (assigned like src-attribute.2 (Version11 only; libxml2 has no XSD 1.1)) | An attribute with a fixed value has use="prohibited" (XSD 1.1 mode only). |
+| `src-attribute.5` | goxsdgo | [XSD 1.1/1 3.2.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-attribute) | Document | 3052 (assigned like src-attribute.2 (Version11 only; libxml2 has no XSD 1.1)) | An attribute with a fixed value has use="prohibited" (XSD 1.1 mode only). |
 | `src-attribute_group.2` | goxsdgo | [XSD 1 3.6.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-attribute_group) | Document | 3087 (assigned like ag-props-correct.2) | Two attribute uses for the same attribute in an attribute group. |
 | `src-attribute_group.3` | goxsdgo | [XSD 1 3.6.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-attribute_group) | Document | 3073 (observed 4/4) | Circular attribute group reference. |
 | `src-ct.1` | goxsdgo | [XSD 1 3.4.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-ct) | Document | 3076 (observed 2/2) | Complex content with a simple base type. |
@@ -249,6 +250,7 @@ Kodów: 237 (schema 144, document 80, limit 13); własnych 43; z odpowiednikiem 
 | `st-props-correct.1` | goxsdgo | [XSD 1 3.14.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#st-props-correct) | Document | 3004 (observed 4/7) | The base, item or member type of a simple type is not simple. |
 | `st-props-correct.2` | goxsdgo | [XSD 1 3.14.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#st-props-correct) | Document | 3003 (observed 1/2) | Circular simple type definition. |
 | `st-props-correct.3` | goxsdgo | [XSD 1 3.14.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#st-props-correct) | Document | 3010 (observed 2/2) | The base type of a restriction has restriction in its final. |
+| `timezone-valid-restriction` | goxsdgo | [XSD 1.1/2 4.3.14.4](https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#timezone-valid-restriction) | Document | 1717 (assigned like whiteSpace-valid-restriction (Version11 only; libxml2 has no XSD 1.1)) | explicitTimezone differs from a required or prohibited value in the base type (Version11 mode only). |
 | `totalDigits-valid-restriction` | goxsdgo | [XSD 2 4.3.11.4](https://www.w3.org/TR/2004/REC-xmlschema-2-20041028/#totalDigits-valid-restriction) | Document | 1717 (observed 1/1) | totalDigits is greater than in the base type. |
 | `whiteSpace-valid-restriction` | goxsdgo | [XSD 2 4.3.6.4](https://www.w3.org/TR/2004/REC-xmlschema-2-20041028/#whiteSpace-valid-restriction) | Document | 1717 (observed 7/7) | whiteSpace is weaker than in the base type. |
 

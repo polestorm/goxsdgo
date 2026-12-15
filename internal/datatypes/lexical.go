@@ -28,6 +28,9 @@ type Context struct {
 	XSD11 bool
 }
 
+// is11 mówi, czy kontekst wybiera reguły XSD 1.1.
+func is11(ctx *Context) bool { return ctx != nil && ctx.XSD11 }
+
 // namesOf zwraca reguły znaków nazw z kontekstu (domyślne dla nil).
 func namesOf(ctx *Context) xmlchars.Edition {
 	if ctx == nil {
@@ -43,7 +46,8 @@ func parsePrimitive(kind Kind, s string, ctx *Context) (Value, bool) {
 	case KindAnySimpleType, KindString:
 		return StringValue{kind: kind, S: s}, true
 	case KindAnyURI:
-		if !validAnyURI(s) {
+		// XSD 1.1 (część 2, 3.3.17.2): przestrzeń leksykalna to każdy napis ze znaków XML.
+		if !is11(ctx) && !validAnyURI(s) {
 			return nil, false
 		}
 		return StringValue{kind: KindAnyURI, S: s}, true
@@ -62,6 +66,9 @@ func parsePrimitive(kind Kind, s string, ctx *Context) (Value, bool) {
 		}
 		return d, true
 	case KindFloat, KindDouble:
+		if s == "+INF" && is11(ctx) { // XSD 1.1 (część 2, 3.3.5, numericalSpecialRep)
+			s = "INF"
+		}
 		f, ok := parseFloat(s, kind == KindFloat)
 		if !ok {
 			return nil, false
@@ -74,7 +81,7 @@ func parsePrimitive(kind Kind, s string, ctx *Context) (Value, bool) {
 		}
 		return d, true
 	case KindDateTime, KindTime, KindDate, KindGYearMonth, KindGYear, KindGMonthDay, KindGDay, KindGMonth:
-		v, ok := parseDateTime(kind, s)
+		v, ok := parseDateTime(kind, s, is11(ctx))
 		if !ok {
 			return nil, false
 		}

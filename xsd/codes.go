@@ -25,8 +25,8 @@ type CodeInfo struct {
 	Code string
 	// Kind is KindSchema, KindDocument or KindLimit.
 	Kind string
-	// Spec is the recommendation the rule comes from: "XSD 1", "XSD 2", "XSD 1.1" (rules of Version11 mode only),
-	// "XML 1.0", "Namespaces 1.0"; empty for library limits.
+	// Spec is the recommendation the rule comes from: "XSD 1", "XSD 2", "XSD 1.1/1", "XSD 1.1/2" (parts 1 and 2 of
+	// XSD 1.1; rules of Version11 mode only), "XML 1.0", "Namespaces 1.0"; empty for library limits.
 	Spec string
 	// Section is the section of the recommendation, URL a link to the rule (an anchor in its text).
 	Section, URL string
@@ -197,6 +197,8 @@ var catalog = []CodeInfo{
 		Summary: "An ENTITY or ENTITIES value is not the name of an unparsed entity declared in the document."},
 	{Code: "cvc-enumeration-valid", Kind: KindDocument, Spec: "XSD 2", Section: "4.3.5.4", URL: "https://www.w3.org/TR/2004/REC-xmlschema-2-20041028/#cvc-enumeration-valid", Own: false, Params: []string{"Path", "Name", "Value", "Facet", "Type"},
 		Summary: "The value is not one of the enumerated values."},
+	{Code: "cvc-explicitTimezone-valid", Kind: KindDocument, Spec: "XSD 1.1/2", Section: "4.3.14.3", URL: "https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#cvc-explicitTimezone-valid", Own: false, Params: []string{"Path", "Name", "Value", "Facet", "Type"},
+		Summary: "A date or time value has a time zone offset the explicitTimezone facet prohibits, or lacks one it requires (Version11 mode only)."},
 	{Code: "cvc-fractionDigits-valid", Kind: KindDocument, Spec: "XSD 2", Section: "4.3.12.3", URL: "https://www.w3.org/TR/2004/REC-xmlschema-2-20041028/#cvc-fractionDigits-valid", Own: false, Params: []string{"Path", "Name", "Value", "Facet", "Type"},
 		Summary: "The value has more fraction digits than fractionDigits."},
 	{Code: "cvc-id.1", Kind: KindDocument, Spec: "XSD 1", Section: "3.3.4", URL: "https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cvc-id", Own: false, Params: []string{"Path", "Value"},
@@ -397,7 +399,7 @@ var catalog = []CodeInfo{
 		Summary: "xs:attribute with ref has attributes or children that are not allowed."},
 	{Code: "src-attribute.4", Kind: KindSchema, Spec: "XSD 1", Section: "3.2.3", URL: "https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-attribute", Own: false, Params: []string{"Document"},
 		Summary: "xs:attribute has both a type attribute and a simpleType child."},
-	{Code: "src-attribute.5", Kind: KindSchema, Spec: "XSD 1.1", Section: "3.2.3", URL: "https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-attribute", Own: false, Params: []string{"Document"},
+	{Code: "src-attribute.5", Kind: KindSchema, Spec: "XSD 1.1/1", Section: "3.2.3", URL: "https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-attribute", Own: false, Params: []string{"Document"},
 		Summary: "An attribute with a fixed value has use=\"prohibited\" (XSD 1.1 mode only)."},
 	{Code: "src-attribute_group.2", Kind: KindSchema, Spec: "XSD 1", Section: "3.6.3", URL: "https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-attribute_group", Own: false, Params: []string{"Document"},
 		Summary: "Two attribute uses for the same attribute in an attribute group."},
@@ -493,6 +495,8 @@ var catalog = []CodeInfo{
 		Summary: "Circular simple type definition."},
 	{Code: "st-props-correct.3", Kind: KindSchema, Spec: "XSD 1", Section: "3.14.6", URL: "https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#st-props-correct", Own: false, Params: []string{"Document"},
 		Summary: "The base type of a restriction has restriction in its final."},
+	{Code: "timezone-valid-restriction", Kind: KindSchema, Spec: "XSD 1.1/2", Section: "4.3.14.4", URL: "https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#timezone-valid-restriction", Own: false, Params: []string{"Document"},
+		Summary: "explicitTimezone differs from a required or prohibited value in the base type (Version11 mode only)."},
 	{Code: "totalDigits-valid-restriction", Kind: KindSchema, Spec: "XSD 2", Section: "4.3.11.4", URL: "https://www.w3.org/TR/2004/REC-xmlschema-2-20041028/#totalDigits-valid-restriction", Own: false, Params: []string{"Document"},
 		Summary: "totalDigits is greater than in the base type."},
 	{Code: "unsupported-conditional-section", Kind: KindLimit, Spec: "XML 1.0", Section: "3.4", URL: "https://www.w3.org/TR/2008/REC-xml-20081126/#sec-condition-sect", Own: true, Params: nil,

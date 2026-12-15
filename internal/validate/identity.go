@@ -331,7 +331,7 @@ func valueKey(x datatypes.Value) string {
 		}
 		return "L(" + strings.Join(parts, "\x1e") + ")"
 	}
-	return strconv.Itoa(int(x.Kind())) + ":" + datatypes.Canonical(x)
+	return strconv.Itoa(int(x.Kind())) + ":" + datatypes.EqualityKey(x)
 }
 
 // closeScopes kończy zakresy ograniczeń elementu fr: sprawdza keyref i przekazuje tabele węzłów.

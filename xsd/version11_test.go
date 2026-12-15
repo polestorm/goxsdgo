@@ -131,7 +131,7 @@ func TestVersion11Unsupported(t *testing.T) {
 	schemas := map[string]string{
 		"assert": `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:complexType>
 			<xs:assert test="true()"/></xs:complexType></xs:element></xs:schema>`,
-		"new type": `<xs:schema ` + xsdNS + `><xs:element name="r" type="xs:dateTimeStamp"/></xs:schema>`,
+		"xs:error": `<xs:schema ` + xsdNS + `><xs:element name="r" type="xs:error"/></xs:schema>`,
 		"vc": `<xs:schema ` + xsdNS + ` xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" vc:minVersion="1.1">
 			<xs:element name="r"/></xs:schema>`,
 		"local targetNamespace": `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:complexType><xs:sequence>
@@ -202,5 +202,61 @@ func TestVersion11LateHint(t *testing.T) {
 		if got != c.want {
 			t.Errorf("version %d: got %q (%v), want %q", c.v, got, errs, c.want)
 		}
+	}
+}
+
+// TestVersion11Datatypes sprawdza typy i aspekty XSD 1.1 (ADR 0016, etap 11.2) na poziomie schematu i dokumentu.
+// REQ: VER-013, VER-014
+func TestVersion11Datatypes(t *testing.T) {
+	el := func(body string) string {
+		return `<xs:schema ` + xsdNS + `>` + body + `</xs:schema>`
+	}
+	cases := []struct {
+		name        string
+		schema, doc string
+		want10      string
+		want11      string
+	}{
+		{"dateTimeStamp", el(`<xs:element name="r" type="xs:dateTimeStamp"/>`), `<r>2026-12-15T10:00:00Z</r>`, "src-resolve", "ok"},
+		{"dateTimeStamp without zone", el(`<xs:element name="r" type="xs:dateTimeStamp"/>`), `<r>2026-12-15T10:00:00</r>`, "src-resolve", "cvc-explicitTimezone-valid"},
+		{"dayTimeDuration", el(`<xs:element name="r" type="xs:dayTimeDuration"/>`), `<r>P1Y</r>`, "src-resolve", "cvc-datatype-valid.1.2.1"},
+		{"yearMonthDuration", el(`<xs:element name="r" type="xs:yearMonthDuration"/>`), `<r>P1Y2M</r>`, "src-resolve", "ok"},
+		{"precisionDecimal", el(`<xs:element name="r" type="xs:precisionDecimal"/>`), ``, "src-resolve", "src-resolve"},
+		{"anyAtomicType element", el(`<xs:element name="r" type="xs:anyAtomicType"/>`), `<r>x</r>`, "src-resolve", "ok"},
+		{"anyAtomicType base", el(`<xs:simpleType name="t"><xs:restriction base="xs:anyAtomicType"/></xs:simpleType>`), ``, "src-resolve", "cos-st-restricts.1.1"},
+		{"anyAtomicType member", el(`<xs:simpleType name="t"><xs:union memberTypes="xs:anyAtomicType"/></xs:simpleType>`), ``, "src-resolve", "st-props-correct.1"},
+		{"xsi:type 1.1 type", el(`<xs:element name="r"/>`),
+			`<r xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="xs:dayTimeDuration">P1M</r>`,
+			"cvc-elt.4.2", "cvc-datatype-valid.1.2.1"},
+		{"xsi:type derived from anyAtomicType", el(`<xs:element name="r" type="xs:anyAtomicType"/>`),
+			`<r xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="xs:date">2026-12-15</r>`,
+			"src-resolve", "ok"},
+		{"explicitTimezone", el(`<xs:element name="r"><xs:simpleType><xs:restriction base="xs:date">
+			<xs:explicitTimezone value="prohibited"/></xs:restriction></xs:simpleType></xs:element>`), `<r>2026-12-15Z</r>`, "sfs-content", "cvc-explicitTimezone-valid"},
+		{"explicitTimezone bad value", el(`<xs:element name="r"><xs:simpleType><xs:restriction base="xs:date">
+			<xs:explicitTimezone value="never"/></xs:restriction></xs:simpleType></xs:element>`), ``, "sfs-content", "sfs-attribute-value"},
+		{"explicitTimezone on string", el(`<xs:element name="r"><xs:simpleType><xs:restriction base="xs:string">
+			<xs:explicitTimezone value="required"/></xs:restriction></xs:simpleType></xs:element>`), ``, "sfs-content", "cos-applicable-facets"},
+		{"explicitTimezone loosened", el(`<xs:element name="r"><xs:simpleType><xs:restriction base="xs:dateTimeStamp">
+			<xs:explicitTimezone value="optional"/></xs:restriction></xs:simpleType></xs:element>`), ``, "sfs-content", "facet-fixed"},
+		{"final extension", el(`<xs:simpleType name="t" final="extension"><xs:restriction base="xs:string"/></xs:simpleType>`), ``, "sfs-attribute-value", "ok"},
+		{"+INF", el(`<xs:element name="r" type="xs:double" default="+INF"/>`), `<r/>`, "e-props-correct.2", "ok"},
+		{"year 0000 bound", el(`<xs:element name="r"><xs:simpleType><xs:restriction base="xs:date">
+			<xs:minInclusive value="0000-01-01"/></xs:restriction></xs:simpleType></xs:element>`), `<r>-0001-12-31</r>`, "facet-value", "cvc-minInclusive-valid"},
+		{"anyURI any string", el(`<xs:element name="r" type="xs:anyURI"/>`), `<r>%%</r>`, "cvc-datatype-valid.1.2.1", "ok"},
+		{"time key without day wrap", el(`<xs:element name="r"><xs:complexType><xs:sequence>
+			<xs:element name="t" type="xs:time" maxOccurs="2"/></xs:sequence></xs:complexType>
+			<xs:unique name="u"><xs:selector xpath="t"/><xs:field xpath="."/></xs:unique></xs:element>`),
+			`<r><t>12:00:00Z</t><t>02:00:00+14:00</t></r>`, "cvc-identity-constraint.4.1", "ok"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := versionOutcome(t, Version10, c.schema, c.doc); got != c.want10 {
+				t.Errorf("1.0: got %s, want %s", got, c.want10)
+			}
+			if got := versionOutcome(t, Version11, c.schema, c.doc); got != c.want11 {
+				t.Errorf("1.1: got %s, want %s", got, c.want11)
+			}
+		})
 	}
 }

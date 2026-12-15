@@ -94,6 +94,8 @@ type document struct {
 	path string
 	// names to reguły znaków nazw z Config.NameRules (wspólne dla wszystkich dokumentów jednego schematu).
 	names xmlchars.Edition
+	// xsd11: tryb XSD 1.1 (Config.XSD11), wspólny dla wszystkich dokumentów schematu.
+	xsd11 bool
 	// base to bezwzględny adres dokumentu, gdy wczytano go przez Config.Locations; służy do rozwiązywania
 	// względnych schemaLocation.
 	base string
@@ -334,7 +336,7 @@ func (l *loader) loadDocument(p, base string, r role, from *document, ref *node,
 		return d
 	}
 	d := &document{path: p, base: base, root: root, imports: map[string]bool{}, hasTNS: hasTNS, tns: effective(tns),
-		names: l.cfg.NameRules, resolved: resolved}
+		names: l.cfg.NameRules, xsd11: l.cfg.XSD11, resolved: resolved}
 	setDoc(root, d)
 	l.loaded[key] = d
 	l.docs = append(l.docs, d)

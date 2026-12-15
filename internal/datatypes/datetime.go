@@ -38,6 +38,9 @@ type DateTimeValue struct {
 	// HasTZ mówi, czy wartość ma strefę; TZ to przesunięcie w minutach.
 	HasTZ bool
 	TZ    int
+	// y11: rok według XSD 1.1 (część 2, 3.3.7, D.3.1): istnieje rok 0000 (1 p.n.e.), a -0001 to 2 p.n.e.;
+	// Year jest wtedy rokiem astronomicznym. W XSD 1.0 roku 0000 nie ma, a -0001 to 1 p.n.e.
+	y11 bool
 }
 
 func (v *DateTimeValue) Kind() Kind { return v.kind }
@@ -57,8 +60,8 @@ var kindFields = map[Kind]fields{
 }
 
 // parseDateTime czyta literał typu kind (3.2.7.1, 3.2.8.1, 3.2.9.1, 3.2.10.1–3.2.14.1).
-func parseDateTime(kind Kind, s string) (*DateTimeValue, bool) {
-	v := &DateTimeValue{kind: kind}
+func parseDateTime(kind Kind, s string, v11 bool) (*DateTimeValue, bool) {
+	v := &DateTimeValue{kind: kind, y11: v11}
 	f := kindFields[kind]
 	p := s
 	switch kind {
@@ -172,7 +175,7 @@ func (v *DateTimeValue) parseYear(p string) (string, bool) {
 		return p, false
 	}
 	y, _ := strconv.ParseInt(digits, 10, 64)
-	if y == 0 {
+	if y == 0 && !v.y11 {
 		return p, false
 	}
 	if neg {
@@ -274,7 +277,7 @@ func (v *DateTimeValue) addDays(n int64) {
 		v.Month--
 		if v.Month < 1 {
 			v.Month, v.Year = 12, v.Year-1
-			if v.Year == 0 {
+			if v.Year == 0 && !v.y11 {
 				v.Year = -1 // XSD 1.0 nie ma roku 0000: przed 0001 jest -0001 (3.2.7)
 			}
 		}
@@ -285,7 +288,7 @@ func (v *DateTimeValue) addDays(n int64) {
 		v.Month++
 		if v.Month > 12 {
 			v.Month, v.Year = 1, v.Year+1
-			if v.Year == 0 {
+			if v.Year == 0 && !v.y11 {
 				v.Year = 1
 			}
 		}
@@ -343,7 +346,7 @@ func (v *DateTimeValue) instant() (int64, string) {
 		y = 1972 // gMonthDay: dowolny rok przestępny
 	}
 	days := daysFromCivil(y, m, d)
-	if y < 0 {
+	if y < 0 && !v.y11 {
 		// Rok 0000 nie istnieje (3.2.7), więc -0001-12-31 to dzień przed 0001-01-01: pomijamy 366 dni
 		// roku 0 liczonego przez daysFromCivil (przestępny według reguły z dodatku E).
 		days += 366

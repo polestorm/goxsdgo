@@ -176,7 +176,7 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
 
 ### Stan etapów
 
-- **11.1, zrobione 2026-12-15 (niezatwierdzone).** `Config.Version` (`Version10` domyślnie, `Version11`),
+- **11.1, zrobione 2026-12-15 (`b4d9b00`).** `Config.Version` (`Version10` domyślnie, `Version11`),
   `TestW3CSuite11` z zapadką `testdata/w3c/xsdtests-1.1.ratchet`, kod `unsupported-xsd11` dla konstrukcji 1.1 bez
   implementacji (`internal/schema/xsd11.go`), wymagania VER-001…012 (`requirements/xsd11.md`). Tryb 1.1:
   39 795 / 41 661 po samym przełączniku (konstrukcje bez implementacji odrzucone jako nieobsługiwane), 39 974 / 41 661
@@ -191,6 +191,18 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   wieloznaczników) i 11.5 (restrykcja semantyczna). `mixed` i przypadki z próby (complex002, s3_12v09, s3_12ii04,
   s3_3_4ii24) wymagają asercji albo alternatyw, więc przechodzą do 11.4. Do 11.3 dochodzi `ref` na `xs:key`,
   `xs:unique` i `xs:keyref` (nowa składnia 1.1, 24 przypadki).
+- **11.2, zrobione 2026-12-15 (niezatwierdzone).** Typy wbudowane `anyAtomicType`, `dateTimeStamp`,
+  `dayTimeDuration`, `yearMonthDuration` (tylko w trybie 1.1, także dla `xsi:type`), aspekt `explicitTimezone`
+  (kody `cvc-explicitTimezone-valid`, `timezone-valid-restriction`), `+INF`, `anyURI` jako dowolny napis, rok 0000
+  z latami astronomicznymi (flaga na wartości daty, bo arytmetyka i porządek zależą od trybu), porównanie `time` na
+  osi czasu bez zawijania doby (część 2, 3.3.8; zone206), `final="extension"` na typie prostym; wymagania VER-013,
+  VER-014. Tryb 1.1: 40 252 / 41 661 (+278), tryb 1.0 bez zmian. `anyAtomicType` traktujemy jak `anySimpleType`
+  tam, gdzie rekomendacja zabrania obu (baza restrykcji, członek unii, element listy); wspólne z 1.0 typy pierwotne
+  mają w naszych komponentach bazę `anySimpleType`, więc wyprowadzenie z `anyAtomicType` sprawdzamy osobno (każdy
+  typ atomowy). `precisionDecimal` nie należy do rekomendacji 1.1 i jest nieznanym typem (`src-resolve`), zgodnie
+  z oczekiwaniami zestawu (simple069, 070, 081, 082). anyURI_a004 (zestaw oczekuje błędu, my przyjmujemy)
+  zostaje jak w 1.0: rozbieżność opisana w `docs/differences.md` (ADR 0009, punkt 7), a w 1.1 tym bardziej, bo
+  każdy napis jest poprawnym `anyURI`.
 
 ## Konsekwencje
 

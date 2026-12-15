@@ -104,7 +104,7 @@ func (l *loader) typeDef(n *node, attr, v string, base bool) (Type, *def) {
 		if q.Local == "anyType" {
 			return anyType, nil
 		}
-		if st := builtinTypes[q.Local]; st != nil {
+		if st := builtinType(q.Local, l.cfg.XSD11); st != nil {
 			return st, nil
 		}
 	}

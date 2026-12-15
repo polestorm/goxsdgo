@@ -407,6 +407,7 @@ func valueOf(vc *ValueConstraint, st *SimpleType) error {
 	if vc.ctx != nil {
 		ctx.Namespaces = vc.ctx
 		ctx.Names = vc.ctx.doc.names
+		ctx.XSD11 = vc.ctx.doc.xsd11
 	}
 	v, err := st.DT.Validate(vc.Lexical, ctx)
 	if err != nil {

@@ -15,6 +15,17 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
 
 ## Unreleased
 
+- **Class 2.** XSD 1.1 mode, stage 11.2 (ADR 0016): datatypes of XSD 1.1 Part 2. New built-in types
+  `xs:anyAtomicType`, `xs:dateTimeStamp`, `xs:dayTimeDuration` and `xs:yearMonthDuration`, visible only in
+  `Version11` mode (in schemas and in `xsi:type`); the `explicitTimezone` facet with the new codes
+  `cvc-explicitTimezone-valid` and `timezone-valid-restriction`; `+INF` for `float` and `double`; any string for
+  `anyURI`; year `0000` with astronomical years (`0000` is 1 BCE, `-0001` is 2 BCE); `time` values with a time zone
+  compared on the time line without wrapping the day, also in identity constraints; `final="extension"` on simple
+  types. `xs:anyAtomicType` cannot be a restriction base, union member or list item. `xs:precisionDecimal` is not
+  part of the recommendation and is an unknown type (`src-resolve`), no longer `unsupported-xsd11`. XSD 1.0 mode
+  is unchanged (same W3C result, same error dump). The W3C suite in 1.1 mode: 40,252 of 41,661 cases (+278).
+  VER-013, VER-014.
+
 - **Class 2.** XSD 1.1 mode, first stage (ADR 0016, stage 11.1). `Config.Version` selects the recommendation: the zero
   value `Version10` keeps XSD 1.0 Second Edition and every result of earlier releases; `Version11` applies the rules
   XSD 1.1 changed: patterns with a hyphen after a range and unknown block names (Part 2, G.4.2), ID attributes and

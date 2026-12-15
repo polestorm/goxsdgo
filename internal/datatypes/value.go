@@ -176,6 +176,18 @@ func eq(b bool) Order {
 	return Incomparable
 }
 
+// EqualityKey zwraca napis, który jest ten sam dla wartości równych (do tabel ograniczeń tożsamości). Zwykle to
+// postać kanoniczna. Wyjątek: time ze strefą w XSD 1.1 (część 2, 3.3.8) porównujemy na osi czasu względem stałej
+// daty, bez zawijania doby, więc 02:00:00+14:00 nie równa się 12:00:00Z, choć postać kanoniczna (w UTC, modulo
+// doba) jest ta sama.
+func EqualityKey(v Value) string {
+	if d, ok := v.(*DateTimeValue); ok && d.y11 && d.kind == KindTime && d.HasTZ {
+		secs, frac := d.instant()
+		return "@" + strconv.FormatInt(secs, 10) + "." + frac
+	}
+	return Canonical(v)
+}
+
 // Canonical zwraca postać kanoniczną wartości (część 2, 2.3.1 i podpunkty „Canonical representation”).
 func Canonical(v Value) string {
 	switch x := v.(type) {

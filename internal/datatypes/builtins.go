@@ -106,3 +106,49 @@ func init() {
 		builtins[l.name] = t
 	}
 }
+
+// builtins11 to typy wbudowane dodane w XSD 1.1 (część 2, 3.2.2, 3.4.26–3.4.28); w trybie 1.0 nie istnieją.
+// Typ xs:error (część 1, 3.16.7.3) dochodzi razem z alternatywami typów (ADR 0016, etap 11.4).
+var builtins11 = map[string]*Type{}
+
+// Builtin11 zwraca typ wbudowany XSD 1.1 o nazwie name: najpierw typy dodane w 1.1, potem wspólne z 1.0.
+func Builtin11(name string) *Type {
+	if t := builtins11[name]; t != nil {
+		return t
+	}
+	return builtins[name]
+}
+
+// BuiltinNames11 zwraca nazwy typów wbudowanych dodanych w XSD 1.1, posortowane.
+func BuiltinNames11() []string {
+	var names []string
+	for n := range builtins11 {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return names
+}
+
+func init() {
+	// anyAtomicType: specjalna restrykcja anySimpleType, przestrzeń leksykalna to dowolny napis (3.2.2); nie
+	// ma aspektów i nie jest bazą restrykcji użytkownika (3.2.2.3).
+	builtins11["anyAtomicType"] = &Type{Name: "anyAtomicType", variety: Atomic, primitive: KindAnySimpleType,
+		base: anySimpleType, builtin: true}
+	derived := []struct {
+		name, base string
+		facets     []FacetSpec
+	}{
+		{"dateTimeStamp", "dateTime", []FacetSpec{{Kind: FacetExplicitTimezone, Value: "required", Fixed: true}}},
+		{"dayTimeDuration", "duration", []FacetSpec{{Kind: FacetPattern, Value: `[^YM]*[DT].*`}}},
+		{"yearMonthDuration", "duration", []FacetSpec{{Kind: FacetPattern, Value: `[^DT]*`}}},
+	}
+	for _, d := range derived {
+		t, err := Restrict(builtins[d.base], d.facets, nil)
+		if err != nil {
+			panic("datatypes: built-in " + d.name + ": " + err.Error())
+		}
+		t.Name, t.builtin = d.name, true
+		t.f.lexicalGroups = len(t.f.patterns)
+		builtins11[d.name] = t
+	}
+}

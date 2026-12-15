@@ -75,16 +75,17 @@ func (l *loader) buildSimpleRestriction(k *node, st *SimpleType) {
 	if base == nil {
 		return
 	}
-	if base == anySimple {
+	if base == anySimple || base == anyAtomic {
 		// Derivation Valid (Restriction, Simple) 1.1: typ atomowy przez restrykcję wymaga atomowego typu bazowego
-		// albo wbudowanego typu pierwotnego; anySimpleType nim nie jest.
-		l.errorf(CodeSimpleRestricts+".1.1", k.attrPos("base"), "anySimpleType cannot be the base of a restriction")
+		// albo wbudowanego typu pierwotnego; anySimpleType nim nie jest. W XSD 1.1 tak samo anyAtomicType
+		// (część 1, 3.16.1; część 2, 3.2.2.3).
+		l.errorf(CodeSimpleRestricts+".1.1", k.attrPos("base"), "%s cannot be the base of a restriction", base.Name.Local)
 		return
 	}
 	if base.Final.Has(DerivationRestriction) {
 		l.errorf(CodeSimpleTypeProps+".3", k.attrPos("base"), "the base type %s has restriction in its final", typeLabel(base))
 	}
-	dt, err := datatypes.Restrict(base.DT, facetSpecs(k), &datatypes.Context{Namespaces: k, Names: k.doc.names, XSD11: l.cfg.XSD11})
+	dt, err := datatypes.Restrict(base.DT, facetSpecs(k), dtContext(k))
 	if err != nil {
 		l.datatypeError(err, k)
 		return
@@ -117,9 +118,9 @@ func (l *loader) buildList(k *node, st *SimpleType) {
 	if item == nil {
 		return
 	}
-	if item == anySimple && l.cfg.XSD11 {
-		// XSD 1.1 (3.16.1): typ elementu listy jest atomowy albo jest unią; anySimpleType nie ma odmiany.
-		l.errorf(CodeSimpleTypeProps+".1", k.pos(), "anySimpleType cannot be the item type of a list")
+	if (item == anySimple || item == anyAtomic) && l.cfg.XSD11 {
+		// XSD 1.1 (3.16.1): typ elementu listy jest pierwotny albo zwykły; anySimpleType i anyAtomicType są specjalne.
+		l.errorf(CodeSimpleTypeProps+".1", k.pos(), "%s cannot be the item type of a list", item.Name.Local)
 		return
 	}
 	if item.Final.Has(DerivationList) {
@@ -149,10 +150,10 @@ func (l *loader) buildUnion(k *node, st *SimpleType) {
 		for _, f := range strings.Fields(v) {
 			switch t := l.ensuredType(k, "memberTypes", f, false, CodeSimpleTypeRep+".4").(type) {
 			case *SimpleType:
-				if t == anySimple && l.cfg.XSD11 {
+				if (t == anySimple || t == anyAtomic) && l.cfg.XSD11 {
 					// XSD 1.1 (3.16.1, błąd 14559): członkami unii są typy pierwotne albo zwykłe, a anySimpleType
 					// nie ma odmiany.
-					l.errorf(CodeSimpleTypeProps+".1", k.attrPos("memberTypes"), "anySimpleType cannot be a member type of a union")
+					l.errorf(CodeSimpleTypeProps+".1", k.attrPos("memberTypes"), "%s cannot be a member type of a union", t.Name.Local)
 					continue
 				}
 				members = append(members, t)
@@ -197,6 +198,11 @@ func (l *loader) buildUnion(k *node, st *SimpleType) {
 	st.DT, st.Base, st.Members = dt, anySimple, flat
 }
 
+// dtContext zwraca kontekst typów danych dla wartości zapisanych w elemencie n dokumentu schematu.
+func dtContext(n *node) *datatypes.Context {
+	return &datatypes.Context{Namespaces: n, Names: n.doc.names, XSD11: n.doc.xsd11}
+}
+
 // facetSpecs zbiera aspekty z dzieci elementu xs:restriction.
 func facetSpecs(k *node) []datatypes.FacetSpec {
 	var specs []datatypes.FacetSpec
@@ -205,7 +211,7 @@ func facetSpecs(k *node) []datatypes.FacetSpec {
 			continue
 		}
 		kind, ok := datatypes.FacetByName(c.local)
-		if !ok {
+		if !ok || (kind == datatypes.FacetExplicitTimezone && !k.doc.xsd11) {
 			continue
 		}
 		v, _ := c.attr("value")

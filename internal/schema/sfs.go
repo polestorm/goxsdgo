@@ -44,6 +44,7 @@ const (
 	akProcessContents
 	akNamespaceList
 	akWhiteSpace
+	akTimezone // explicitTimezone (XSD 1.1)
 )
 
 type sfsContext struct {
@@ -139,12 +140,26 @@ var sfsContexts = map[string]*sfsContext{
 	"whiteSpace":   {content: "annotation?", attrs: attrs("value", akWhiteSpace, "fixed", akBoolean), required: []string{"value"}},
 }
 
+// sfsContexts11 to konteksty trybu XSD 1.1 (ADR 0016): konteksty 1.0 z nadpisaniami z sfs11Overrides.
+var sfsContexts11 map[string]*sfsContext
+
+// facetNames11 to aspekty z XSD 1.1 (część 2, dodatek A); assertion dojdzie w etapie 11.4.
+const facetNames11 = "(minExclusive|minInclusive|maxExclusive|maxInclusive|totalDigits|fractionDigits|length|minLength|maxLength|enumeration|whiteSpace|pattern|explicitTimezone)"
+
+// sfs11Overrides to konteksty, które XSD 1.1 zmienia albo dodaje.
+var sfs11Overrides = map[string]*sfsContext{
+	"simpleRestriction": {content: "annotation?(simpleType?" + facetNames11 + "*)?(attribute|attributeGroup)*anyAttribute?", attrs: attrs("base", akQName), required: []string{"base"}},
+	"stRestriction":     {content: "annotation?simpleType?" + facetNames11 + "*", attrs: attrs("base", akQName)},
+	"explicitTimezone":  {content: "annotation?", attrs: attrs("value", akTimezone, "fixed", akBoolean), required: []string{"value"}},
+}
+
 // childNames to wszystkie nazwy elementów XSD, które mogą wystąpić w modelach treści; każda dostaje jedną literę.
 var childNames = []string{"include", "import", "redefine", "annotation", "simpleType", "complexType", "group",
 	"attributeGroup", "element", "attribute", "notation", "appinfo", "documentation", "unique", "key", "keyref",
 	"simpleContent", "complexContent", "all", "choice", "sequence", "anyAttribute", "restriction", "extension",
 	"any", "selector", "field", "list", "union", "minExclusive", "minInclusive", "maxExclusive", "maxInclusive",
-	"totalDigits", "fractionDigits", "length", "minLength", "maxLength", "enumeration", "whiteSpace", "pattern"}
+	"totalDigits", "fractionDigits", "length", "minLength", "maxLength", "enumeration", "whiteSpace", "pattern",
+	"explicitTimezone"}
 
 var (
 	childLetter map[string]rune
@@ -168,16 +183,24 @@ func sfsInit() {
 			names[j], names[j-1] = names[j-1], names[j]
 		}
 	}
+	sfsContexts11 = map[string]*sfsContext{}
 	for key, c := range sfsContexts {
-		if c.content == "*" {
-			continue
+		sfsContexts11[key] = c
+	}
+	for key, c := range sfs11Overrides {
+		sfsContexts11[key] = c
+	}
+	for _, m := range []map[string]*sfsContext{sfsContexts, sfs11Overrides} {
+		for _, c := range m {
+			if c.content == "*" {
+				continue
+			}
+			expr := c.content
+			for _, n := range names {
+				expr = replaceWord(expr, n, string(childLetter[n]))
+			}
+			c.re = regexp.MustCompile("^(?:" + expr + ")$")
 		}
-		expr := c.content
-		for _, n := range names {
-			expr = replaceWord(expr, n, string(childLetter[n]))
-		}
-		c.re = regexp.MustCompile("^(?:" + expr + ")$")
-		_ = key
 	}
 }
 
@@ -274,6 +297,10 @@ func contextOf(n *node) string {
 		return "numFacet"
 	case "enumeration":
 		return "noFixedFacet"
+	case "explicitTimezone":
+		if n.doc.xsd11 {
+			return "explicitTimezone"
+		}
 	}
 	return ""
 }
@@ -283,6 +310,9 @@ func (l *loader) checkSFS(n *node, ids map[string]bool) {
 	sfsOnce.Do(sfsInit)
 	key := contextOf(n)
 	ctx := sfsContexts[key]
+	if n.doc.xsd11 {
+		ctx = sfsContexts11[key]
+	}
 	if ctx == nil {
 		l.errorf(CodeContent, n.pos(), "element %s is not allowed here", n.name())
 		return
@@ -297,7 +327,7 @@ func (l *loader) checkSFS(n *node, ids map[string]bool) {
 				l.errorf(CodeAttribute, pos, "attribute %s is not allowed on %s", a.local, n.name())
 				continue
 			}
-			if msg := checkAttrValue(kind, a.value, n.doc.names); msg != "" {
+			if msg := checkAttrValue(kind, a.value, n); msg != "" {
 				l.errorf(CodeAttributeValue, pos, "attribute %s of %s: %s", a.local, n.name(), msg)
 				continue
 			}
@@ -329,7 +359,7 @@ func (l *loader) checkSFS(n *node, ids map[string]bool) {
 			case "id":
 				kind = akID
 			}
-			if msg := checkAttrValue(kind, a.value, n.doc.names); msg != "" {
+			if msg := checkAttrValue(kind, a.value, n); msg != "" {
 				l.errorf(CodeAttributeValue, pos, "attribute xml:%s: %s", a.local, msg)
 			}
 		}
@@ -375,9 +405,11 @@ func describeContent(model string, n *node) string {
 func collapse(s string) string { return strings.Join(strings.Fields(s), " ") }
 
 // checkAttrValue sprawdza wartość atrybutu według jego typu i zwraca opis błędu albo "".
-func checkAttrValue(kind attrKind, v string, ed xmlchars.Edition) string {
+func checkAttrValue(kind attrKind, v string, n *node) string {
+	ed := n.doc.names
+	dctx := &datatypes.Context{Names: ed, XSD11: n.doc.xsd11}
 	builtin := func(name string) string {
-		if _, err := datatypes.Builtin(name).Validate(v, &datatypes.Context{Names: ed}); err != nil {
+		if _, err := datatypes.Builtin(name).Validate(v, dctx); err != nil {
 			return fmt.Sprintf("%q is not a valid %s", v, name)
 		}
 		return ""
@@ -472,7 +504,12 @@ func checkAttrValue(kind attrKind, v string, ed xmlchars.Edition) string {
 	case akFullDerivationSet:
 		return tokens("extension", "restriction", "list", "union")
 	case akSimpleDerivationSet:
+		if n.doc.xsd11 { // XSD 1.1 (część 1, 3.16.2): final typu prostego może zawierać extension
+			return tokens("list", "union", "restriction", "extension")
+		}
 		return tokens("list", "union", "restriction")
+	case akTimezone:
+		return oneOf("optional", "required", "prohibited")
 	case akUse:
 		return oneOf("prohibited", "optional", "required")
 	case akProcessContents:
@@ -488,7 +525,7 @@ func checkAttrValue(kind attrKind, v string, ed xmlchars.Edition) string {
 			if t == "##targetNamespace" || t == "##local" {
 				continue
 			}
-			if _, err := datatypes.Builtin("anyURI").Validate(t, nil); err != nil || strings.HasPrefix(t, "##") {
+			if _, err := datatypes.Builtin("anyURI").Validate(t, dctx); err != nil || strings.HasPrefix(t, "##") {
 				return fmt.Sprintf("%q is not a valid namespace list", v)
 			}
 		}

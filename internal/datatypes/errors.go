@@ -19,6 +19,8 @@ const (
 	CodeMaxExclusive   = "cvc-maxExclusive-valid"
 	CodeTotalDigits    = "cvc-totalDigits-valid"
 	CodeFractionDigits = "cvc-fractionDigits-valid"
+	// CodeExplicitTimezone: XSD 1.1, część 2, 4.3.14.3 (explicitOffset Valid).
+	CodeExplicitTimezone = "cvc-explicitTimezone-valid"
 )
 
 // Kody błędów definicji typu (część 2, 4.1.3, 4.1.5 i 4.3.x: Schema Component Constraints i Schema
@@ -48,6 +50,8 @@ const (
 	CodeFractionTotal           = "fractionDigits-totalDigits"
 	CodeFractionRestriction     = "fractionDigits-valid-restriction"
 	CodeNotationEnumeration     = "enumeration-required-notation"
+	// CodeTimezoneRestriction: XSD 1.1, część 2, 4.3.14.4 (timezone valid restriction).
+	CodeTimezoneRestriction = "timezone-valid-restriction"
 	// CodeFacetFixed: aspekt z {fixed} = true w typie bazowym nie może dostać innej wartości (część 2, opis
 	// składnika każdego aspektu, np. 4.3.1.1). Rekomendacja nie nazywa tej reguły; kod jest nasz.
 	CodeFacetFixed = "facet-fixed"

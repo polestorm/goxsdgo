@@ -101,6 +101,7 @@ func Validate(sch *schema.Schema, r io.Reader, opts Options) ([]Error, error) {
 		special: map[*schema.SimpleType]specialKind{}}
 	v.ctx.Namespaces = v
 	v.ctx.Names = opts.Names
+	v.ctx.XSD11 = sch.XSD11
 	err := v.run()
 	return v.errs, err
 }
