@@ -67,6 +67,12 @@ Na korpusie MF (170 schematów, 15 dokumentów) werdykty obu walidatorów są ta
 Pozostałe niezaliczone testy dokumentów (Missing, errF001, ste110, schU3–schU5, particlesZ001 i pokrewne) wynikają ze
 schematów odrzuconych z powodów opisanych wyżej.
 
+## Tryb XSD 1.1: różnice względem oczekiwań zestawu W3C (ADR 0016)
+
+| Przypadek | `goxsdgo` (`Version11`) | Zestaw | Rekomendacja | Skutek dla odbiorcy |
+|---|---|---|---|---|
+| MS-Additional addB159, addB161, addB162, addB164, addB166 (instancje) | przyjmuje | odrzuca (oczekiwanie bez wersji, status `queried`, błąd 4078 albo xsdtests#10) | XSD 1.1, dodatek G.1: `xsi:schemaLocation` po pierwszym elemencie z danej przestrzeni nie jest błędem; addB156 i addB158 tej samej serii mają oczekiwanie `valid` dla 1.1 | tylko w trybie 1.1; w trybie 1.0 bez zmian (`schema-location-hint`) |
+
 ## Wyłączenia z zestawu W3C
 
 | Grupa / przypadek | Powód |

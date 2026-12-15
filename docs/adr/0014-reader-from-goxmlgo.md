@@ -1,6 +1,6 @@
 # 0014 Czytnik XML z modułu goxmlgo; jedyna zależność
 
-Status: przyjęta · 2026-11-27 (decyzja właściciela; etap 6a planu `docs/migration.md` w goxmlgo)
+Status: przyjęta · 2026-11-27 (decyzja właściciela; etap 6a planu `docs/migration.md` w goxmlgo) · ADR 0016 (2026-12-15): moduł główny dalej tylko z goxmlgo; goxpath3go i goregexgo wymaga tylko osobny moduł `xsd11`
 Zmiana: goxmlgo v0.5.0 i Go 1.26 — ADR 0015.
 
 ## Kontekst

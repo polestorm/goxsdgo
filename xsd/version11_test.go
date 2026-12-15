@@ -1,0 +1,206 @@
+package xsd
+
+import (
+	"errors"
+	"strings"
+	"testing"
+	"testing/fstest"
+)
+
+// versionOutcome kompiluje schemat w danej wersji i, gdy się skompiluje, waliduje doc. Zwraca "ok", kod
+// pierwszego błędu albo "unsupported:<kod>" dla errors.ErrUnsupported.
+func versionOutcome(t *testing.T, v Version, schema, doc string) string {
+	t.Helper()
+	set, err := Config{Version: v}.Compile(fstest.MapFS{"s.xsd": {Data: []byte(schema)}}, "s.xsd")
+	if err != nil {
+		var se *SchemaError
+		switch {
+		case errors.As(err, &se) && len(se.Errors) > 0:
+			return se.Errors[0].Code
+		case errors.Is(err, errors.ErrUnsupported):
+			if strings.Contains(err.Error(), "unsupported-xsd11") {
+				return "unsupported:unsupported-xsd11"
+			}
+			return "unsupported:other"
+		}
+		t.Fatalf("compile: %v", err)
+	}
+	if doc == "" {
+		return "ok"
+	}
+	errs, err := set.Validate(strings.NewReader(doc))
+	if err != nil {
+		t.Fatalf("validate: %v", err)
+	}
+	if len(errs) > 0 {
+		return errs[0].Code
+	}
+	return "ok"
+}
+
+// TestVersion11Rules sprawdza reguły, które XSD 1.1 zmienia względem 1.0 (ADR 0016, etap 11.1): ten sam schemat
+// i dokument w trybie Version10 i Version11.
+// REQ: VER-001, VER-003, VER-004, VER-005, VER-006, VER-007, VER-008, VER-009, VER-011
+func TestVersion11Rules(t *testing.T) {
+	cases := []struct {
+		name        string
+		schema, doc string
+		want10      string
+		want11      string
+	}{
+		{"default is 1.0", `<xs:schema ` + xsdNS + `><xs:element name="r" type="xs:string"/></xs:schema>`, `<r>x</r>`, "ok", "ok"},
+		// VER-003: łącznik w grupie znaków i nieznana nazwa bloku.
+		{"regex hyphen", `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:simpleType><xs:restriction base="xs:string">
+			<xs:pattern value="[a-c-1-4]+"/></xs:restriction></xs:simpleType></xs:element></xs:schema>`, `<r>a-3</r>`, "regex-syntax", "ok"},
+		{"regex hyphen range end", `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:simpleType><xs:restriction base="xs:string">
+			<xs:pattern value="[a--]+"/></xs:restriction></xs:simpleType></xs:element></xs:schema>`, ``, "regex-syntax", "regex-syntax"},
+		{"regex unknown block", `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:simpleType><xs:restriction base="xs:string">
+			<xs:pattern value="\p{IsNoSuchBlock}"/></xs:restriction></xs:simpleType></xs:element></xs:schema>`, `<r>ż</r>`, "regex-syntax", "ok"},
+		// VER-004: ID z wartością domyślną, dwa atrybuty ID, wiązanie z właścicielem.
+		{"ID default", `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:complexType>
+			<xs:attribute name="id" type="xs:ID" default="a1"/></xs:complexType></xs:element></xs:schema>`, `<r/>`, "a-props-correct.3", "ok"},
+		{"two ID attributes", `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:complexType>
+			<xs:attribute name="a" type="xs:ID"/><xs:attribute name="b" type="xs:ID"/></xs:complexType></xs:element></xs:schema>`,
+			`<r a="x" b="y"/>`, "ct-props-correct.5", "ok"},
+		{"ID bound to parent", `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:complexType><xs:sequence>
+			<xs:element name="id" type="xs:ID" maxOccurs="2"/></xs:sequence>
+			<xs:attribute name="id" type="xs:ID"/></xs:complexType></xs:element></xs:schema>`,
+			`<r id="k"><id>k</id><id>k</id></r>`, "cvc-id.2", "ok"},
+		{"ID on two elements", `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:complexType><xs:sequence>
+			<xs:element name="e" maxOccurs="2"><xs:complexType><xs:attribute name="id" type="xs:ID"/></xs:complexType></xs:element>
+			</xs:sequence></xs:complexType></xs:element></xs:schema>`, `<r><e id="k"/><e id="k"/></r>`, "cvc-id.2", "cvc-id.2"},
+		{"ID through union", `<xs:schema ` + xsdNS + `><xs:simpleType name="u"><xs:union memberTypes="xs:integer xs:ID"/></xs:simpleType>
+			<xs:element name="r"><xs:complexType><xs:sequence><xs:element name="e" maxOccurs="4"><xs:complexType>
+			<xs:attribute name="id" type="u"/></xs:complexType></xs:element></xs:sequence></xs:complexType></xs:element></xs:schema>`,
+			`<r><e id="7"/><e id="7"/><e id="k"/><e id="k"/></r>`, "ok", "cvc-id.2"},
+		// VER-005: cykl grup atrybutów.
+		{"attribute group cycle", `<xs:schema ` + xsdNS + `>
+			<xs:attributeGroup name="a"><xs:attribute name="x"/><xs:attributeGroup ref="b"/></xs:attributeGroup>
+			<xs:attributeGroup name="b"><xs:attribute name="y"/><xs:attributeGroup ref="a"/></xs:attributeGroup>
+			<xs:element name="r"><xs:complexType><xs:attributeGroup ref="b"/></xs:complexType></xs:element></xs:schema>`,
+			`<r x="1" y="2"/>`, "src-attribute_group.3", "ok"},
+		{"attribute group cycle closure", `<xs:schema ` + xsdNS + `>
+			<xs:attributeGroup name="a"><xs:attribute name="x"/><xs:attributeGroup ref="b"/></xs:attributeGroup>
+			<xs:attributeGroup name="b"><xs:attribute name="y"/><xs:attributeGroup ref="a"/></xs:attributeGroup>
+			<xs:element name="r"><xs:complexType><xs:sequence>
+			<xs:element name="p"><xs:complexType><xs:attributeGroup ref="a"/></xs:complexType></xs:element>
+			<xs:element name="q"><xs:complexType><xs:attributeGroup ref="b"/></xs:complexType></xs:element>
+			</xs:sequence></xs:complexType></xs:element></xs:schema>`,
+			`<r><p x="1" y="2"/><q x="1" y="2"/></r>`, "src-attribute_group.3", "ok"},
+		// VER-006: element konkuruje z symbolem wieloznacznym; wygrywa element.
+		{"UPA element and wildcard", `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:complexType><xs:sequence>
+			<xs:any processContents="lax" minOccurs="0"/><xs:element name="e" type="xs:int"/></xs:sequence></xs:complexType></xs:element></xs:schema>`,
+			`<r><e>x</e></r>`, "cos-nonambig", "cvc-datatype-valid.1.2.1"},
+		// VER-007: fixed z use="prohibited".
+		{"fixed prohibited", `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:complexType>
+			<xs:attribute name="a" use="prohibited" fixed="1"/></xs:complexType></xs:element></xs:schema>`, `<r/>`, "ok", "src-attribute.5"},
+		// VER-008: anySimpleType jako członek unii, element listy, baza treści prostej.
+		{"anySimpleType member", `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:simpleType>
+			<xs:union memberTypes="xs:int xs:anySimpleType"/></xs:simpleType></xs:element></xs:schema>`, `<r>x</r>`, "ok", "st-props-correct.1"},
+		{"anySimpleType item", `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:simpleType>
+			<xs:list itemType="xs:anySimpleType"/></xs:simpleType></xs:element></xs:schema>`, `<r>x</r>`, "ok", "st-props-correct.1"},
+		{"anySimpleType simple content", `<xs:schema ` + xsdNS + `>
+			<xs:complexType name="t1"><xs:simpleContent><xs:extension base="xs:anySimpleType"/></xs:simpleContent></xs:complexType>
+			<xs:complexType name="t2"><xs:simpleContent><xs:restriction base="t1"/></xs:simpleContent></xs:complexType>
+			<xs:element name="r" type="t2"/></xs:schema>`, `<r>x</r>`, "ok", "cos-st-restricts.1.1"},
+		// VER-009: complexContent rozszerza typ z treścią prostą.
+		{"extension of simple content", `<xs:schema ` + xsdNS + `>
+			<xs:complexType name="t1"><xs:simpleContent><xs:extension base="xs:string"/></xs:simpleContent></xs:complexType>
+			<xs:complexType name="t2"><xs:complexContent><xs:extension base="t1"><xs:attribute name="a"/></xs:extension></xs:complexContent></xs:complexType>
+			<xs:element name="r" type="t2"/></xs:schema>`, `<r>x</r>`, "ok", "cos-ct-extends.1.4"},
+		// VER-011: odwołanie do przestrzeni XSI bez importu.
+		{"xsi without import", `<xs:schema ` + xsdNS + ` xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+			<xs:element name="r"><xs:complexType><xs:attribute ref="xsi:type"/></xs:complexType></xs:element></xs:schema>`, ``, "src-resolve.4.2", "ok"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := versionOutcome(t, Version10, c.schema, c.doc); got != c.want10 {
+				t.Errorf("Version10: got %s, want %s", got, c.want10)
+			}
+			if got := versionOutcome(t, Version11, c.schema, c.doc); got != c.want11 {
+				t.Errorf("Version11: got %s, want %s", got, c.want11)
+			}
+		})
+	}
+}
+
+// TestVersion11Unsupported sprawdza, że konstrukcje XSD 1.1 bez implementacji kończą Compile błędem
+// errors.ErrUnsupported (kod unsupported-xsd11) tylko w trybie Version11; w trybie 1.0 są zwykłym błędem schematu.
+// REQ: VER-002
+func TestVersion11Unsupported(t *testing.T) {
+	schemas := map[string]string{
+		"assert": `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:complexType>
+			<xs:assert test="true()"/></xs:complexType></xs:element></xs:schema>`,
+		"new type": `<xs:schema ` + xsdNS + `><xs:element name="r" type="xs:dateTimeStamp"/></xs:schema>`,
+		"vc": `<xs:schema ` + xsdNS + ` xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" vc:minVersion="1.1">
+			<xs:element name="r"/></xs:schema>`,
+		"local targetNamespace": `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:complexType><xs:sequence>
+			<xs:element name="e" targetNamespace="urn:x"/></xs:sequence></xs:complexType></xs:element></xs:schema>`,
+		"in documentation": `<xs:schema ` + xsdNS + `><xs:annotation><xs:appinfo><xs:assert test="1"/></xs:appinfo></xs:annotation>
+			<xs:element name="r"/></xs:schema>`,
+	}
+	for name, s := range schemas {
+		t.Run(name, func(t *testing.T) {
+			got11 := versionOutcome(t, Version11, s, "")
+			if name == "in documentation" {
+				if got11 != "ok" {
+					t.Errorf("Version11: got %s, want ok (appinfo is not checked)", got11)
+				}
+				return
+			}
+			if got11 != "unsupported:unsupported-xsd11" {
+				t.Errorf("Version11: got %s, want unsupported-xsd11", got11)
+			}
+			if got10 := versionOutcome(t, Version10, s, ""); strings.HasPrefix(got10, "unsupported:") {
+				t.Errorf("Version10: got %s, want a schema error or ok", got10)
+			}
+		})
+	}
+}
+
+// TestVersion11Names sprawdza, że w trybie Version11 typy nazw idą za XML 1.0 Fifth Edition także przy
+// NameRules z Second Edition (część 2 XSD 1.1, 1.3).
+// REQ: VER-012
+func TestVersion11Names(t *testing.T) {
+	s := `<xs:schema ` + xsdNS + `><xs:element name="r" type="xs:NCName"/></xs:schema>`
+	// U+2070 (SUPERSCRIPT ZERO) jest NameStartChar w Fifth Edition, a nie jest literą w Second Edition.
+	doc := "<r>⁰a</r>"
+	if got := versionOutcome(t, Version10, s, doc); got == "ok" {
+		t.Errorf("Version10: got ok, want an error for a Fifth Edition-only name")
+	}
+	if got := versionOutcome(t, Version11, s, doc); got != "ok" {
+		t.Errorf("Version11: got %s, want ok", got)
+	}
+}
+
+// TestVersion11LateHint sprawdza, że w trybie Version11 xsi:schemaLocation po pierwszym elemencie z danej
+// przestrzeni nie jest błędem (dodatek G.1); w trybie 1.0 jest (schema-location-hint).
+// REQ: VER-010
+func TestVersion11LateHint(t *testing.T) {
+	fsys := fstest.MapFS{
+		"s.xsd": {Data: []byte(`<xs:schema ` + xsdNS + `><xs:element name="r"><xs:complexType><xs:sequence>
+			<xs:any processContents="lax" maxOccurs="unbounded"/></xs:sequence></xs:complexType></xs:element></xs:schema>`)},
+		"h.xsd": {Data: []byte(`<xs:schema ` + xsdNS + ` targetNamespace="urn:f"><xs:element name="a"/><xs:element name="b"/></xs:schema>`)},
+	}
+	doc := `<r xmlns:f="urn:f" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><f:a/><f:b xsi:schemaLocation="urn:f h.xsd"/></r>`
+	for _, c := range []struct {
+		v    Version
+		want string
+	}{{Version10, "schema-location-hint"}, {Version11, ""}} {
+		set, err := Config{Version: c.v, SchemaLocationHints: true}.Compile(fsys, "s.xsd")
+		if err != nil {
+			t.Fatal(err)
+		}
+		errs, err := set.Validate(strings.NewReader(doc))
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := ""
+		if len(errs) > 0 {
+			got = errs[0].Code
+		}
+		if got != c.want {
+			t.Errorf("version %d: got %q (%v), want %q", c.v, got, errs, c.want)
+		}
+	}
+}

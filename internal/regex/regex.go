@@ -60,7 +60,18 @@ type Regexp struct {
 // Compile kompiluje wyrażenie XSD. Klasy \i i \c (oraz \I, \C) mają domyślnie znaczenie z XML 1.0 Second
 // Edition (dodatek F); wariant według Fifth Edition wybiera MatchStringNames.
 func Compile(pattern string) (*Regexp, error) {
-	re2, usesNames, err := translate(pattern, false)
+	return compile(pattern, false)
+}
+
+// Compile11 kompiluje wyrażenie według składni XSD 1.1 (część 2, dodatek G, ADR 0016): łącznik w grupie znaków
+// według reguł G.4.2.3 (np. [a-c-1-4] to a-c, „-”, 1-4) i nieznana nazwa bloku \p{IsX} jako zbiór wszystkich
+// znaków (G.4.2.4). Pozostała składnia jak w Compile.
+func Compile11(pattern string) (*Regexp, error) {
+	return compile(pattern, true)
+}
+
+func compile(pattern string, v11 bool) (*Regexp, error) {
+	re2, usesNames, err := translate(pattern, false, v11)
 	if err != nil {
 		return nil, err
 	}
@@ -70,7 +81,7 @@ func Compile(pattern string) (*Regexp, error) {
 	}
 	r := &Regexp{src: pattern, re: re}
 	if usesNames {
-		re25, _, err := translate(pattern, true)
+		re25, _, err := translate(pattern, true, v11)
 		if err != nil {
 			return nil, err
 		}
@@ -151,14 +162,14 @@ func (r *Regexp) String() string { return r.src }
 
 // Translate zwraca wyrażenie RE2 równoważne wyrażeniu XSD, kotwiczone na początku i końcu napisu.
 func Translate(pattern string) (string, error) {
-	re2, _, err := translate(pattern, false)
+	re2, _, err := translate(pattern, false, false)
 	return re2, err
 }
 
 // translate tłumaczy wyrażenie; names5 wybiera klasy \i i \c według XML 1.0 Fifth Edition. Zwraca też, czy
 // wyrażenie używa tych klas.
-func translate(pattern string, names5 bool) (string, bool, error) {
-	p := &parser{src: pattern, names5: names5}
+func translate(pattern string, names5, v11 bool) (string, bool, error) {
+	p := &parser{src: pattern, names5: names5, v11: v11}
 	var b strings.Builder
 	b.WriteString(`\A(?:`)
 	if _, err := p.regExp(&b); err != nil {
@@ -180,6 +191,8 @@ type parser struct {
 	depth int
 	// names5: klasy \i i \c według XML 1.0 Fifth Edition; usesNames: wyrażenie ich używa.
 	names5, usesNames bool
+	// v11: składnia XSD 1.1 (Compile11).
+	v11 bool
 }
 
 // nameSets zwraca zbiory \i i \c dla wydania wybranego w parserze i zapamiętuje, że wyrażenie ich używa.
@@ -516,6 +529,11 @@ func (p *parser) escape() (rangeSet, rune, error) {
 		}
 		name := p.src[p.pos : p.pos+end]
 		set, ok := property(name)
+		if !ok && p.v11 && isBlockName(name) {
+			// G.4.2.4: nierozpoznana nazwa bloku oznacza zbiór wszystkich znaków, zarówno w \p{IsX}, jak i w \P{IsX}.
+			p.pos += end + 1
+			return xmlChars, -1, nil
+		}
 		if !ok {
 			return nil, 0, p.fail("unknown character property %q", name)
 		}
@@ -549,6 +567,20 @@ func (p *parser) charClassExpr() (rangeSet, error) {
 			}
 			p.next()
 			break
+		}
+		if c == '-' && p.v11 {
+			if p.peekAt(1) == '[' && !first {
+				// charClassSub jak w 1.0 (niżej).
+			} else {
+				// G.4.2.3: „-” zaczynające część grupy to zwykły znak; zakres z nim jest błędem.
+				p.next()
+				if p.rangeFollows() {
+					return nil, p.fail("a character range cannot start with an unescaped -")
+				}
+				set = append(set, struct{ lo, hi rune }{'-', '-'})
+				first = false
+				continue
+			}
 		}
 		if c == '-' {
 			switch next := p.peekAt(1); {
@@ -603,9 +635,12 @@ func (p *parser) charClassExpr() (rangeSet, error) {
 		}
 		hi := lo
 		// seRange ::= charOrEsc '-' charOrEsc, chyba że '-' kończy grupę albo zaczyna odejmowanie.
-		if p.peek() == '-' && p.peekAt(1) != ']' && p.peekAt(1) != '[' && p.peekAt(1) != -1 {
+		if p.peek() == '-' && p.peekAt(1) != ']' && p.peekAt(1) != '[' && p.peekAt(1) != -1 && (!p.v11 || p.rangeFollows()) {
 			p.next()
 			e := p.peek()
+			if e == '-' && p.v11 {
+				return nil, p.fail("a character range cannot end with an unescaped -")
+			}
 			switch e {
 			case '\\':
 				_, single, err := p.escape()
@@ -695,6 +730,36 @@ var categoryNames = map[string]bool{
 	"Z": true, "Zs": true, "Zl": true, "Zp": true,
 	"S": true, "Sm": true, "Sc": true, "Sk": true, "So": true,
 	"C": true, "Cc": true, "Cf": true, "Co": true, "Cn": true,
+}
+
+// rangeFollows mówi, czy od bieżącej pozycji („-” po znaku) zaczyna się koniec zakresu według G.4.2.3: łącznik
+// nie jest wtedy ani przed ']' ani przed '[' ani przed „-[”.
+func (p *parser) rangeFollows() bool {
+	if p.peek() != '-' {
+		return false
+	}
+	switch p.peekAt(1) {
+	case ']', '[', -1:
+		return false
+	case '-':
+		return p.peekAt(2) != '['
+	}
+	return true
+}
+
+// isBlockName mówi, czy name pasuje do produkcji IsBlock (XSD 1.1, część 2, G.4.2.3): „Is” i co najmniej jeden
+// znak z [a-zA-Z0-9#x2D].
+func isBlockName(name string) bool {
+	rest, ok := strings.CutPrefix(name, "Is")
+	if !ok || rest == "" {
+		return false
+	}
+	for _, c := range rest {
+		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-') {
+			return false
+		}
+	}
+	return true
 }
 
 func property(name string) (rangeSet, bool) {

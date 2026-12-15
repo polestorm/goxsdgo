@@ -97,7 +97,7 @@ func Validate(sch *schema.Schema, r io.Reader, opts Options) ([]Error, error) {
 		opts.MaxTextSize = 16 << 20
 	}
 	v := &validator{sch: sch, opts: opts, rd: xmlreader.New(r, xmlreader.Options{Limits: opts.Reader}),
-		uses: map[*schema.ComplexType]map[schema.QName]int{}, ids: map[string]bool{},
+		uses: map[*schema.ComplexType]map[schema.QName]int{}, ids: map[string]int{},
 		special: map[*schema.SimpleType]specialKind{}}
 	v.ctx.Namespaces = v
 	v.ctx.Names = opts.Names
@@ -178,7 +178,10 @@ type validator struct {
 	special map[*schema.SimpleType]specialKind
 	present []bool
 
-	ids     map[string]bool
+	// ids: wartość ID → numer elementu, z którym jest związana (frame.node). W XSD 1.0 każde powtórzenie jest
+	// błędem; w XSD 1.1 (3.17.5.2) atrybut ID wiąże wartość ze swoim elementem, a element typu ID z rodzicem,
+	// i błędem jest dopiero wiązanie z dwoma różnymi elementami.
+	ids     map[string]int
 	idrefs  []idref
 	entries int
 	nodes   int
@@ -711,7 +714,7 @@ func (v *validator) attributes(fr *frame, tok *xmlreader.Token) {
 				}
 				continue
 			}
-			if schema.IsIDType(d.Type) {
+			if schema.IsIDType(d.Type) && !v.sch.XSD11 { // XSD 1.1 (G.1.7): kilka atrybutów typu ID
 				wildIDs++
 				if wildIDs == 2 {
 					v.report(Error{Code: CodeComplexWildIDs, Line: a.Line, Column: a.Column, Path: path.String(), Name: q.Local, Namespace: q.Space,
@@ -740,7 +743,7 @@ func (v *validator) attributes(fr *frame, tok *xmlreader.Token) {
 		if vc := u.EffectiveValue(); vc != nil && vc.Value != nil {
 			v.attrs = append(v.attrs, typedAttr{name: u.Decl.Name, value: vc.Value, ok: true, simple: true})
 			// Wartość domyślna należy do tabeli ID/IDREF tak samo jak podana (3.15.5 liczy atrybuty PSVI).
-			v.specialValues(u.Decl.Type, vc.Value, fr.line, fr.col, lazyPath{v: v, fr: fr, attr: u.Decl.Name.Local}, u.Decl.Name.Local)
+			v.specialValues(u.Decl.Type, vc.Value, fr.node, fr.line, fr.col, lazyPath{v: v, fr: fr, attr: u.Decl.Name.Local}, u.Decl.Name.Local)
 		}
 	}
 }
@@ -789,7 +792,7 @@ func (v *validator) attribute(a *xmlreader.Attr, d *schema.AttributeDecl, u *sch
 		v.report(Error{Code: CodeAUFixed, Line: a.Line, Column: a.Column, Path: path.String(), Name: q.Local, Namespace: q.Space, Value: a.Value,
 			Message: fmt.Sprintf("attribute %s must have the fixed value %q", q, u.Value.Lexical)})
 	}
-	v.specialValues(d.Type, val, a.Line, a.Column, path, q.Local)
+	v.specialValues(d.Type, val, path.fr.node, a.Line, a.Column, path, q.Local)
 	if v.opts.OnValue != nil {
 		v.emitValue(d.Type, val, path.String(), q.Local, true, a.Line, a.Column)
 	}
@@ -910,8 +913,16 @@ func (v *validator) specialOf(st *schema.SimpleType) specialKind {
 	return k
 }
 
-func (v *validator) specialValues(st *schema.SimpleType, val datatypes.Value, line, col int, lp lazyPath, name string) {
+// owner to numer elementu, z którym wartość ID jest związana w XSD 1.1 (0: brak, np. element typu ID bez rodzica).
+func (v *validator) specialValues(st *schema.SimpleType, val datatypes.Value, owner, line, col int, lp lazyPath, name string) {
 	if st == nil || val == nil {
+		return
+	}
+	if v.sch.XSD11 && st.DT != nil && st.DT.Variety() == datatypes.Union {
+		// XSD 1.1 (G.1.7): reguły ID, IDREF, ENTITY obejmują też unie; decyduje typ członka, który przyjął wartość.
+		if m := v.unionMember(st, val); m != nil {
+			v.specialValues(m, val, owner, line, col, lp, name)
+		}
 		return
 	}
 	itemType := st
@@ -924,6 +935,12 @@ func (v *validator) specialValues(st *schema.SimpleType, val datatypes.Value, li
 		}
 		itemType = st.Item
 		values = lst
+		if v.sch.XSD11 && itemType.DT != nil && itemType.DT.Variety() == datatypes.Union {
+			for _, x := range lst {
+				v.specialValues(itemType, x, owner, line, col, lp, name)
+			}
+			return
+		}
 	}
 	kind := v.specialOf(itemType)
 	if kind == specialNone {
@@ -934,13 +951,16 @@ func (v *validator) specialValues(st *schema.SimpleType, val datatypes.Value, li
 	case specialID:
 		for _, x := range values {
 			s := stringOf(x)
-			if v.ids[s] {
+			prev, dup := v.ids[s]
+			if dup && (!v.sch.XSD11 || prev != owner || owner == 0) {
 				v.report(Error{Code: CodeIDDuplicate, Line: line, Column: col, Path: path, Name: name, Value: s,
 					Message: fmt.Sprintf("ID %q is not unique in the document", s)})
 				continue
 			}
-			v.ids[s] = true
-			v.grow(1)
+			if !dup {
+				v.ids[s] = owner
+				v.grow(1)
+			}
 		}
 	case specialIDREF:
 		for _, x := range values {
@@ -966,6 +986,29 @@ func (v *validator) specialValues(st *schema.SimpleType, val datatypes.Value, li
 			}
 		}
 	}
+}
+
+// unionMember zwraca pierwszy (spłaszczony) typ członka unii st, który przyjmuje wartość x, albo nil. Wartość
+// nie pamięta członka, więc sprawdzamy członków po kolei na jej postaci tekstowej, w tej samej kolejności co
+// walidacja unii.
+func (v *validator) unionMember(st *schema.SimpleType, x datatypes.Value) *schema.SimpleType {
+	s := stringOf(x)
+	if lst, ok := x.(datatypes.ListValue); ok {
+		parts := make([]string, len(lst))
+		for i, it := range lst {
+			parts[i] = stringOf(it)
+		}
+		s = strings.Join(parts, " ")
+	}
+	for _, m := range st.Members {
+		if m.DT == nil {
+			continue
+		}
+		if _, err := m.DT.Validate(s, &v.ctx); err == nil {
+			return m
+		}
+	}
+	return nil
 }
 
 func stringOf(x datatypes.Value) string {
@@ -1084,7 +1127,7 @@ func (v *validator) finishElement(fr *frame) {
 				v.report(Error{Code: CodeEltFixedValue, Line: fr.line, Column: fr.col, Path: v.pathOf(fr), Name: fr.name.Local,
 					Value: abbreviate(text), Message: fmt.Sprintf("element %s must have the fixed value %q", fr.name, decl.Value.Lexical)})
 			}
-			v.specialValues(fr.st, val, fr.line, fr.col, lazyPath{v: v, fr: fr}, fr.name.Local)
+			v.specialValues(fr.st, val, v.parentNode(fr), fr.line, fr.col, lazyPath{v: v, fr: fr}, fr.name.Local)
 			if v.opts.OnValue != nil {
 				v.emitValue(fr.st, val, v.pathOf(fr), fr.name.Local, false, fr.line, fr.col)
 			}
@@ -1133,10 +1176,18 @@ func simpleTypeOf(t schema.Type) *schema.SimpleType {
 	return nil
 }
 
+// parentNode zwraca numer rodzica fr (0 dla korzenia walidacji).
+func (v *validator) parentNode(fr *frame) int {
+	if fr.depth == 0 {
+		return 0
+	}
+	return v.stack[fr.depth-1].node
+}
+
 // finish sprawdza tabelę ID/IDREF korzenia (Validation Root Valid (ID/IDREF), 3.3.4).
 func (v *validator) finish() {
 	for _, r := range v.idrefs {
-		if !v.ids[r.value] {
+		if _, ok := v.ids[r.value]; !ok {
 			v.report(Error{Code: CodeIDUnresolved, Line: r.line, Column: r.column, Path: r.path, Value: r.value,
 				Message: fmt.Sprintf("IDREF %q does not match any ID in the document", r.value)})
 		}
@@ -1175,7 +1226,7 @@ func (v *validator) loadHints(fr *frame, tok *xmlreader.Token) {
 			continue
 		}
 		v.seenHints[h] = true
-		if v.seenNS[h.Namespace] {
+		if v.seenNS[h.Namespace] && !v.sch.XSD11 { // XSD 1.1 (dodatek G.1) nie uznaje tego za błąd
 			ns := h.Namespace
 			if ns == "" {
 				ns = "no namespace"

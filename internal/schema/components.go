@@ -308,6 +308,8 @@ type Schema struct {
 	ElementDecls []*ElementDecl
 	// Documents to wczytane dokumenty w kolejności wczytania.
 	Documents []DocumentInfo
+	// XSD11: schemat skompilowany w trybie XSD 1.1 (ADR 0016).
+	XSD11 bool
 }
 
 // DocumentInfo opisuje jeden wczytany dokument schematu: nazwę (ścieżka w fs.FS albo adres dokumentu

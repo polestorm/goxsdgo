@@ -14,6 +14,7 @@ func (l *loader) checkContentModel(ct *ComplexType) {
 		return
 	}
 	m := compileModel(ct.Particle, l.subst)
+	m.elementWins = l.cfg.XSD11
 	ct.Model = m
 	if c := m.checkUPA(); c != nil {
 		l.errorf(CodeNonambig, ct.Pos, "the content model of %s is ambiguous: %s", typeLabel(ct), c.describe())

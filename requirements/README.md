@@ -17,6 +17,7 @@ sprawdza, że wersja zgadza się z `go.mod`, a wskazane wymaganie istnieje w tej
 | `SAFE` | `safety.md` | brak sieci i encji zewnętrznych, limity |
 | `DET` | `determinism.md` | powtarzalność, czas liniowy, pamięć przy strumieniu |
 | `EVD` | `evidence.md` | pakiet dowodów (K9): przebiegi testów, macierz śledzenia, tabela K1–K9, powtarzalność (`tools/evidence`) |
+| `VER` | `xsd11.md` | tryb XSD 1.1 (`Config.Version`, ADR 0016): reguły zmienione w 1.1, konstrukcje 1.1 bez implementacji |
 
 Wymaganie dla rekomendacji wskazuje rozdział i regułę (np. „cvc-complex-type.2.4”, „src-resolve”), a nie pojedynczy
 przypadek testowy; przypadki W3C są testami tego wymagania. Nazwy reguł z rekomendacji są też podstawą kodów błędów.

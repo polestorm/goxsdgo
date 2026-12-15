@@ -24,8 +24,13 @@ import (
 // wypadają jako wyłączone z powodem.
 var Tokens1_0 = []string{"1.0", "1.0-2e"}
 
+// Tokens1_1 to żetony trybu XSD 1.1 (ADR 0016): wersja 1.1 i pełny XPath 2.0 w alternatywach typów (decyzja
+// właściciela z 2026-12-15). Żetony wersji Unicode pomijamy jak w Tokens1_0.
+var Tokens1_1 = []string{"1.1", "full-xpath-in-CTA"}
+
 // ExcludedGroups to grupy wyłączone ręcznie, z powodem (docs/differences.md). Klucz to "<testSet>/<testGroup>";
-// wyłączenie obejmuje test schematu i testy dokumentów grupy. Decyzja właściciela z 2026-11-25.
+// wyłączenie obejmuje test schematu i testy dokumentów grupy. Decyzja właściciela z 2026-11-25. Dotyczy tylko
+// trybu 1.0: to konstrukcje XSD 1.1 bez żetonu wersji, więc w trybie 1.1 (żeton "1.1") grupy są objęte zakresem.
 var ExcludedGroups = map[string]string{
 	"VC/vc001":                 xsd11Untagged + " (vc:minVersion)",
 	"VC/vc002":                 xsd11Untagged + " (vc:minVersion)",
@@ -119,7 +124,10 @@ func Load(fsys fs.FS, tokens []string) ([]*Case, error) {
 		contributor := contributorOf(p)
 		setReason := excludedBy(set.Version, supported)
 		for _, g := range set.Groups {
-			groupReason := first(first(setReason, excludedBy(g.Version, supported)), ExcludedGroups[set.Name+"/"+g.Name])
+			groupReason := first(setReason, excludedBy(g.Version, supported))
+			if !supported["1.1"] {
+				groupReason = first(groupReason, ExcludedGroups[set.Name+"/"+g.Name])
+			}
 			var docs []string
 			if g.Schema != nil {
 				for _, d := range g.Schema.Docs {
@@ -266,6 +274,9 @@ func choose(list []expected, supported map[string]bool) (Validity, string) {
 	}
 	switch {
 	case len(found) == 0:
+		if supported["1.1"] {
+			return "", "no expected outcome for XSD 1.1"
+		}
 		return "", "no expected outcome for XSD 1.0 2e"
 	case len(found) > 1:
 		return "", "several expected outcomes: " + strings.Join(found, ", ")

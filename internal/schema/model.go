@@ -224,6 +224,9 @@ type ContentModel struct {
 	all       *allModel
 	nullable  bool
 	ambiguous bool // niejednoznaczność liczników: dopasowanie może trzymać kilka konfiguracji
+	// elementWins: reguły XSD 1.1 (3.8.6.4): cząstka elementu może konkurować z symbolem wieloznacznym, a element
+	// pasujący do obu przypisujemy cząstce elementu (validation-path).
+	elementWins bool
 }
 
 // allModel to grupa all (3.8): każdy element najwyżej raz, w dowolnej kolejności.
@@ -537,6 +540,30 @@ func indexOf(list []*cmNode, n *cmNode) int {
 }
 
 // targets wywołuje f dla indeksów pozycji, do których prowadzi krawędź.
+// lookupElement zwraca pierwszą pozycję cząstki elementu name osiągalną krawędzią e albo -1 (bez symboli
+// wieloznacznych; tryb elementWins).
+func (e *cmEdge) lookupElement(name QName) int {
+	p := -1
+	e.indexes(func(ix *posIdx) bool {
+		if q, ok := ix.byName[name]; ok {
+			p = q
+		}
+		return p < 0
+	})
+	return p
+}
+
+// lookupWildcard zwraca pierwszą pozycję symbolu wieloznacznego osiągalną krawędzią e, który dopuszcza name,
+// albo -1 (tryb elementWins).
+func (e *cmEdge) lookupWildcard(name QName, m *ContentModel) int {
+	p := -1
+	e.indexes(func(ix *posIdx) bool {
+		p = ix.lookupWild(name, m)
+		return p < 0
+	})
+	return p
+}
+
 func (e *cmEdge) indexes(f func(*posIdx) bool) {
 	if e.target != nil {
 		f(e.target.idx)
@@ -751,6 +778,9 @@ func (m *ContentModel) checkSource(src int, edges []cmEdge, ambiguityOnly bool) 
 				}
 			}
 		}
+		if m.elementWins {
+			continue
+		}
 		for _, group := range [][]upaItem{wildByNS[q.Space], wildOther} {
 			for _, w := range group {
 				if !m.leaves[w.pos].wild.Namespaces.Allows(q.Space) {
@@ -930,13 +960,26 @@ func (mt *Matcher) Step(name QName) (Match, bool) {
 	}
 	mt.next = mt.next[:0]
 	target := -1
+	// look: 0 — zwykłe wyszukiwanie; 1 — tylko cząstki elementów; 2 — tylko symbole wieloznaczne (elementWins).
+	look := 0
+	if m.elementWins {
+		look = 1
+	}
 	try := func(src int, vals []int64, edges []cmEdge) {
 		for ei := range edges {
 			e := &edges[ei]
 			if src >= 0 && !m.guardHolds(src, vals, e) {
 				continue
 			}
-			p := e.lookup(name, m)
+			var p int
+			switch look {
+			case 0:
+				p = e.lookup(name, m)
+			case 1:
+				p = e.lookupElement(name)
+			default:
+				p = e.lookupWildcard(name, m)
+			}
 			if p < 0 || (target >= 0 && p != target) {
 				continue // drugi cel byłby naruszeniem UPA; schemat poprawny go nie ma
 			}
@@ -944,12 +987,19 @@ func (mt *Matcher) Step(name QName) (Match, bool) {
 			mt.push(m.apply(vals, e, p))
 		}
 	}
-	if !mt.started {
-		try(-1, nil, m.start)
-	} else {
-		for _, c := range mt.configs {
-			try(c.pos, c.vals, m.from[c.pos])
+	run := func() {
+		if !mt.started {
+			try(-1, nil, m.start)
+		} else {
+			for _, c := range mt.configs {
+				try(c.pos, c.vals, m.from[c.pos])
+			}
 		}
+	}
+	run()
+	if target < 0 && look == 1 {
+		look = 2
+		run()
 	}
 	if target < 0 {
 		return Match{}, false

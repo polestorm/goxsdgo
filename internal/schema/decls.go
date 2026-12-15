@@ -258,6 +258,10 @@ func (l *loader) checkAttributeRep(n *node, top bool) {
 	if use, ok := n.attr("use"); ok && hasDefault && collapse(use) != "optional" {
 		l.errorf(CodeAttributeRep+".2", n.attrPos("use"), "an attribute with a default must have use=\"optional\"")
 	}
+	if use, ok := n.attr("use"); ok && hasFixed && l.cfg.XSD11 && collapse(use) == "prohibited" {
+		// XSD 1.1, 3.2.3 punkt 5 (nowy w 1.1).
+		l.errorf(CodeAttributeRep+".5", n.attrPos("use"), "an attribute with a fixed value cannot have use=\"prohibited\"")
+	}
 	if !top {
 		_, hasRef := n.attr("ref")
 		_, hasName := n.attr("name")

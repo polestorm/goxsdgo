@@ -31,6 +31,9 @@ type Config struct {
 	// Resolve, jeśli nie nil, dostarcza dokument pod adresem bezwzględnym, którego nie ma w Locations ani w fs.FS
 	// (ADR 0013). Błąd spełniający errors.Is(err, fs.ErrNotExist) znaczy „nie ma”, każdy inny przerywa Load.
 	Resolve func(Ref) (io.ReadCloser, error)
+	// XSD11 włącza tryb XSD 1.1 (ADR 0016): reguły 1.1 tam, gdzie różnią się od 1.0; konstrukcje 1.1 bez
+	// implementacji dają CodeUnsupported11.
+	XSD11 bool
 }
 
 // Ref to odwołanie do dokumentu schematu, które Load przekazuje Config.Resolve.
@@ -113,7 +116,10 @@ type document struct {
 type loader struct {
 	fsys fs.FS
 	cfg  Config
-	errs ErrorList
+	// agStack: grupy atrybutów w budowie; agCycle: grupa → grupy leżące z nią na cyklu (XSD 1.1).
+	agStack []*def
+	agCycle map[*def][]*def
+	errs    ErrorList
 	// fatal: błąd Config.Resolve inny niż „nie ma”; przerywa wczytywanie.
 	fatal error
 	// fetched: adres → dokument z Config.Resolve; każdy adres pytamy najwyżej raz.
@@ -202,6 +208,7 @@ func Load(fsys fs.FS, cfg Config, names ...string) (*Schema, error) {
 	if len(l.errs) > 0 {
 		return nil, l.errs
 	}
+	l.sch.XSD11 = l.cfg.XSD11
 	return l.sch, nil
 }
 
@@ -335,6 +342,9 @@ func (l *loader) loadDocument(p, base string, r role, from *document, ref *node,
 	copy(info.SHA256[:], h.Sum(nil))
 	l.sch.Documents = append(l.sch.Documents, info)
 
+	if l.cfg.XSD11 {
+		l.check11(root)
+	}
 	l.checkSFS(root, map[string]bool{})
 	switch r {
 	case roleInclude, roleRedefine:

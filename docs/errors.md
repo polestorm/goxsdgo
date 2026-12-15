@@ -16,7 +16,7 @@ i może się zmieniać, a do tłumaczenia służy kod i parametry.
 - **Źródło**: `goxsdgo` — kod emituje walidator; `goxmlgo` — kod czytnika XML `github.com/polestorm/goxmlgo/xmlreader`
   (ADR 0014), przekazany przez walidator bez zmian; jego opis i reguła są też w `docs/errors.md` goxmlgo.
 
-Kodów: 235 (schema 143, document 80, limit 12); własnych 42; z odpowiednikiem libxml2 223.
+Kodów: 237 (schema 144, document 80, limit 13); własnych 43; z odpowiednikiem libxml2 224.
 
 ## Błędy dokumentu
 
@@ -201,6 +201,7 @@ Kodów: 235 (schema 143, document 80, limit 12); własnych 42; z odpowiednikiem 
 | `src-attribute.3.1` | goxsdgo | [XSD 1 3.2.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-attribute) | Document | 3035 (observed 2/2) | A local xs:attribute has both or neither of name and ref. |
 | `src-attribute.3.2` | goxsdgo | [XSD 1 3.2.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-attribute) | Document | 3035 (observed 5/7) | xs:attribute with ref has attributes or children that are not allowed. |
 | `src-attribute.4` | goxsdgo | [XSD 1 3.2.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-attribute) | Document | 3055 (observed 4/4) | xs:attribute has both a type attribute and a simpleType child. |
+| `src-attribute.5` | goxsdgo | [XSD 1.1 3.2.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-attribute) | Document | 3052 (assigned like src-attribute.2 (Version11 only; libxml2 has no XSD 1.1)) | An attribute with a fixed value has use="prohibited" (XSD 1.1 mode only). |
 | `src-attribute_group.2` | goxsdgo | [XSD 1 3.6.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-attribute_group) | Document | 3087 (assigned like ag-props-correct.2) | Two attribute uses for the same attribute in an attribute group. |
 | `src-attribute_group.3` | goxsdgo | [XSD 1 3.6.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-attribute_group) | Document | 3073 (observed 4/4) | Circular attribute group reference. |
 | `src-ct.1` | goxsdgo | [XSD 1 3.4.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-ct) | Document | 3076 (observed 2/2) | Complex content with a simple base type. |
@@ -267,4 +268,5 @@ Kodów: 235 (schema 143, document 80, limit 12); własnych 42; z odpowiednikiem 
 | `unsupported-conditional-section` | goxmlgo | [XML 1.0 3.4](https://www.w3.org/TR/2008/REC-xml-20081126/#sec-condition-sect), własny | — | — | A conditional section in a parameter entity (errors.ErrUnsupported). |
 | `unsupported-entity-unresolved` | goxmlgo | [XML 1.0 5.1](https://www.w3.org/TR/2008/REC-xml-20081126/#proc-types), własny | — | — | A reference to an entity that may be declared in the unread external subset (errors.ErrUnsupported). |
 | `unsupported-external-entity` | goxmlgo | [XML 1.0 5.1](https://www.w3.org/TR/2008/REC-xml-20081126/#proc-types), własny | — | — | A reference to an external entity in content; external entities are never read (errors.ErrUnsupported). |
+| `unsupported-xsd11` | goxsdgo | —, własny | — | — | In Version11 mode the schema uses an XSD 1.1 construct not implemented yet (errors.ErrUnsupported). |
 

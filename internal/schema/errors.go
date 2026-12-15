@@ -21,6 +21,10 @@ const (
 	CodeAttributeValue   = "sfs-attribute-value"    // wartość atrybutu spoza jego typu
 	CodeDuplicateID      = "sfs-duplicate-id"       // dwa atrybuty typu ID o tej samej wartości w dokumencie
 
+	// CodeUnsupported11: konstrukcja XSD 1.1, której tryb 1.1 jeszcze nie obsługuje (ADR 0016); Load zwraca ją
+	// jako errors.ErrUnsupported, nie jako błąd schematu.
+	CodeUnsupported11 = "unsupported-xsd11"
+
 	CodeQName    = "src-qname"   // prefiks wartości QName bez deklaracji przestrzeni nazw (3.15.3)
 	CodeResolve  = "src-resolve" // QName nie wskazuje komponentu wymaganego rodzaju (3.15.3)
 	CodeResolve4 = "src-resolve.4"

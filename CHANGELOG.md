@@ -13,6 +13,21 @@ Every release lists its changes with an impact class and the requirements they t
 Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Known limitations:
 [docs/known-issues.md](docs/known-issues.md).
 
+## Unreleased
+
+- **Class 2.** XSD 1.1 mode, first stage (ADR 0016, stage 11.1). `Config.Version` selects the recommendation: the zero
+  value `Version10` keeps XSD 1.0 Second Edition and every result of earlier releases; `Version11` applies the rules
+  XSD 1.1 changed: patterns with a hyphen after a range and unknown block names (Part 2, G.4.2), ID attributes and
+  elements with default or fixed values, several ID attributes on one element, IDs bound to their owner and IDs
+  through unions, cycles between attribute groups, an element particle competing with a wildcard (the element wins),
+  `src-attribute.5` (fixed with `use="prohibited"`), `xs:anySimpleType` not allowed as a union member, list item or
+  simple content base, complex content extending simple content, the XSI namespace without `xs:import`, and late
+  `xsi:schemaLocation` hints; name types follow XML 1.0 Fifth Edition. XSD 1.1 constructs not implemented yet
+  (assertions, type alternatives, `xs:override`, open content, `vc:`, new built-in types, `notQName`…) fail
+  `Compile` with the new code `unsupported-xsd11` wrapping `errors.ErrUnsupported`, never with a verdict. The W3C
+  suite in 1.1 mode has its own ratchet: 39,974 of 41,661 cases in scope pass. The mode is experimental and not part
+  of criteria K1–K9. New codes: `src-attribute.5`, `unsupported-xsd11`. VER-001…VER-012.
+
 ## v0.7.1 (2026-12-15)
 
 - **Class 1.** The quantifier `{0,}` in a `pattern` means "zero or more", like `*`. Until now `X{0,}` matched only the

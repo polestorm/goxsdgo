@@ -102,6 +102,32 @@ type Config struct {
 	// document. The zero value NamesXML10Edition2 follows the reference in XSD 1.0 2e literally; NamesXML10Edition5
 	// is the rule set by which the reader reads element and attribute names (ADR 0012).
 	NameRules NameRules
+
+	// Version selects the version of XML Schema: Version10 (the zero value, XSD 1.0 Second Edition) or
+	// Version11 (XSD 1.1, ADR 0016). Version11 is not complete yet: a schema that uses an XSD 1.1 construct the
+	// library does not implement fails Compile with an error wrapping errors.ErrUnsupported (code
+	// unsupported-xsd11), never with a verdict. In Version11 the name types follow XML 1.0 Fifth Edition whatever
+	// NameRules says: XSD 1.1 Part 2 (1.3) bases them on XML 1.0 Fifth Edition (or XML 1.1, which this library
+	// does not offer).
+	Version Version
+}
+
+// Version is a version of XML Schema (ADR 0016).
+type Version uint8
+
+const (
+	// Version10: XSD 1.0 Second Edition (the default).
+	Version10 Version = iota
+	// Version11: XSD 1.1, an option the caller turns on; not complete yet.
+	Version11
+)
+
+// names gives the name-character rules: those of NameRules, or XML 1.0 Fifth Edition in Version11.
+func (c Config) names() xmlchars.Edition {
+	if c.Version == Version11 {
+		return xmlchars.Edition5
+	}
+	return c.NameRules.edition()
 }
 
 // NameRules are the rules for name characters (ADR 0012).
@@ -166,7 +192,7 @@ func (c Config) Compile(fsys fs.FS, names ...string) (*Set, error) {
 
 func (c Config) schemaConfig() schema.Config {
 	sc := schema.Config{Locations: c.Locations, Namespaces: c.Namespaces, MaxDocuments: c.MaxDocuments,
-		MaxDepth: c.MaxDepth, NameRules: c.NameRules.edition()}
+		MaxDepth: c.MaxDepth, NameRules: c.names(), XSD11: c.Version == Version11}
 	if f := c.Resolve; f != nil {
 		sc.Resolve = func(r schema.Ref) (io.ReadCloser, error) {
 			return f(SchemaRef{Location: r.Location, Namespace: r.Namespace, Kind: r.Kind, From: r.From})
@@ -280,7 +306,7 @@ func (s *Set) ValidateDocument(r io.Reader, name string) ([]Error, error) {
 	opts := validate.Options{MaxErrors: s.cfg.MaxErrors, MaxIdentityEntries: s.cfg.MaxIdentityEntries,
 		MaxTextSize: d.MaxTextSize, Reader: xmlreader.Limits{MaxDepth: d.MaxDepth, MaxNameLength: d.MaxNameLength,
 			MaxAttributes: d.MaxAttributes, MaxTextSize: d.MaxTextSize, MaxEntityExpansion: d.MaxEntityExpansion,
-			MaxEntityDepth: d.MaxEntityDepth, MaxDTDSize: d.MaxDTDSize, MaxNamespaces: d.MaxNamespaces}, Names: s.cfg.NameRules.edition()}
+			MaxEntityDepth: d.MaxEntityDepth, MaxDTDSize: d.MaxDTDSize, MaxNamespaces: d.MaxNamespaces}, Names: s.cfg.names()}
 	if f := s.cfg.OnValue; f != nil {
 		opts.OnValue = func(ev validate.ValueEvent) {
 			f(TypedValue{Path: ev.Path, Name: ev.Name, Attribute: ev.Attribute, Type: ev.Type, Builtin: ev.Builtin,

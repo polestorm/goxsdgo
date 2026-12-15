@@ -61,7 +61,7 @@ func (l *loader) checkAttributeDecl(a *AttributeDecl) {
 		if err := valueOf(a.Value, a.Type); err != nil {
 			l.errorf(CodeAttributeProps+".2", a.Pos, "the %s value %q is not valid for the attribute type: %v", vcKind(a.Value), a.Value.Lexical, err)
 		}
-		if isID(a.Type) {
+		if isID(a.Type) && !l.cfg.XSD11 { // XSD 1.1 (G.1.7) pozwala na wartość domyślną i stałą ID
 			l.errorf(CodeAttributeProps+".3", a.Pos, "an attribute of type ID cannot have a default or fixed value")
 		}
 	}
@@ -82,7 +82,7 @@ func (l *loader) checkAttributeUse(u *AttributeUse) {
 		l.errorf(CodeAttributeProps+".2", u.Pos, "the %s value %q is not valid for the attribute type: %v", vcKind(u.Value), u.Value.Lexical, err)
 		return
 	}
-	if isID(u.Decl.Type) {
+	if isID(u.Decl.Type) && !l.cfg.XSD11 {
 		l.errorf(CodeAttributeProps+".3", u.Pos, "an attribute of type ID cannot have a default or fixed value")
 	}
 	if d := u.Decl.Value; d != nil && d.Fixed {
@@ -120,7 +120,7 @@ func (l *loader) checkElement(n *node, e *ElementDecl) {
 				l.errorf(CodeValidDefault+".2.1", e.Pos, "a %s value needs simple or mixed content", vcKind(e.Value))
 			}
 		}
-		if isID(e.Type) {
+		if isID(e.Type) && !l.cfg.XSD11 {
 			l.errorf(CodeElementProps+".5", e.Pos, "an element of type ID cannot have a default or fixed value")
 		}
 	}
@@ -147,7 +147,7 @@ func (l *loader) checkAttributeGroup(df *def) {
 			ids++
 		}
 	}
-	if ids > 1 {
+	if ids > 1 && !l.cfg.XSD11 { // XSD 1.1 (G.1.7): kilka atrybutów typu ID
 		l.errorf(CodeAttributeGroupProps+".3", ag.Pos, "attribute group %s has more than one attribute of type ID", ag.Name)
 	}
 	if df.orig != nil && len(selfRefs(df.node, "attributeGroup", df.name, l)) == 0 {
@@ -177,7 +177,7 @@ func (l *loader) checkComplexType(ct *ComplexType) {
 			ids++
 		}
 	}
-	if ids > 1 {
+	if ids > 1 && !l.cfg.XSD11 { // XSD 1.1 (G.1.7): kilka atrybutów typu ID
 		l.errorf(CodeComplexTypeProps+".5", ct.Pos, "%s has more than one attribute of type ID", typeLabel(ct))
 	}
 	switch base := ct.Base.(type) {

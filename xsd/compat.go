@@ -165,6 +165,7 @@ var compat = map[string]compatEntry{
 	"src-attribute.3.1":                            {3035, "observed 2/2"},
 	"src-attribute.3.2":                            {3035, "observed 5/7"},
 	"src-attribute.4":                              {3055, "observed 4/4"},
+	"src-attribute.5":                              {3052, "assigned like src-attribute.2 (Version11 only; libxml2 has no XSD 1.1)"},
 	"src-attribute_group.2":                        {3087, "assigned like ag-props-correct.2"},
 	"src-attribute_group.3":                        {3073, "observed 4/4"},
 	"src-ct.1":                                     {3076, "observed 2/2"},

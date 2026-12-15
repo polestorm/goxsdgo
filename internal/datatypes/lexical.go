@@ -24,6 +24,8 @@ type Context struct {
 	// Names wybiera reguły znaków nazw dla typów nazw (Name, NCName, NMTOKEN, ID, QName…) i klas \i, \c we
 	// wzorcach: domyślnie XML 1.0 Second Edition (ADR 0012).
 	Names xmlchars.Edition
+	// XSD11: reguły XSD 1.1 tam, gdzie część 2 w wersji 1.1 różni się od 1.0 (ADR 0016); dziś składnia wzorców.
+	XSD11 bool
 }
 
 // namesOf zwraca reguły znaków nazw z kontekstu (domyślne dla nil).

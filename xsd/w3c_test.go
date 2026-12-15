@@ -17,9 +17,10 @@ import (
 var update = flag.Bool("update", false, "rewrite ratchet files (lists of passing cases) and expected results")
 
 const (
-	w3cRoot    = "../testdata/w3c/xsdtests"
-	w3cRatchet = "../testdata/w3c/xsdtests.ratchet"
-	w3cSchemas = "../testdata/w3c/schemas"
+	w3cRoot      = "../testdata/w3c/xsdtests"
+	w3cRatchet   = "../testdata/w3c/xsdtests.ratchet"
+	w3cRatchet11 = "../testdata/w3c/xsdtests-1.1.ratchet"
+	w3cSchemas   = "../testdata/w3c/schemas"
 )
 
 // TestW3CSuite mierzy kryterium K1 na zestawie W3C XML Schema: każdy przypadek objęty zakresem XSD 1.0 2e
@@ -27,10 +28,16 @@ const (
 // już przechodzą; test kończy się błędem, gdy któryś z nich przestaje przechodzić. Nowe zaliczenia zapisuje `go test ./xsd -update`.
 // REQ: VAL-021
 func TestW3CSuite(t *testing.T) {
+	runW3CSuite(t, w3c.Tokens1_0, Version10, w3cRatchet, "W3C XML Schema test suite, XSD 1.0 2e (TestW3CSuite, go test ./xsd -update).\n"+
+		"A case stops passing only with an explanation in the commit message.")
+}
+
+// runW3CSuite uruchamia zestaw W3C dla żetonów tokens w trybie version i pilnuje zapadki ratchet.
+func runW3CSuite(t *testing.T, tokens []string, version Version, ratchet, header string) {
 	if _, err := os.Stat(w3cRoot + "/suite.xml"); err != nil {
 		t.Skip(testkit.FetchHint)
 	}
-	cases, err := w3c.Load(os.DirFS(w3cRoot), w3c.Tokens1_0)
+	cases, err := w3c.Load(os.DirFS(w3cRoot), tokens)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +49,7 @@ func TestW3CSuite(t *testing.T) {
 	}
 	const extra = "_w3c-schemas"
 	fsys := testkit.Overlay(os.DirFS(w3cRoot), extra, os.DirFS(w3cSchemas))
-	cfg := Config{Locations: testkit.PrefixLocations(src.Locations("w3c-schemas"), extra)}
+	cfg := Config{Locations: testkit.PrefixLocations(src.Locations("w3c-schemas"), extra), Version: version}
 	passed := map[string]bool{}
 	schemas := map[string]compiled{}
 	// Oczekiwany werdykt testu schematu każdej grupy: dokument grupy z odrzuconym schematem zaliczamy jako
@@ -73,6 +80,9 @@ func TestW3CSuite(t *testing.T) {
 	}
 	checkObservedCodes(t, obs)
 	report := w3cReport(cases, passed)
+	if version == Version11 {
+		report = strings.Replace(report, "W3C XSD 1.0 2e:", "W3C XSD 1.1:", 1)
+	}
 	t.Log("\n" + report)
 
 	inScope := map[string]bool{}
@@ -81,8 +91,7 @@ func TestW3CSuite(t *testing.T) {
 			inScope[c.ID] = true
 		}
 	}
-	testkit.Ratchet(t, w3cRatchet, "W3C XML Schema test suite, XSD 1.0 2e (TestW3CSuite, go test ./xsd -update).\n"+
-		"A case stops passing only with an explanation in the commit message.", inScope, passed, *update)
+	testkit.Ratchet(t, ratchet, header, inScope, passed, *update)
 }
 
 type compiled struct {

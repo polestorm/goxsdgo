@@ -84,7 +84,7 @@ func (l *loader) buildSimpleRestriction(k *node, st *SimpleType) {
 	if base.Final.Has(DerivationRestriction) {
 		l.errorf(CodeSimpleTypeProps+".3", k.attrPos("base"), "the base type %s has restriction in its final", typeLabel(base))
 	}
-	dt, err := datatypes.Restrict(base.DT, facetSpecs(k), &datatypes.Context{Namespaces: k, Names: k.doc.names})
+	dt, err := datatypes.Restrict(base.DT, facetSpecs(k), &datatypes.Context{Namespaces: k, Names: k.doc.names, XSD11: l.cfg.XSD11})
 	if err != nil {
 		l.datatypeError(err, k)
 		return
@@ -117,6 +117,11 @@ func (l *loader) buildList(k *node, st *SimpleType) {
 	if item == nil {
 		return
 	}
+	if item == anySimple && l.cfg.XSD11 {
+		// XSD 1.1 (3.16.1): typ elementu listy jest atomowy albo jest unią; anySimpleType nie ma odmiany.
+		l.errorf(CodeSimpleTypeProps+".1", k.pos(), "anySimpleType cannot be the item type of a list")
+		return
+	}
 	if item.Final.Has(DerivationList) {
 		l.errorf(CodeSimpleRestricts+".2.3.1.1", k.pos(), "the item type %s has list in its final", typeLabel(item))
 	}
@@ -144,6 +149,12 @@ func (l *loader) buildUnion(k *node, st *SimpleType) {
 		for _, f := range strings.Fields(v) {
 			switch t := l.ensuredType(k, "memberTypes", f, false, CodeSimpleTypeRep+".4").(type) {
 			case *SimpleType:
+				if t == anySimple && l.cfg.XSD11 {
+					// XSD 1.1 (3.16.1, błąd 14559): członkami unii są typy pierwotne albo zwykłe, a anySimpleType
+					// nie ma odmiany.
+					l.errorf(CodeSimpleTypeProps+".1", k.attrPos("memberTypes"), "anySimpleType cannot be a member type of a union")
+					continue
+				}
 				members = append(members, t)
 			case *ComplexType:
 				l.errorf(CodeSimpleTypeProps+".1", k.attrPos("memberTypes"), "member types of a union must be simple, %s is complex", t.Name)

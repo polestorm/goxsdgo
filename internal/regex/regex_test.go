@@ -410,3 +410,52 @@ func FuzzRegexTranslate(f *testing.F) {
 		}
 	})
 }
+
+// TestCompile11 sprawdza składnię XSD 1.1 (część 2, G.4.2.3 i G.4.2.4): łącznik w grupie znaków i nieznane nazwy
+// bloków. Compile (XSD 1.0) odrzuca te wyrażenia.
+// REQ: VER-003
+func TestCompile11(t *testing.T) {
+	cases := []struct {
+		pattern     string
+		match, miss []string
+		err11       bool
+	}{
+		{pattern: "[a-c-1-4x-z-7-9]+", match: []string{"a-3", "z8", "-"}, miss: []string{"5", "d"}},
+		{pattern: "[^a-d-b-c]", match: []string{"e", "z"}, miss: []string{"a", "-", "c"}},
+		{pattern: "[a-a-x-x]+", match: []string{"a-x"}, miss: []string{"b"}},
+		{pattern: "[a-z-+]*", match: []string{"a+-"}, miss: []string{"A"}},
+		{pattern: "[-a]", match: []string{"-", "a"}, miss: []string{"b"}},
+		{pattern: `\p{IsaA0-a9}`, match: []string{"x", "ż"}},
+		{pattern: `\P{IsNoSuchBlock}`, match: []string{"q"}},
+		{pattern: "[a--]", err11: true},
+		{pattern: "[--a]", err11: true},
+		{pattern: `\p{Isa_b}`, err11: true},
+		{pattern: `\p{Xx}`, err11: true},
+	}
+	for _, c := range cases {
+		re, err := Compile11(c.pattern)
+		if c.err11 {
+			if err == nil {
+				t.Errorf("Compile11(%q): want an error", c.pattern)
+			}
+			continue
+		}
+		if err != nil {
+			t.Errorf("Compile11(%q): %v", c.pattern, err)
+			continue
+		}
+		if _, err := Compile(c.pattern); err == nil && c.pattern != "[-a]" {
+			t.Errorf("Compile(%q): XSD 1.0 should reject it", c.pattern)
+		}
+		for _, s := range c.match {
+			if !re.MatchString(s) {
+				t.Errorf("Compile11(%q) does not match %q", c.pattern, s)
+			}
+		}
+		for _, s := range c.miss {
+			if re.MatchString(s) {
+				t.Errorf("Compile11(%q) matches %q", c.pattern, s)
+			}
+		}
+	}
+}

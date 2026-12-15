@@ -80,7 +80,7 @@ func (l *loader) resolveName(n *node, attr, v string) (QName, bool) {
 		l.errorf(CodeQName, n.attrPos(attr), "prefix of %q in %s/@%s is not declared", collapse(v), n.name(), attr)
 		return QName{}, false
 	}
-	if !nsAllowed(n.doc, q.Space) {
+	if !nsAllowed(n.doc, q.Space) && !(l.cfg.XSD11 && q.Space == NamespaceXSI) { // XSD 1.1, dodatek G.1: XSI bez importu
 		code := CodeResolve4 + ".2"
 		if q.Space == "" {
 			code = CodeResolve4 + ".1"

@@ -1,6 +1,8 @@
 package schema
 
 import (
+	"slices"
+
 	"github.com/polestorm/goxsdgo/internal/datatypes"
 )
 
@@ -128,12 +130,18 @@ func (l *loader) buildSimpleContent(sc *node, ct *ComplexType) {
 	default:
 		l.errorf(CodeComplexTypeRep+".2.1", der.attrPos("base"), "simple content restriction needs a base with simple content or emptiable mixed content")
 	}
+	if start == anySimple && l.cfg.XSD11 {
+		// XSD 1.1 (3.4.2.2, błąd 14559): restrykcja treści prostej tworzy zawsze nowy typ prosty, a typ z bazą
+		// anySimpleType narusza Derivation Valid (Restriction, Simple) 1.1.
+		l.errorf(CodeSimpleRestricts+".1.1", der.pos(), "anySimpleType cannot be the base of a restriction")
+		start = nil
+	}
 	if start != nil {
 		ct.SimpleContent = start
 		if specs := facetSpecs(der); len(specs) > 0 {
 			if start == anySimple {
 				l.errorf(CodeSimpleRestricts+".1.1", der.pos(), "anySimpleType cannot be the base of a restriction")
-			} else if dt, err := datatypes.Restrict(start.DT, specs, &datatypes.Context{Namespaces: der, Names: der.doc.names}); err != nil {
+			} else if dt, err := datatypes.Restrict(start.DT, specs, &datatypes.Context{Namespaces: der, Names: der.doc.names, XSD11: l.cfg.XSD11}); err != nil {
 				l.datatypeError(err, der)
 			} else {
 				st := &SimpleType{DT: dt, Base: start, Item: start.Item, Members: start.Members, Pos: der.pos()}
@@ -199,6 +207,11 @@ func (l *loader) buildComplexContent(der *node, ct *ComplexType, base *ComplexTy
 		} else {
 			ct.Content, ct.Particle = kind, eff
 		}
+	case empty && base.Content == ContentSimple && l.cfg.XSD11:
+		// XSD 1.1 (3.4.2.3.3 punkt 4.2.1): przy bazie z treścią prostą typ dostaje treść pustą, a cos-ct-extends
+		// 1.4 nie dopuszcza pustej treści po prostej; XSD 1.0 przejmował treść bazy.
+		l.errorf(CodeExtends+".1.4", der.pos(), "complex content cannot extend %s, which has simple content", typeLabel(base))
+		ct.Content = ContentEmpty
 	case empty:
 		ct.Content, ct.SimpleContent, ct.Particle = base.Content, base.SimpleContent, base.Particle
 	case base.Content == ContentEmpty:
@@ -309,6 +322,13 @@ func (l *loader) attributeUses(der *node, scope Scope) ([]*AttributeUse, map[QNa
 				continue
 			}
 			if df.state == stateBuilding {
+				if l.cfg.XSD11 {
+					// XSD 1.1 (3.6.2, G.1): cykl grup atrybutów nie jest błędem; każda grupa cyklu dostaje
+					// domknięcie przechodnie. Grupy od df do szczytu stosu leżą na cyklu z df; po zbudowaniu df
+					// buildAttributeGroup przepisuje im wynik df.
+					l.markAttributeGroupCycle(df)
+					continue
+				}
 				l.errorf(CodeAttributeGroupRep+".3", k.attrPos("ref"), "circular attribute group reference to %s", df.name)
 				continue
 			}
@@ -362,8 +382,34 @@ func (l *loader) completeWildcard(der *node, local *Wildcard, groupWilds []*Wild
 func (l *loader) buildAttributeGroup(df *def) {
 	ag := df.comp.(*AttributeGroup)
 	n := df.node
+	l.agStack = append(l.agStack, df)
 	uses, _, local, groupWilds := l.attributeUses(n, Scope{})
+	l.agStack = l.agStack[:len(l.agStack)-1]
 	ag.Uses = uses
 	ag.Wildcard = l.completeWildcard(n, local, groupWilds)
+	for _, m := range l.agCycle[df] {
+		mg := m.comp.(*AttributeGroup)
+		mg.Uses, mg.Wildcard = ag.Uses, ag.Wildcard
+	}
+	delete(l.agCycle, df)
 	l.checks = append(l.checks, func() { l.checkAttributeGroup(df) })
+}
+
+// markAttributeGroupCycle zapisuje grupy atrybutów leżące na cyklu z budowaną grupą df (tryb XSD 1.1).
+func (l *loader) markAttributeGroupCycle(df *def) {
+	i := len(l.agStack) - 1
+	for i >= 0 && l.agStack[i] != df {
+		i--
+	}
+	if i < 0 {
+		return
+	}
+	if l.agCycle == nil {
+		l.agCycle = map[*def][]*def{}
+	}
+	for _, m := range l.agStack[i+1:] {
+		if !slices.Contains(l.agCycle[df], m) {
+			l.agCycle[df] = append(l.agCycle[df], m)
+		}
+	}
 }

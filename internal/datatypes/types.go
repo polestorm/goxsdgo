@@ -231,7 +231,11 @@ func Restrict(base *Type, specs []FacetSpec, ctx *Context) (*Type, error) {
 	for _, s := range specs {
 		switch s.Kind {
 		case FacetPattern:
-			re, err := regex.Compile(s.Value)
+			compile := regex.Compile
+			if ctx != nil && ctx.XSD11 {
+				compile = regex.Compile11
+			}
+			re, err := compile(s.Value)
 			if err != nil {
 				code := regex.CodeSyntax
 				if e, ok := err.(*regex.Error); ok {

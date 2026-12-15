@@ -1,0 +1,219 @@
+# 0016 XSD 1.1: zakres, etapy i moduł XPath
+
+Status: **przyjęta** · 2026-12-15 (zlecenie właściciela: „napisz szkic ADR i zrób próbę z goxpath3go”; decyzje
+właściciela z 2026-12-15 w pytaniach 1–5 na końcu). Zmienia ADR 0001 (zakres: XSD 1.1 jako tryb opcjonalny)
+i uzupełnia ADR 0014: moduł główny dalej zależy tylko od goxmlgo, a goxpath3go i goregexgo wymaga tylko osobny
+moduł `xsd11` (pkt 3, decyzja właściciela z 2026-12-15).
+
+## Kontekst
+
+goxsdgo waliduje według XSD 1.0 Second Edition (ADR 0001). XSD 1.1 (REC 2012-04-05) jest w większości
+nadzbiorem 1.0, ale nie ścisłym:
+
+- **dochodzi**: asercje `xs:assert` i faseta `xs:assertion` (XPath 2.0), warunkowe przypisanie typu
+  `xs:alternative` (XPath 2.0, wymagany podzbiór z §3.12.6), `xs:override`, `xs:openContent`,
+  `defaultAttributes`, wieloznaczniki `notQName`/`notNamespace`, atrybuty dziedziczone, `xs:all` z licznościami
+  i grupami, `targetNamespace` w deklaracjach lokalnych, `vc:minVersion`/`vc:maxVersion`, `xs:error`, nowe typy
+  (`dateTimeStamp`, `dayTimeDuration`, `yearMonthDuration`, `anyAtomicType`) i faseta `explicitTimezone`;
+- **zmienia się**: złagodzone UPA (element wygrywa z wieloznacznikiem), wyprowadzanie przez ograniczenie
+  zdefiniowane semantycznie, rok `0000` poprawny, luźniejsze `anyURI`, ID z wartością domyślną, zgodność
+  atrybutów `mixed`, „Element Declarations Consistent” obejmuje tabele typów; `xs:redefine` jest przestarzałe.
+
+Rekomendacja wiąże asercje i alternatywy z XPath 2.0 (§1.4); nowszych wersji nie przewiduje. Wyrażenie widzi
+tylko składniki wbudowane (§3.13.6.2, pkt 2.2.5), więc typ użytkownika nie jest w nim obserwowalny. Korzeniem
+drzewa jest element bez rodzica, nie węzeł dokumentu (§3.13.4.1 pkt 1.3; dodatek G, zgłoszenie 12127). Sam
+oceniany element ma adnotację `xs:anyType` i wartość `xs:untypedAtomic` (nie jest jeszcze w pełni zwalidowany),
+jego potomkowie są typowani normalnie, a wartość typowana treści prostej idzie przez `$value` (§3.13.4.1 pkt
+2.3). W alternatywach węzły nie mają typów (§3.12.4), a błąd oceny znaczy „fałsz”; w asercjach błąd znaczy
+„niespełniona”.
+
+### Moduł XPath: goxpath3go
+
+`github.com/polestorm/goxpath3go` (publiczny od 2026-12-15, bez tagu, wydanie v0.1.0 po kampanii fuzzingu).
+Commit `1defa11` ma wszystko, czego potrzebuje XSD 1.1 (jego ADR 0007, decyzja właściciela z 2026-12-15):
+`Language: LanguageXPath20` i `LanguageXSDTypeAlternative` (podzbiór z §3.12.6, poza nim kod `xpath3-subset`),
+`BuildOptions.ElementRoot`, typy z walidacji (`Builder.SetElementType`, `SetAttributeType`, `NodeType`),
+`EvaluateBool`, `IsLimit`, limity drzewa (`MaxNodes`, `MaxDepth`, `MaxText`) i oceny (`MaxSteps`, `MaxSequence`,
+`MaxStringLength`). Uwagi sesji XSD do API (12 punktów, 2026-12-15) są w tym commicie załatwione albo opisane.
+
+## Pomiar 2026-12-15
+
+Kod goxsdgo `bb91169` (v0.7.1), zestaw W3C `7bc3365c` (`testdata/sources.json`), goxpath3go `1defa11`
+(pseudowersja `v0.0.0-20261215180458-1defa1182e10`), Apple M4, zasilacz, obciążenie ok. 2–3. Próba w kopii
+roboczej poza repozytorium; kod próby nie jest w repozytorium, więc liczby z tej sekcji trzeba będzie powtórzyć
+na kodzie z etapu 4 tym samym testem.
+
+**Ile przypadków dotyczy 1.1.** Przy żetonach `1.1`, `full-xpath-in-CTA`, `restricted-xpath-in-CTA` objętych
+zakresem jest 41 629 przypadków: 39 408 wspólnych z 1.0 (z nich 81 ma dla 1.1 inny oczekiwany wynik) i 2 221
+tylko dla 1.1. Podział 2 221 według konstrukcji w dokumentach schematu i dokumentu (dopasowanie tekstu, więc
+przybliżone; klasy rozłączne): z XPath (assert, assertion, alternative, także w połączeniu z innymi) 466;
+`notQName`/`notNamespace` 255; nowe typy i `explicitTimezone` 247; `openContent` 118 (+8 z `notQName`);
+`override` 82 (+8 z `defaultAttributes`); `defaultAttributes` 41; `vc:` 25; lokalny `targetNamespace` 11; bez
+rozpoznanej konstrukcji 960 (głównie zmienione reguły: UPA, ograniczanie typów, ID, wieloznaczniki w `xs:all`).
+
+**Stan obecny (goxsdgo `bb91169`, bez zmian).** 39 950 / 41 629 według oczekiwań 1.1. Przypadki z XPath:
+asercje 3 / 184, fasety 0 / 83, alternatywy 13 / 69 (te, które przechodzą, to schematy błędne z innego powodu).
+
+**Próba: asercje, fasety assertion i alternatywy na goxpath3go.** Ok. 600 wierszy w kopii roboczej (bez testów):
+- schemat: przy `Config.XSD11` elementy `xs:assert`, `xs:assertion`, `xs:alternative` i atrybut
+  `xpathDefaultNamespace` są zdejmowane z drzewa przed kontrolą według schematu dla schematów i kompilowane
+  po zbudowaniu składnika (asercje dziedziczone z typu bazowego, alternatywa z typem nazwanym, anonimowym albo
+  `xs:error`, kontrola wyprowadzenia typu alternatywy);
+- walidacja: alternatywa wybiera typ przed `xsi:type` (drzewo z elementu i jego atrybutów, bez typów); element,
+  którego typ ma asercje, i jego potomkowie są zapisywani w pamięci z typami i wartościami typowanymi (najbliższy
+  typ wbudowany, listy, unie z uwzględnieniem asercji składowych), a na końcu elementu drzewo trafia do
+  `Builder` z `ElementRoot`; fasety assertion są sprawdzane dla wartości elementów i atrybutów.
+
+Wynik (ten sam test, oczekiwania 1.1):
+
+| Klasa przypadków | przed | próba |
+|---|---|---|
+| tylko `xs:assert` | 3 / 184 | 181 / 184 |
+| tylko faseta `xs:assertion` | 0 / 83 | 80 / 83 |
+| tylko `xs:alternative` | 13 / 69 | 62 / 69 |
+| `xs:alternative` + `xs:error` | 0 / 9 | 9 / 9 |
+| assert + assertion, assert + alternative (+ `xs:error`) | 0 / 16 | 16 / 16 |
+| wspólne z 1.0 | 39 273 / 39 327 | 39 273 / 39 327 |
+| wszystkie | 39 950 / 41 629 | 40 311 / 41 629 |
+
+Żaden przypadek w klasach z XPath nie zawodzi z powodu goxpath3go. Pozostałe błędy w tych klasach mają przyczynę
+poza XPath:
+- reguła „Element Declarations Consistent” z tabelami typów (`cta9009err`, `cta9010err`, `wild078`, `wild079`,
+  `wild081`);
+- `vc:` (`vc007`, `vc901`);
+- złagodzone UPA (`s3_12v09`, `s3_12ii04`);
+- ID z wartością domyślną (`s3_3_4ii24`);
+- prawdopodobnie zgodność atrybutów `mixed` (`complex002`);
+- atrybuty dziedziczone (`typeAlternatives_004`).
+
+Przy pierwszym przebiegu zawiodło jeszcze 10 przypadków z błędów po naszej stronie, poprawionych w próbie: brak
+deklaracji przestrzeni nazw w drzewie (`in-scope-prefixes`, `resolve-QName`), typowany zamiast nietypowanego
+element oceniany i wybór składowej unii bez jej asercji.
+
+Pozostałe testy repozytorium w kopii z próbą przechodzą, poza `TestRequirementsCovered`: goxpath3go wymaga
+goxmlgo v0.6.0, więc zależność podbija goxmlgo z v0.5.0 (wymagania delegowane wskazują v0.5.0).
+
+**Koszt.** Dokument syntetyczny: 100 000 elementów `item` z trzema atrybutami i trzema dziećmi `x`
+(400 001 elementów, 8,3 MB), mediana z 7 przebiegów walidacji w jednym procesie (`TestPerf11` w próbie):
+
+| Schemat | mediana | budowa drzew | ocena | udział budowy i oceny |
+|---|---|---|---|---|
+| bez konstrukcji 1.1 | 256 ms | — | — | — |
+| `xs:alternative` na `item` | 335 ms | 27 ms (100 000) | 25 ms (100 000) | 16% |
+| `xs:assert` na typie `item` (`@a lt @b and count(x) le 10 and sum(x) ge 0`) | 585 ms | 95 ms | 92 ms | 32% |
+| oba | 653 ms | 121 ms (200 000) | 116 ms (200 000) | 36% |
+
+Asercja na każdym z 100 000 elementów wydłuża walidację ok. 2,3 raza. Budowa drzewa i ocena dają razem ok. 60%
+narzutu; resztę daje zapis poddrzewa po naszej stronie (węzły, wartości typowane, deklaracje przestrzeni
+nazw), który w próbie nie był optymalizowany. Schematy MF nie mają konstrukcji 1.1, więc walidacji JPK to nie
+dotyczy: bez `Config.XSD11` ścieżka jest taka jak dziś.
+
+## Decyzja
+
+1. **Tryb wersji, domyślnie 1.0.** `Config.Version` (`Version10` domyślnie, `Version11`); w trybie 1.0
+   konstrukcje 1.1 są błędem schematu jak dziś, w trybie 1.1 obowiązują reguły 1.1 także tam, gdzie zmieniają
+   werdykt dla schematu 1.0. Bez przełącznika per dokument (`vc:` decyduje tylko o włączaniu fragmentów).
+2. **Moduł XPath: goxpath3go**, od jego podpisanego tagu (v0.1.0). Przed tagiem tylko próby w kopii roboczej.
+   Kod XPath nie powstaje w goxsdgo.
+3. **Osobny moduł `xsd11`; rdzeń tylko z goxmlgo** (decyzja właściciela z 2026-12-15, zamiast pierwotnej
+   propozycji „trzy moduły w `go.mod` biblioteki”). Powód: w próbie walidator importował goxpath3go wprost
+   i program walidujący urósł z 3,45 MB do 4,85 MB (+1,4 MB, +41%; mały program z `xsd.Compile`
+   i `ValidateDocument`, `go build -trimpath -ldflags="-s -w"`, darwin/arm64, goxsdgo `bb91169` i kopia z próbą,
+   2026-12-15), także dla tych, którzy XSD 1.1 nie używają.
+   - **Rdzeń** (moduł `github.com/polestorm/goxsdgo`: `xsd`, `internal/...`) nie importuje goxpath3go. Zna tylko
+     mały interfejs oceny wyrażeń (kompilacja wyrażenia z kontekstem statycznym XSD, budowa drzewa elementu
+     z typami, ocena do wartości logicznej z limitami), np. `xsd.XPathEngine`. Parsowanie i reguły XSD 1.1 bez
+     XPath (etapy 11.1–11.3, 11.5) są w rdzeniu.
+   - **Moduł `github.com/polestorm/goxsdgo/xsd11`** (katalog `xsd11/` z własnym `go.mod`) implementuje ten
+     interfejs na goxpath3go. Dozwolone zależności: goxmlgo, goxpath3go i pośrednio goregexgo (w `go list -m all`
+     przez goxpath3go, bez kodu w binarce bez znacznika budowania).
+   - **Włączenie jawne**: `xsd.Config{Version: xsd.Version11, XPath: xsd11.XPath()}`, bez samorejestracji przez
+     `import _`. Schemat z `xs:assert`, fasetą `assertion` albo `xs:alternative` bez podanego silnika XPath to
+     błąd schematu ze stałym kodem (np. `xsd11-xpath-engine`), nigdy cicha akceptacja.
+   - **`go.mod` rdzenia wymaga tylko goxmlgo**: reguła ADR 0014 i jej sprawdzenie w CI (`go list -m all`) zostają
+     dla modułu głównego bez zmian; CI sprawdza osobno listę modułu `xsd11`. Osobna decyzja o goregexgo jako
+     silniku wzorców rdzenia (KI-18) jest niezależna od tej.
+   - **Test rozmiaru w CI**: program używający tylko rdzenia nie zawiera żadnego pakietu goxpath3go ani
+     `goxmlgo/xmltree` i `goxmlgo/xmlwriter` (sprawdzenie listą pakietów zbudowanej binarki, np. `go version -m`
+     albo `go list -deps`); rozmiar takiego programu jest zapisywany w `docs/testing.md` przy każdym etapie, żeby
+     było widać przyrost z kodu 1.1 w rdzeniu (szacunek: do ok. 150 KB).
+   - **Wersjonowanie**: moduł `xsd11` ma własne tagi (`xsd11/vX.Y.Z`, podpisane jak tagi główne), wydawane razem
+     z rdzeniem w tych samych numerach; wpisy w `CHANGELOG.md` rdzenia z oznaczeniem modułu. W repozytorium
+     moduł `xsd11` wymaga rdzenia przez `replace` tylko w CI i testach lokalnych, w wydaniu przez tag.
+4. **Pamięć i czas (K5, K6).** Walidacja strumieniowa zostaje: buforujemy tylko poddrzewa elementów, których typ
+   ma asercje, z limitem (`DocumentLimits`, nowe pole na liczbę węzłów i bajty poddrzewa asercji); przekroczenie
+   to `ErrLimit`, nie werdykt. Ocena z limitami kroków, sekwencji i napisów goxpath3go, domyślnie 1 000 000 /
+   10 000 / 1 MiB (propozycja XPATH3, do potwierdzenia pomiarem), zmienialnymi przez wywołującego; `IsLimit`
+   daje `ErrLimit`. Gwarancja „plik 1 GB w < 64 MB” dotyczy schematów bez asercji; dla schematów z asercjami
+   pamięć ogranicza limit poddrzewa.
+5. **Kody błędów.** Nowe kody według reguł 1.1: `cvc-assertion`, `cvc-type-alternative` i `xs:error`
+   (`cvc-elt` / `cvc-type.1` według tekstu), `cvc-facet-valid` z fasetą `assertion`, błędy schematu dla
+   wyrażeń (`xpath-valid` §3.13.6.2) i dla nowych reguł składników. Wpis w `xsd/codes.go`, `docs/errors.md`
+   i w `catalog.json` prywatnego modułu komunikatów (EN i PL), zanim odbiorca podbije wersję.
+6. **Kryteria dla 1.1** (dopisane do ADR 0001 jako K1′, bez zmiany K1–K9 dla 1.0): zestaw W3C z żetonami 1.1
+   ma osobną zapadkę `testdata/w3c/xsdtests-1.1.ratchet`; cel 100% przypadków objętych zakresem 1.1, każde
+   wyłączenie w `docs/differences.md`. Żetony: `1.1` i `full-xpath-in-CTA` (pełny XPath 2.0 w alternatywach:
+   goxpath3go daje kod podzbioru, a rekomendacja pozwala przyjąć więcej). Fuzzing
+   (K5) dostaje schematy z asercjami i alternatywami w ziarnach `FuzzCompile` i `FuzzValidate`.
+7. **Odniesienie zewnętrzne.** libxml2 nie obsługuje 1.1, więc K3 nie dotyczy trybu 1.1. Czarna skrzynka do
+   porównań: Xerces-J 2.12 (wariant XSD 1.1, Apache 2.0); bez Saxon-EE (licencja). Kodu żadnego z nich nie czytamy (ADR 0002, `docs/provenance.md`).
+
+## Etapy
+
+Kolejność według liczby przypadków i zależności; każdy etap to osobna zmiana z wpisem w `CHANGELOG.md`,
+pomiarem W3C (1.0 bez spadków, 1.1 w górę) i bez nowej kampanii fuzzingu aż do wydania.
+
+| Etap | Zakres | Przypadki 1.1 (przybliżenie) | Zależy od |
+|---|---|---|---|
+| 11.1 | `Config.Version`, osobna zapadka 1.1, wspólne reguły zmienione w 1.1 (81 przypadków z innym oczekiwaniem, UPA, ID z wartością domyślną, `mixed`) | ok. 80 + część z 960 | — |
+| 11.2 | typy i fasety: `dateTimeStamp`, `dayTimeDuration`, `yearMonthDuration`, `anyAtomicType`, `explicitTimezone`, rok `0000`, `anyURI` | ok. 250 | — |
+| 11.3 | wieloznaczniki i treść: `notQName`/`notNamespace`, `openContent`, `defaultAttributes`, `xs:all` 1.1, `targetNamespace` lokalny, atrybuty dziedziczone | ok. 430 | — |
+| 11.4 | interfejs XPath w rdzeniu, moduł `xsd11` na goxpath3go, test rozmiaru w CI; asercje, faseta assertion, alternatywy, `xs:error`, „Element Declarations Consistent” z tabelami typów | 466 | goxpath3go v0.1.0 (tag) |
+| 11.5 | `xs:override`, `vc:`, semantyczne sprawdzanie ograniczenia typu złożonego | ok. 115 + część z 960 | — |
+| 11.6 | wydanie z 1.1: kampania fuzzingu, porównanie z Xerces-J, dokumenty (README, `differences.md`, `known-issues.md`, KI-10) | — | 11.1–11.5 |
+
+Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpath3go.
+
+### Stan etapów
+
+- **11.1, zrobione 2026-12-15 (niezatwierdzone).** `Config.Version` (`Version10` domyślnie, `Version11`),
+  `TestW3CSuite11` z zapadką `testdata/w3c/xsdtests-1.1.ratchet`, kod `unsupported-xsd11` dla konstrukcji 1.1 bez
+  implementacji (`internal/schema/xsd11.go`), wymagania VER-001…012 (`requirements/xsd11.md`). Tryb 1.1:
+  39 795 / 41 661 po samym przełączniku (konstrukcje bez implementacji odrzucone jako nieobsługiwane), 39 974 / 41 661
+  po regułach zmienionych w 1.1 (+179): wzorce według G.4.2 (+36), ID z wartością domyślną i kilka atrybutów ID
+  (+99), wiązanie ID z właścicielem (+6) i przez unie (+11), cykle grup atrybutów (+6), UPA element/wieloznacznik
+  (+7), `anySimpleType` jako członek unii, element listy i baza treści prostej (+8), rozszerzenie treści prostej
+  przez `complexContent` (+1), `src-attribute.5`, XSI bez importu (+8) i późne `xsi:schemaLocation` (+2 / −5:
+  addB159, addB161, addB162, addB164, addB166 mają status `queried` i oczekiwanie z 1.0, a dodatek G.1 i błąd
+  4078 mówią, że to nie błąd; `docs/differences.md`). Tryb 1.0 bez zmian (39 369 / 39 439), szybkość bez różnicy
+  (`BenchmarkValidateJPK`, mediana z 4 przebiegów na przemian z HEAD: 372 i 371 ms). Z 81 wspólnych przypadków
+  o innym oczekiwaniu w 1.1 zostały te z etapów 11.2 (`anyURI`, `+INF`, rok 0000), 11.3 (`xs:all`, unia
+  wieloznaczników) i 11.5 (restrykcja semantyczna). `mixed` i przypadki z próby (complex002, s3_12v09, s3_12ii04,
+  s3_3_4ii24) wymagają asercji albo alternatyw, więc przechodzą do 11.4. Do 11.3 dochodzi `ref` na `xs:key`,
+  `xs:unique` i `xs:keyref` (nowa składnia 1.1, 24 przypadki).
+
+## Konsekwencje
+
+- Kod biblioteki rośnie znacząco (szacunek: 3–5 tys. wierszy bez XPath, który zostaje w goxpath3go).
+- Użytkownik bez XSD 1.1 nie dostaje goxpath3go ani w `go.mod`, ani w binarce; użytkownik XSD 1.1 dodaje
+  zależność od modułu `xsd11` i przekazuje silnik w `Config`.
+- Dwa moduły w jednym repozytorium: osobne tagi, osobne `go.sum`, CI dla obu, `replace` w testach.
+- Każdy etap zmienia kod biblioteki, więc licznik K5 zeruje się przy każdym wydaniu z 1.1.
+- Podbicie goxmlgo do v0.6.0 w rdzeniu: moduł `xsd11` wymaga go przez goxpath3go, a wybór minimalnej wersji
+  w programie użytkownika i tak da rdzeniowi v0.6.0, więc rdzeń ma być na nim testowany. Idzie procedurą z CLAUDE.md: wpis w `CHANGELOG.md`,
+  `TestDumpErrors` przed i po, K1–K3, szybkość, wersje w wymaganiach delegowanych.
+- README zmienia wiersz „XSD 1.1” w tabeli porównania dopiero po etapie 11.6 i z odsyłaczem do zapadki 1.1.
+- Odbiorcy walidujący pliki MF nic nie zmieniają: domyślny tryb to 1.0.
+
+## Pytania do właściciela (rozstrzygnięte 2026-12-15)
+
+1. ~~Czy XSD 1.1 wchodzi do zakresu goxsdgo (zmiana ADR 0001 i KI-10)?~~ Rozstrzygnięte 2026-12-15: tak, XSD 1.0
+   domyślnie, XSD 1.1 opcjonalnie (`Config.Version`). Obsługę 1.1 ogłaszamy (README, KI-10) dopiero po etapie
+   11.6; wcześniej najwyżej jako częściową, z liczbą przypadków W3C i odsyłaczem do pomiaru.
+2. ~~Czy zależność od goxpath3go (i pośrednio od goregexgo w liście modułów) jest akceptowalna (zmiana ADR
+   0014)?~~ Tak, ale tylko w osobnym module `xsd11`; rdzeń zostaje przy goxmlgo (decyzja pkt 3).
+3. ~~Czy pełny XPath 2.0 w alternatywach (`full-xpath-in-CTA`), czy tylko wymagany podzbiór?~~ Pełny XPath 2.0;
+   zapadka 1.1 liczy oczekiwania z żetonem `full-xpath-in-CTA`, nie `restricted-xpath-in-CTA`.
+4. ~~Czy porównanie zewnętrzne ma używać Xerces-J (wolny), czy także Saxon-EE (licencja)?~~ Tylko Xerces-J.
+5. ~~Kolejność etapów: czy zaczynamy od 11.1–11.3 (bez XPath) przed tagiem goxpath3go?~~ Właściciel zostawił
+   wybór sesji: zaczynamy od 11.1–11.3 i 11.5, które nie potrzebują XPath; 11.4 po tagu goxpath3go v0.1.0.

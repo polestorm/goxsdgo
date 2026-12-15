@@ -25,8 +25,8 @@ type CodeInfo struct {
 	Code string
 	// Kind is KindSchema, KindDocument or KindLimit.
 	Kind string
-	// Spec is the recommendation the rule comes from: "XSD 1", "XSD 2", "XML 1.0", "Namespaces 1.0"; empty for
-	// library limits.
+	// Spec is the recommendation the rule comes from: "XSD 1", "XSD 2", "XSD 1.1" (rules of Version11 mode only),
+	// "XML 1.0", "Namespaces 1.0"; empty for library limits.
 	Spec string
 	// Section is the section of the recommendation, URL a link to the rule (an anchor in its text).
 	Section, URL string
@@ -397,6 +397,8 @@ var catalog = []CodeInfo{
 		Summary: "xs:attribute with ref has attributes or children that are not allowed."},
 	{Code: "src-attribute.4", Kind: KindSchema, Spec: "XSD 1", Section: "3.2.3", URL: "https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-attribute", Own: false, Params: []string{"Document"},
 		Summary: "xs:attribute has both a type attribute and a simpleType child."},
+	{Code: "src-attribute.5", Kind: KindSchema, Spec: "XSD 1.1", Section: "3.2.3", URL: "https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-attribute", Own: false, Params: []string{"Document"},
+		Summary: "An attribute with a fixed value has use=\"prohibited\" (XSD 1.1 mode only)."},
 	{Code: "src-attribute_group.2", Kind: KindSchema, Spec: "XSD 1", Section: "3.6.3", URL: "https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-attribute_group", Own: false, Params: []string{"Document"},
 		Summary: "Two attribute uses for the same attribute in an attribute group."},
 	{Code: "src-attribute_group.3", Kind: KindSchema, Spec: "XSD 1", Section: "3.6.3", URL: "https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-attribute_group", Own: false, Params: []string{"Document"},
@@ -499,6 +501,8 @@ var catalog = []CodeInfo{
 		Summary: "A reference to an entity that may be declared in the unread external subset (errors.ErrUnsupported)."},
 	{Code: "unsupported-external-entity", Kind: KindLimit, Spec: "XML 1.0", Section: "5.1", URL: "https://www.w3.org/TR/2008/REC-xml-20081126/#proc-types", Own: true, Params: nil,
 		Summary: "A reference to an external entity in content; external entities are never read (errors.ErrUnsupported)."},
+	{Code: "unsupported-xsd11", Kind: KindLimit, Spec: "", Section: "", URL: "", Own: true, Params: nil,
+		Summary: "In Version11 mode the schema uses an XSD 1.1 construct not implemented yet (errors.ErrUnsupported)."},
 	{Code: "wfc-element-type-match", Kind: KindDocument, Spec: "XML 1.0", Section: "3", URL: "https://www.w3.org/TR/2008/REC-xml-20081126/#GIMatch", Own: false, Params: []string{"Path"},
 		Summary: "The end tag does not match the start tag."},
 	{Code: "wfc-entity-declared", Kind: KindDocument, Spec: "XML 1.0", Section: "4.1", URL: "https://www.w3.org/TR/2008/REC-xml-20081126/#wf-entdeclared", Own: false, Params: []string{"Path"},

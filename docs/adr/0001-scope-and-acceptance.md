@@ -22,7 +22,10 @@ a przy tym w czystym Go i w całości nasz (rodowód: `../provenance.md`).
      (Unique Particle Attribution) i zgodność deklaracji elementów (Element Declarations Consistent).
    - Własny czytnik XML 1.0 (Fifth Edition) z przestrzeniami nazw (Namespaces in XML 1.0), z dokładnym wierszem
      i kolumną (pytanie 3).
-   - Poza zakresem: XSD 1.1, walidacja DTD (deklaracja DOCTYPE jest odrzucana albo pomijana według opcji, encje
+   - XSD 1.1 tylko jako tryb opcjonalny, włączany przez wywołującego; domyślnie zawsze XSD 1.0 (decyzja
+     właściciela z 2026-12-15, ADR 0016). Do czasu etapu 11.6 z ADR 0016 obsługa 1.1 jest niepełna i nie jest
+     ogłaszana; kryteria K1–K9 dotyczą trybu 1.0.
+   - Poza zakresem: walidacja DTD (deklaracja DOCTYPE jest odrzucana albo pomijana według opcji, encje
      zewnętrzne nigdy nie są rozwijane), PSVI jako API, generowanie typów Go.
 2. **Wyrażenia regularne XSD** (aspekt `pattern`) według dodatku F części 2: własny tłumacz na składnię RE2 tam, gdzie
    to możliwe (klasy `\i`, `\c`, bloki Unicode `\p{IsBasicLatin}`, odejmowanie klas), z gwarancją czasu liniowego.
