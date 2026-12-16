@@ -307,7 +307,7 @@ Warunki startu:
   a element korzenia asercji zostaje bez typu;
 - goxsdgo w rdzeniu na goxmlgo v0.6.0, bo tej wersji wymaga goxpath3go. Podbicie to osobny commit według
   procedury z `CLAUDE.md`: `TestDumpErrors` przed i po, zapadki, pomiar szybkości, `CHANGELOG.md` i wymagania
-  delegowane.
+  delegowane: **spełniony** 2026-12-16, wyniki bez zmian (`docs/results/goxmlgo-v0.6.0/`).
 
 Kroki:
 

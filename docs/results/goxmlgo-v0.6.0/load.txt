@@ -1,0 +1,4 @@
+ 22:37  up 74 days, 10:42, 13 users, load averages: 1,69 1,89 2,08
+ 22:38  up 74 days, 10:42, 13 users, load averages: 1,81 1,89 2,07
+ 22:40  up 74 days, 10:44, 13 users, load averages: 2,94 2,38 2,24
+ 22:41  up 74 days, 10:45, 13 users, load averages: 2,73 2,39 2,25

@@ -129,7 +129,8 @@ GOXSDGO_DUMP_ERRORS=errors.txt go test ./xsd -run TestDumpErrors   # every error
 
 Raw results and the summary: [`results/goxmlgo-switch/`](results/goxmlgo-switch/README.md). The move to goxmlgo
 v0.5.0 was measured the same way, with the runs of `BenchmarkValidateJPK` also in back-to-back pairs:
-[`results/goxmlgo-v0.5.0/`](results/goxmlgo-v0.5.0/README.md).
+[`results/goxmlgo-v0.5.0/`](results/goxmlgo-v0.5.0/README.md), and the move to v0.6.0 the same way:
+[`results/goxmlgo-v0.6.0/`](results/goxmlgo-v0.6.0/README.md).
 
 ## Known limits of the numbers
 
