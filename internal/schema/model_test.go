@@ -127,9 +127,9 @@ func TestModelMatchResultAndExpected(t *testing.T) {
 // REQ: CM-005
 func TestModelSubstitutionGroups(t *testing.T) {
 	head := &ElementDecl{Name: QName{Local: "h"}, Scope: Scope{Global: true}, Type: anyTypeForTest()}
-	m1 := &ElementDecl{Name: QName{Local: "m1"}, Scope: Scope{Global: true}, SubstitutionGroup: head, Type: head.Type}
-	m2 := &ElementDecl{Name: QName{Local: "m2"}, Scope: Scope{Global: true}, SubstitutionGroup: m1, Type: head.Type}
-	abs := &ElementDecl{Name: QName{Local: "abs"}, Scope: Scope{Global: true}, SubstitutionGroup: head, Abstract: true, Type: head.Type}
+	m1 := &ElementDecl{Name: QName{Local: "m1"}, Scope: Scope{Global: true}, SubstitutionGroups: []*ElementDecl{head}, Type: head.Type}
+	m2 := &ElementDecl{Name: QName{Local: "m2"}, Scope: Scope{Global: true}, SubstitutionGroups: []*ElementDecl{m1}, Type: head.Type}
+	abs := &ElementDecl{Name: QName{Local: "abs"}, Scope: Scope{Global: true}, SubstitutionGroups: []*ElementDecl{head}, Abstract: true, Type: head.Type}
 	subst := substitutionGroups([]*ElementDecl{head, m1, m2, abs})
 	names := func(list []*ElementDecl) string {
 		var s []string

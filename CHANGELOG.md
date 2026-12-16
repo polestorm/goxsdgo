@@ -15,6 +15,12 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
 
 ## Unreleased
 
+- **Class 2.** XSD 1.1 mode, stage 11.3, step 7 (ADR 0016), which completes stage 11.3: `ref` on `xs:key`,
+  `xs:unique` and `xs:keyref` (the element gets the referenced identity constraint), with the new codes
+  `src-identity-constraint.1`–`.5`, and a list of heads in `substitutionGroup` (the element joins the substitution
+  group of every head, takes the type of the first head and must be derived from the type of each). XSD 1.0 mode is
+  unchanged. The W3C suite in 1.1 mode: 40,905 of 41,661 (+34). VER-021, VER-022.
+
 - **Class 1.** XSD 1.1 mode, stage 11.3, step 6 (ADR 0016): the `inheritable` attribute on attribute
   declarations and uses. A restriction (or a redefined attribute group) must keep the `inheritable` value of the
   base use (new own code `attribute-inheritable`). Inherited attributes are used by type alternatives and

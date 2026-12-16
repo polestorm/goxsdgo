@@ -12,10 +12,9 @@ func substitutionGroups(decls []*ElementDecl) map[*ElementDecl][]*ElementDecl {
 		if !e.Scope.Global {
 			continue
 		}
-		// e należy do P każdej głowy na swoim łańcuchu przynależności (cykle odrzuca e-props-correct.6).
-		seen := map[*ElementDecl]bool{e: true}
-		for h := e.SubstitutionGroup; h != nil && !seen[h]; h = h.SubstitutionGroup {
-			seen[h] = true
+		// e należy do P każdej głowy osiągalnej przez przynależności (w 1.1 graf, w 1.0 łańcuch; cykle odrzuca
+		// e-props-correct.6, seen chroni przed nimi i przed powtórzeniem głowy).
+		for _, h := range affiliationClosure(e) {
 			members[h] = append(members[h], e)
 		}
 	}
@@ -38,7 +37,28 @@ func substitutionGroups(decls []*ElementDecl) map[*ElementDecl][]*ElementDecl {
 	return out
 }
 
+// affiliationClosure zwraca głowy osiągalne z e przez {substitution group affiliations} (bez e), w kolejności
+// przeszukiwania w głąb; powtarzalna, bo listy przynależności mają kolejność z dokumentu.
+func affiliationClosure(e *ElementDecl) []*ElementDecl {
+	var out []*ElementDecl
+	seen := map[*ElementDecl]bool{e: true}
+	var walk func(x *ElementDecl)
+	walk = func(x *ElementDecl) {
+		for _, h := range x.SubstitutionGroups {
+			if !seen[h] {
+				seen[h] = true
+				out = append(out, h)
+				walk(h)
+			}
+		}
+	}
+	walk(e)
+	return out
+}
+
 // substitutable sprawdza Substitution Group OK (Transitive): czy d może zastąpić c przy ograniczeniu blocking.
+// Wywołujący gwarantuje punkt 2.2 (d == c albo c leży w domknięciu przynależności d, affiliationClosure), więc
+// sprawdzamy tylko blokady i typy; liczenie domknięcia tutaj dałoby czas sześcienny dla długich łańcuchów.
 func substitutable(d, c *ElementDecl, blocking DerivationSet) bool {
 	if d == c {
 		return true
@@ -46,15 +66,8 @@ func substitutable(d, c *ElementDecl, blocking DerivationSet) bool {
 	if blocking.Has(DerivationSubstitution) {
 		return false
 	}
-	chain := false
-	for h, n := d.SubstitutionGroup, 0; h != nil && n < 1<<16; h, n = h.SubstitutionGroup, n+1 {
-		if h == c {
-			chain = true
-			break
-		}
-	}
-	if !chain || d.Type == nil || c.Type == nil {
-		return chain
+	if d.Type == nil || c.Type == nil {
+		return true
 	}
 	block := blocking
 	if ct, ok := c.Type.(*ComplexType); ok {

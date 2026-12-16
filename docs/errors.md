@@ -16,7 +16,7 @@ i może się zmieniać, a do tłumaczenia służy kod i parametry.
 - **Źródło**: `goxsdgo` — kod emituje walidator; `goxmlgo` — kod czytnika XML `github.com/polestorm/goxmlgo/xmlreader`
   (ADR 0014), przekazany przez walidator bez zmian; jego opis i reguła są też w `docs/errors.md` goxmlgo.
 
-Kodów: 250 (schema 156, document 81, limit 13); własnych 45; z odpowiednikiem libxml2 237.
+Kodów: 255 (schema 161, document 81, limit 13); własnych 45; z odpowiednikiem libxml2 242.
 
 ## Błędy dokumentu
 
@@ -222,6 +222,11 @@ Kodów: 250 (schema 156, document 81, limit 13); własnych 45; z odpowiednikiem 
 | `src-element.2.2` | goxsdgo | [XSD 1 3.3.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-element) | Document | 3040 (observed 11/13) | xs:element with ref has attributes or children that are not allowed. |
 | `src-element.3` | goxsdgo | [XSD 1 3.3.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-element) | Document | 3041 (observed 2/2) | xs:element has both a type attribute and an anonymous type. |
 | `src-element.4` | goxsdgo | [XSD 1.1/1 3.3.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-element) | Document | 3040 (assigned like src-element.2.2 (Version11 only; libxml2 has no XSD 1.1)) | A local element declaration with targetNamespace has no name, has form, or names a foreign namespace outside a restriction of a complex type other than xs:anyType (XSD 1.1 mode only). |
+| `src-identity-constraint.1` | goxsdgo | [XSD 1.1/1 3.11.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-identity-constraint) | Document | 3035 (assigned like sfs-attribute (Version11 only; libxml2 has no XSD 1.1)) | An identity constraint has both a name and a ref attribute, or neither (XSD 1.1 mode only). |
+| `src-identity-constraint.2` | goxsdgo | [XSD 1.1/1 3.11.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-identity-constraint) | Document | 3035 (assigned like sfs-attribute (Version11 only; libxml2 has no XSD 1.1)) | A named identity constraint has no xs:selector (XSD 1.1 mode only). |
+| `src-identity-constraint.3` | goxsdgo | [XSD 1.1/1 3.11.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-identity-constraint) | Document | 3035 (assigned like sfs-attribute (Version11 only; libxml2 has no XSD 1.1)) | A named xs:keyref has no refer attribute (XSD 1.1 mode only). |
+| `src-identity-constraint.4` | goxsdgo | [XSD 1.1/1 3.11.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-identity-constraint) | Document | 3035 (assigned like sfs-attribute (Version11 only; libxml2 has no XSD 1.1)) | An identity constraint with ref has attributes or children other than id and xs:annotation (XSD 1.1 mode only). |
+| `src-identity-constraint.5` | goxsdgo | [XSD 1.1/1 3.11.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-identity-constraint) | Document | 3035 (assigned like sfs-attribute (Version11 only; libxml2 has no XSD 1.1)) | The identity constraint named by ref is of another kind (key, unique or keyref) than the referring element (XSD 1.1 mode only). |
 | `src-import.1.1` | goxsdgo | [XSD 1 4.2.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-import) | Document | 3064 (observed 3/3) | A schema document imports its own target namespace. |
 | `src-import.1.2` | goxsdgo | [XSD 1 4.2.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-import) | Document | 3065 (observed 4/4) | An import without a namespace in a schema document without a target namespace. |
 | `src-import.2` | goxsdgo | [XSD 1 4.2.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-import) | Document | 1772 (observed 2/2) | The imported document is not a valid schema document. |

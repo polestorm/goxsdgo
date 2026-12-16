@@ -614,3 +614,76 @@ func TestVersion11Inheritable(t *testing.T) {
 		})
 	}
 }
+
+// TestVersion11IdentityRef sprawdza ref na key, unique i keyref (XSD 1.1, część 1, 3.11.2 i 3.11.3): odwołanie
+// daje to samo ograniczenie tożsamości w innym elemencie. W trybie 1.0 ref jest błędem schematu.
+// REQ: VER-021
+func TestVersion11IdentityRef(t *testing.T) {
+	head := `<xs:schema ` + xsdNS + `>
+		<xs:element name="r"><xs:complexType><xs:sequence>
+			<xs:element name="a" maxOccurs="unbounded"><xs:complexType><xs:attribute name="id"/><xs:attribute name="to"/></xs:complexType></xs:element>
+			<xs:element name="s" minOccurs="0"><xs:complexType><xs:sequence>
+				<xs:element name="a" maxOccurs="unbounded"><xs:complexType><xs:attribute name="id"/><xs:attribute name="to"/></xs:complexType></xs:element>
+			</xs:sequence></xs:complexType>`
+	tail := `</xs:element></xs:sequence></xs:complexType>
+			<xs:key name="k"><xs:selector xpath="a"/><xs:field xpath="@id"/></xs:key>
+			<xs:keyref name="kr" refer="k"><xs:selector xpath="a"/><xs:field xpath="@to"/></xs:keyref>
+		</xs:element></xs:schema>`
+	cases := []struct {
+		name, schema, doc, want10, want11 string
+	}{
+		{"key ref", head + `<xs:key ref="k"/>` + tail, `<r><a id="1"/><s><a id="1"/><a id="2"/></s></r>`, "sfs-attribute", "ok"},
+		{"key ref duplicate", head + `<xs:key ref="k"/>` + tail, `<r><a id="1"/><s><a id="2"/><a id="2"/></s></r>`, "sfs-attribute", "cvc-identity-constraint.4.2.2"},
+		{"keyref ref", head + `<xs:key ref="k"/><xs:keyref ref="kr"/>` + tail, `<r><a id="1"/><s><a id="2" to="3"/></s></r>`, "sfs-attribute", "cvc-identity-constraint.4.3"},
+		{"wrong category", head + `<xs:unique ref="k"/>` + tail, ``, "sfs-attribute", "src-identity-constraint.5"},
+		{"ref with selector", head + `<xs:key ref="k"><xs:selector xpath="a"/><xs:field xpath="@id"/></xs:key>` + tail, ``, "sfs-attribute", "src-identity-constraint.4"},
+		{"name and ref", head + `<xs:key name="k2" ref="k"/>` + tail, ``, "sfs-attribute", "src-identity-constraint.1"},
+		{"name without selector", head + `<xs:key name="k2"/>` + tail, ``, "sfs-content", "src-identity-constraint.2"},
+		{"keyref without refer", head + `<xs:keyref name="k2"><xs:selector xpath="a"/><xs:field xpath="@to"/></xs:keyref>` + tail, ``, "sfs-attribute-required", "src-identity-constraint.3"},
+		{"undefined", head + `<xs:key ref="none"/>` + tail, ``, "sfs-attribute", "src-resolve"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := versionOutcome(t, Version10, c.schema, c.doc); got != c.want10 {
+				t.Errorf("Version10: got %s, want %s", got, c.want10)
+			}
+			if got := versionOutcome(t, Version11, c.schema, c.doc); got != c.want11 {
+				t.Errorf("Version11: got %s, want %s", got, c.want11)
+			}
+		})
+	}
+}
+
+// TestVersion11SubstitutionGroups sprawdza listę głów w substitutionGroup (XSD 1.1, część 1, 3.3.2.2 i 3.3.6):
+// element należy do grupy podstawienia każdej głowy (przechodnio), typ bez atrybutu type pochodzi z pierwszej głowy,
+// a e-props-correct.4 sprawdza typ względem każdej głowy. W trybie 1.0 lista jest błędem schematu.
+// REQ: VER-022
+func TestVersion11SubstitutionGroups(t *testing.T) {
+	head := `<xs:schema ` + xsdNS + `>
+		<xs:element name="h1" type="xs:decimal"/><xs:element name="h2" type="xs:decimal"/><xs:element name="h3" type="xs:int" substitutionGroup="h2"/>`
+	use := `<xs:element name="r"><xs:complexType><xs:sequence>
+		<xs:element name="x" minOccurs="0"><xs:complexType><xs:sequence><xs:element ref="h1" maxOccurs="unbounded"/></xs:sequence></xs:complexType></xs:element>
+		<xs:element name="y" minOccurs="0"><xs:complexType><xs:sequence><xs:element ref="h2" maxOccurs="unbounded"/></xs:sequence></xs:complexType></xs:element>
+		</xs:sequence></xs:complexType></xs:element></xs:schema>`
+	cases := []struct {
+		name, schema, doc, want10, want11 string
+	}{
+		{"both heads", head + `<xs:element name="m" substitutionGroup="h1 h2"/>` + use, `<r><x><m>1.5</m></x><y><m>2</m></y></r>`, "sfs-attribute-value", "ok"},
+		{"type of first head", head + `<xs:element name="m" substitutionGroup="h3 h1"/>` + use, `<r><x><m>1.5</m></x></r>`, "sfs-attribute-value", "cvc-datatype-valid.1.2.1"},
+		{"transitive", head + `<xs:element name="m" substitutionGroup="h3 h1"/>` + use, `<r><x><m>1</m></x><y><m>2</m><h3>3</h3></y></r>`, "sfs-attribute-value", "ok"},
+		{"type not derived from one head", head + `<xs:element name="m" type="xs:decimal" substitutionGroup="h1 h3"/>` + use, ``, "sfs-attribute-value", "e-props-correct.4"},
+		{"single head", head + `<xs:element name="m" substitutionGroup="h1"/>` + use, `<r><x><m>1</m></x></r>`, "ok", "ok"},
+		{"cycle", `<xs:schema ` + xsdNS + `><xs:element name="a" substitutionGroup="c b"/><xs:element name="b"/><xs:element name="c" substitutionGroup="a"/></xs:schema>`,
+			``, "sfs-attribute-value", "e-props-correct.6"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := versionOutcome(t, Version10, c.schema, c.doc); got != c.want10 {
+				t.Errorf("Version10: got %s, want %s", got, c.want10)
+			}
+			if got := versionOutcome(t, Version11, c.schema, c.doc); got != c.want11 {
+				t.Errorf("Version11: got %s, want %s", got, c.want11)
+			}
+		})
+	}
+}

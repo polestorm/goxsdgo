@@ -1,6 +1,9 @@
 package schema
 
 import (
+	"slices"
+	"strings"
+
 	"github.com/polestorm/goxsdgo/internal/datatypes"
 )
 
@@ -195,13 +198,23 @@ func (l *loader) fillElement(n *node, e *ElementDecl, df *def) {
 		e.Abstract, _ = boolAttr(n, "abstract")
 	}
 	// {substitution group affiliation}: głowa musi być zbudowana, bo może dać typ (3.3.2).
+	// XSD 1.1 (3.3.2.2): substitutionGroup to lista QName; w 1.0 schemat dla schematów dopuszcza jeden.
 	if v, ok := n.attr("substitutionGroup"); ok && df != nil {
-		if hd := l.resolve(n, "substitutionGroup", v, kindElement); hd != nil {
-			if hd.state == stateBuilding {
+		heads := []string{v}
+		if n.doc.xsd11 {
+			heads = strings.Fields(v)
+		}
+		for _, h := range heads {
+			hd := l.resolve(n, "substitutionGroup", h, kindElement)
+			switch {
+			case hd == nil:
+			case hd.state == stateBuilding:
 				l.errorf(CodeElementProps+".6", n.attrPos("substitutionGroup"), "circular substitution group through %s", hd.name)
-			} else {
+			default:
 				l.ensure(hd)
-				e.SubstitutionGroup = hd.comp.(*ElementDecl)
+				if he := hd.comp.(*ElementDecl); !slices.Contains(e.SubstitutionGroups, he) {
+					e.SubstitutionGroups = append(e.SubstitutionGroups, he)
+				}
 			}
 		}
 	}
@@ -218,8 +231,9 @@ func (l *loader) fillElement(n *node, e *ElementDecl, df *def) {
 		if t, _ := l.typeDef(n, "type", typeAttr, false); t != nil {
 			e.Type = t
 		}
-	case e.SubstitutionGroup != nil && e.SubstitutionGroup.Type != nil:
-		e.Type = e.SubstitutionGroup.Type
+	case len(e.SubstitutionGroups) > 0 && e.SubstitutionGroups[0].Type != nil:
+		// Typ pierwszej głowy (3.3.2.2: {type definition}, punkt 3 w 1.1).
+		e.Type = e.SubstitutionGroups[0].Type
 	}
 	if e.Type == nil {
 		e.Type = anyType
@@ -231,6 +245,12 @@ func (l *loader) fillElement(n *node, e *ElementDecl, df *def) {
 	}
 	for _, k := range n.kids {
 		if k.is("key") || k.is("unique") || k.is("keyref") {
+			if n.doc.xsd11 {
+				if ic := l.identityRef(k); ic != nil {
+					e.IdentityConstraints = append(e.IdentityConstraints, ic)
+					continue
+				}
+			}
 			if idf := l.defOf[k]; idf != nil {
 				l.ensure(idf)
 				e.IdentityConstraints = append(e.IdentityConstraints, idf.comp.(*IdentityConstraint))
@@ -457,6 +477,44 @@ func (l *loader) buildIdentity(df *def) {
 			}
 		})
 	}
+}
+
+// identityRef sprawdza Identity-constraint Definition Representation OK (XSD 1.1, 3.11.3) dla elementu key, unique
+// albo keyref k i dla k z atrybutem ref zwraca ograniczenie, które ref wskazuje (3.11.2: ten sam komponent).
+// Zwraca nil, gdy k nie ma ref albo ref się nie rozwiązuje.
+func (l *loader) identityRef(k *node) *IdentityConstraint {
+	ref, hasRef := k.attr("ref")
+	hasName := k.has("name")
+	if hasRef == hasName {
+		l.errorf(CodeIdentityRep+".1", k.pos(), "xs:%s must have either a name or a ref attribute, not both or neither", k.local)
+	}
+	if hasName && k.kid("selector") == nil {
+		l.errorf(CodeIdentityRep+".2", k.pos(), "xs:%s with a name must have a selector", k.local)
+	}
+	if hasName && k.is("keyref") && !k.has("refer") {
+		l.errorf(CodeIdentityRep+".3", k.pos(), "xs:keyref with a name must have a refer attribute")
+	}
+	if !hasRef {
+		return nil
+	}
+	if k.has("refer") {
+		l.errorf(CodeIdentityRep+".4", k.attrPos("refer"), "xs:%s with ref cannot have a refer attribute", k.local)
+	}
+	for _, c := range k.xsdKids() {
+		if !c.is("annotation") {
+			l.errorf(CodeIdentityRep+".4", c.pos(), "xs:%s with ref cannot have a %s child", k.local, c.name())
+		}
+	}
+	df := l.resolve(k, "ref", ref, kindIdentity)
+	if df == nil {
+		return nil
+	}
+	l.ensure(df)
+	ic := df.comp.(*IdentityConstraint)
+	if df.node.local != k.local {
+		l.errorf(CodeIdentityRep+".5", k.attrPos("ref"), "xs:%s refers to %s, which is an xs:%s", k.local, ic.Name, df.node.local)
+	}
+	return ic
 }
 
 // valueOf sprawdza wartość ograniczenia vc względem typu prostego st i zapisuje wartość.

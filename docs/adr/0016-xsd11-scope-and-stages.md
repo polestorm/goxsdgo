@@ -246,6 +246,12 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   Kody restrykcji atrybutów mają numerację 1.0, w której tego punktu nie ma, więc kod jest własny:
   `attribute-inheritable`. Zbiór atrybutów dziedziczonych (3.3.5.6) liczymy dopiero w 11.4, bo używają go tylko
   alternatywy typów i asercje; wszystkie 29 schematów zestawu z `inheritable` ich wymaga, więc wynik się nie zmienia.
+- **11.3, krok 7, zrobione 2026-12-16; etap 11.3 zamknięty.** `ref` na `key`, `unique` i `keyref` (3.11.2): element
+  dostaje ten sam komponent, który wskazuje `ref`; warunki 3.11.3 jako `src-identity-constraint.1`–`.5` (w 1.0 te
+  same braki daje schemat dla schematów). `substitutionGroup` jako lista (3.3.2.2): pole `SubstitutionGroups`
+  zastępuje pojedynczą głowę, grupy podstawienia liczymy z domknięcia grafu przynależności, a `substitutable` nie
+  liczy już łańcucha sam (wołający go zna), żeby długi łańcuch nie dał czasu sześciennego. Tryb 1.1: 40 905 / 41 661
+  (+34; cały etap 11.3: +647 od 40 258).
 
 ## Plan etapów 11.3 i 11.4 (2026-12-15)
 

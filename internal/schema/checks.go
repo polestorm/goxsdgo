@@ -124,8 +124,8 @@ func (l *loader) checkElement(n *node, e *ElementDecl) {
 			l.errorf(CodeElementProps+".5", e.Pos, "an element of type ID cannot have a default or fixed value")
 		}
 	}
-	if h := e.SubstitutionGroup; h != nil && h.Type != nil && e.Type != nil {
-		if !derivedOK(e.Type, h.Type, h.SubstitutionExclusions) {
+	for _, h := range e.SubstitutionGroups {
+		if h.Type != nil && e.Type != nil && !derivedOK(e.Type, h.Type, h.SubstitutionExclusions) {
 			l.errorf(CodeElementProps+".4", e.Pos, "the type of %s is not validly derived from the type of its substitution group head %s",
 				e.Name, h.Name)
 		}

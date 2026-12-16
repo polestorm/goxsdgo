@@ -75,7 +75,7 @@ func TestPathological(t *testing.T) {
 			decls := []*ElementDecl{head}
 			var in []QName
 			for i := 0; i < n; i++ {
-				m := &ElementDecl{Name: name(fmt.Sprintf("m%d", i)), Scope: Scope{Global: true}, SubstitutionGroup: head}
+				m := &ElementDecl{Name: name(fmt.Sprintf("m%d", i)), Scope: Scope{Global: true}, SubstitutionGroups: []*ElementDecl{head}}
 				decls = append(decls, m)
 				in = append(in, m.Name)
 			}

@@ -1,6 +1,6 @@
 # W3C XML Schema test suite, XSD 1.1 mode (TestW3CSuite11, go test ./xsd -update; ADR 0016).
 # A case stops passing only with an explanation in the commit message.
-# in scope 41661, passing 40871
+# in scope 41661, passing 40905
 # mode: failing
 All/all201/all201.xsd
 All/all206/all206.xsd
@@ -339,18 +339,6 @@ EDCWildcard/s3_8_6v01/s3_8_6v01i
 ID_IDREF/s3_3_4ii24/s3_3_4ii24i
 ID_IDREF/s3_3_4ii24/s3_3_4ii24s
 Id/id022/id022.v01.xml
-Id/id040/id040.n01.xml
-Id/id040/id040.n02.xml
-Id/id040/id040.v01.xml
-Id/id040/id040.xsd
-Id/id043/id043.n01.xml
-Id/id043/id043.n02.xml
-Id/id043/id043.v01.xml
-Id/id043/id043.xsd
-Id/id044/id044.n01.xml
-Id/id044/id044.n02.xml
-Id/id044/id044.v01.xml
-Id/id044/id044.xsd
 Id/id050/id050.n01.xml
 Id/id050/id050.v01.xml
 Id/id050/id050.xsd
@@ -366,18 +354,6 @@ Id/id053/id053.xsd
 Id/id054/id054.n01.xml
 Id/id054/id054.v01.xml
 Id/id054/id054.xsd
-IdentityConstraint/s2_2_4ii01/s2_2_4ii01i
-IdentityConstraint/s2_2_4ii01/s2_2_4ii01s
-IdentityConstraint/s2_2_4ii02/s2_2_4ii02i
-IdentityConstraint/s2_2_4ii02/s2_2_4ii02s
-IdentityConstraint/s2_2_4ii03/s2_2_4ii03i
-IdentityConstraint/s2_2_4ii03/s2_2_4ii03s
-IdentityConstraint/s2_2_4v01/s2_2_4v01i
-IdentityConstraint/s2_2_4v01/s2_2_4v01s
-IdentityConstraint/s2_2_4v02/s2_2_4v02i
-IdentityConstraint/s2_2_4v02/s2_2_4v02s
-IdentityConstraint/s2_2_4v03/s2_2_4v03i
-IdentityConstraint/s2_2_4v03/s2_2_4v03s
 MS-Additional2006-07-15/addB118/addB118
 MS-Additional2006-07-15/addB159/addB159.i
 MS-Additional2006-07-15/addB161/addB161.i
@@ -538,12 +514,6 @@ Simple/simple052/simple052.xsd
 Simple/simple053/simple053.xsd
 Simple/simple092/simple092.xsd
 Simple/simple093/simple093.xsd
-Subsgroup/subsgroup001/subsgroup001.n1.xml
-Subsgroup/subsgroup001/subsgroup001.v1.xml
-Subsgroup/subsgroup001/subsgroup001.xsd
-Subsgroup/subsgroup002/subsgroup002.n1.xml
-Subsgroup/subsgroup002/subsgroup002.v1.xml
-Subsgroup/subsgroup002/subsgroup002.xsd
 TypeAlternativeTests/s3_12ii01/s3_12ii01i
 TypeAlternativeTests/s3_12ii01/s3_12ii01s
 TypeAlternativeTests/s3_12ii02/s3_12ii02i
@@ -786,9 +756,5 @@ defaultAttributesApply/s3_4_2_4si03/s3_4_2_4si03s
 substitution-groups/sg-abstract-edc/schemaTest
 substitution-groups/sg-abstract-upa/schemaTest
 substitution-groups/sg-abstract-upa2/schemaTest
-substitutionGroup/s2_2_2v01/s2_2_2v01i
-substitutionGroup/s2_2_2v01/s2_2_2v01s
-substitutionGroup/s2_2_2v02/s2_2_2v02i
-substitutionGroup/s2_2_2v02/s2_2_2v02s
 union/s3_16_2ii02/s3_16_2ii02i
 union/s3_16_2ii04/s3_16_2ii04i

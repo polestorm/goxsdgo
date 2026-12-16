@@ -61,6 +61,7 @@ const (
 	CodeInheritable     = "attribute-inheritable"
 	CodeWildcardProps   = "w-props-correct"
 	CodeIdentityProps   = "c-props-correct"
+	CodeIdentityRep     = "src-identity-constraint"
 	CodeSelectorXPath   = "c-selector-xpath"
 	CodeFieldsXPath     = "c-fields-xpaths"
 	CodeSimpleTypeProps = "st-props-correct"

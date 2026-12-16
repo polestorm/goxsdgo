@@ -185,8 +185,9 @@ type ElementDecl struct {
 	Value    *ValueConstraint
 	// IdentityConstraints to {identity-constraint definitions}.
 	IdentityConstraints []*IdentityConstraint
-	// SubstitutionGroup to {substitution group affiliation}.
-	SubstitutionGroup *ElementDecl
+	// SubstitutionGroups to {substitution group affiliations}: w XSD 1.0 najwyżej jedna głowa, w XSD 1.1 lista
+	// (3.3.2.2) w kolejności z atrybutu substitutionGroup.
+	SubstitutionGroups []*ElementDecl
 	// SubstitutionExclusions to {substitution group exclusions}; Block to {disallowed substitutions}.
 	SubstitutionExclusions DerivationSet
 	Block                  DerivationSet

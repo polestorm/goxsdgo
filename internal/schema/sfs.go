@@ -175,6 +175,11 @@ var sfs11Overrides = map[string]*sfsContext{
 	// odsyła do zwykłego <any>, a zestaw W3C (ibmData S3_4_1, s3_4_1ii04) oczekuje notQName; przyjmujemy go.
 	"openAny": {content: "annotation?", attrs: attrs("namespace", akNamespaceList, "notNamespace", akNotNamespace, "notQName", akNotQName,
 		"processContents", akProcessContents)},
+	// substitutionGroup jako lista głów (XSD 1.1, 3.3.2).
+	"topElement": {content: "annotation?(simpleType|complexType)?(unique|key|keyref)*",
+		attrs: attrs("name", akNCName, "type", akQName, "substitutionGroup", akQNameList, "default", akString,
+			"fixed", akString, "nillable", akBoolean, "abstract", akBoolean, "final", akDerivationSet, "block", akBlockSet),
+		required: []string{"name"}},
 	// Lokalne deklaracje z targetNamespace (XSD 1.1, 3.2.2.2 i 3.3.2.3).
 	"localElement": {content: "annotation?(simpleType|complexType)?(unique|key|keyref)*",
 		attrs: attrs("name", akNCName, "ref", akQName, "type", akQName, "minOccurs", akNonNegInt, "maxOccurs", akAllNNI,
@@ -186,6 +191,9 @@ var sfs11Overrides = map[string]*sfsContext{
 		attrs:    attrs("name", akNCName, "type", akQName, "default", akString, "fixed", akString, "inheritable", akBoolean),
 		required: []string{"name"}},
 	// xs:all w XSD 1.1 (dodatek A, allModel): elementy, symbole wieloznaczne i odwołania do grup z liczbą 1.
+	// Ograniczenia tożsamości z ref (XSD 1.1, 3.11.2); reszta warunków to src-identity-constraint (identityRef).
+	"keybase":     {content: "annotation?(selector(field)+)?", attrs: attrs("name", akNCName, "ref", akQName)},
+	"keyref":      {content: "annotation?(selector(field)+)?", attrs: attrs("name", akNCName, "ref", akQName, "refer", akQName)},
 	"all":         {content: "annotation?(element|any|group)*", attrs: attrs("minOccurs", akZeroOne, "maxOccurs", akZeroOneNNI)},
 	"namedAll":    {content: "annotation?(element|any|group)*", attrs: attrs()},
 	"allGroupRef": {content: "annotation?", attrs: attrs("ref", akQName, "minOccurs", akOne, "maxOccurs", akOne), required: []string{"ref"}},
