@@ -615,6 +615,12 @@ func NewList(item *Type) (*Type, error) {
 
 // NewUnion tworzy unię typów members (2.5.1.3, 4.1.2.3). Kolejność typów składowych decyduje o tym, według
 // którego typu tekst przechodzi walidację.
+// ErrorType zwraca typ xs:error (XSD 1.1, część 1, 3.16.7.3): unię bez członków, której przestrzeń wartości
+// i leksykalna są puste, więc żaden napis nie jest jego poprawną wartością.
+func ErrorType() *Type { return errorType }
+
+var errorType = &Type{Name: "error", variety: Union, primitive: KindAnySimpleType, base: anySimpleType, builtin: true}
+
 func NewUnion(members ...*Type) (*Type, error) {
 	if len(members) == 0 {
 		return nil, errorf(CodeFacetValue, "", "", "union needs member types")

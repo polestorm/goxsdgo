@@ -174,6 +174,7 @@ var sfs11Overrides = map[string]*sfsContext{
 	// Asercje (XSD 1.1, 3.13.2).
 	"assert":             {content: "annotation?", attrs: attrs("test", akString, "xpathDefaultNamespace", akXPathDefaultNS), required: []string{"test"}},
 	"assertion":          {content: "annotation?", attrs: attrs("test", akString, "xpathDefaultNamespace", akXPathDefaultNS), required: []string{"test"}},
+	"alternative":        {content: "annotation?(simpleType|complexType)?", attrs: attrs("test", akString, "type", akQName, "xpathDefaultNamespace", akXPathDefaultNS)},
 	"selector":           {content: "annotation?", attrs: attrs("xpath", akToken, "xpathDefaultNamespace", akXPathDefaultNS), required: []string{"xpath"}},
 	"field":              {content: "annotation?", attrs: attrs("xpath", akToken, "xpathDefaultNamespace", akXPathDefaultNS), required: []string{"xpath"}},
 	"openContent":        {content: "annotation?any?", attrs: attrs("mode", akOpenMode)},
@@ -183,12 +184,12 @@ var sfs11Overrides = map[string]*sfsContext{
 	"openAny": {content: "annotation?", attrs: attrs("namespace", akNamespaceList, "notNamespace", akNotNamespace, "notQName", akNotQName,
 		"processContents", akProcessContents)},
 	// substitutionGroup jako lista głów (XSD 1.1, 3.3.2).
-	"topElement": {content: "annotation?(simpleType|complexType)?(unique|key|keyref)*",
+	"topElement": {content: "annotation?(simpleType|complexType)?alternative*(unique|key|keyref)*",
 		attrs: attrs("name", akNCName, "type", akQName, "substitutionGroup", akQNameList, "default", akString,
 			"fixed", akString, "nillable", akBoolean, "abstract", akBoolean, "final", akDerivationSet, "block", akBlockSet),
 		required: []string{"name"}},
 	// Lokalne deklaracje z targetNamespace (XSD 1.1, 3.2.2.2 i 3.3.2.3).
-	"localElement": {content: "annotation?(simpleType|complexType)?(unique|key|keyref)*",
+	"localElement": {content: "annotation?(simpleType|complexType)?alternative*(unique|key|keyref)*",
 		attrs: attrs("name", akNCName, "ref", akQName, "type", akQName, "minOccurs", akNonNegInt, "maxOccurs", akAllNNI,
 			"default", akString, "fixed", akString, "nillable", akBoolean, "block", akBlockSet, "form", akForm, "targetNamespace", akAnyURI)},
 	"attribute": {content: "annotation?simpleType?",

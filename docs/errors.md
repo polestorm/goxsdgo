@@ -16,7 +16,7 @@ i może się zmieniać, a do tłumaczenia służy kod i parametry.
 - **Źródło**: `goxsdgo` — kod emituje walidator; `goxmlgo` — kod czytnika XML `github.com/polestorm/goxmlgo/xmlreader`
   (ADR 0014), przekazany przez walidator bez zmian; jego opis i reguła są też w `docs/errors.md` goxmlgo.
 
-Kodów: 259 (schema 163, document 83, limit 13); własnych 46; z odpowiednikiem libxml2 246.
+Kodów: 264 (schema 167, document 84, limit 13); własnych 47; z odpowiednikiem libxml2 251.
 
 ## Błędy dokumentu
 
@@ -105,6 +105,7 @@ Kodów: 259 (schema 163, document 83, limit 13); własnych 46; z odpowiednikiem 
 | `xml-no-root` | goxmlgo | [XML 1.0 2.1](https://www.w3.org/TR/2008/REC-xml-20081126/#NT-document), własny | Path | 4 (observed 2/2) | The document has no root element. |
 | `xml-reserved-pi-target` | goxmlgo | [XML 1.0 2.6](https://www.w3.org/TR/2008/REC-xml-20081126/#NT-PITarget), własny | Path | 64 (observed 2/2) | A processing instruction target reserved for XML ([Xx][Mm][Ll]). |
 | `xml-syntax` | goxmlgo | [XML 1.0 2](https://www.w3.org/TR/2008/REC-xml-20081126/#sec-documents), własny | Path | 41 (observed 2/4) | The text does not match the XML grammar at this point. |
+| `xs-error-type` | goxsdgo | [XSD 1.1/1 3.16.7.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#xsd-error), własny | Path, Name | 1824 (assigned like cvc-datatype-valid.1.2.1 (Version11 only; libxml2 has no XSD 1.1)) | The governing type of the element or attribute is xs:error, usually chosen by a type alternative, so it is invalid (XSD 1.1 mode only). |
 
 ## Błędy schematu
 
@@ -167,6 +168,7 @@ Kodów: 259 (schema 163, document 83, limit 13); własnych 46; z odpowiednikiem 
 | `e-props-correct.4` | goxsdgo | [XSD 1 3.3.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#e-props-correct) | Document | 3047 (observed 11/12) | The type of an element is not derived from the type of its substitution group head. |
 | `e-props-correct.5` | goxsdgo | [XSD 1 3.3.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#e-props-correct) | Document | 3048 (observed 4/4) | An element of type ID has a default or fixed value. |
 | `e-props-correct.6` | goxsdgo | [XSD 1 3.3.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#e-props-correct) | Document | 3049 (observed 3/3) | Circular substitution group. |
+| `e-props-correct.7` | goxsdgo | [XSD 1.1/1 3.3.6.1](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#e-props-correct) | Document | 3049 (assigned like e-props-correct.6 (Version11 only; libxml2 has no XSD 1.1)) | The type of a type alternative is neither validly substitutable for the element's declared type (with its disallowed substitutions) nor xs:error (XSD 1.1 mode only). |
 | `enumeration-required-notation` | goxsdgo | [XSD 2 3.2.19](https://www.w3.org/TR/2004/REC-xmlschema-2-20041028/#enumeration-required-notation) | Document | 1717 (assigned like facet-fixed; libxml2 accepts the probe schema) | A NOTATION type without an enumeration facet. |
 | `enumeration-valid-restriction` | goxsdgo | [XSD 2 4.3.5.5](https://www.w3.org/TR/2004/REC-xmlschema-2-20041028/#enumeration-valid-restriction) | Document | 1824 (observed 42/44) | An enumeration value is not in the value space of the base type. |
 | `facet-fixed` | goxsdgo | [XSD 2 4.3](https://www.w3.org/TR/2004/REC-xmlschema-2-20041028/#rf-facets), własny | Document | 1717 (observed 13/13) | A facet that the base type fixes gets a different value. |
@@ -225,6 +227,7 @@ Kodów: 259 (schema 163, document 83, limit 13); własnych 46; z odpowiednikiem 
 | `src-element.2.2` | goxsdgo | [XSD 1 3.3.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-element) | Document | 3040 (observed 11/13) | xs:element with ref has attributes or children that are not allowed. |
 | `src-element.3` | goxsdgo | [XSD 1 3.3.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-element) | Document | 3041 (observed 2/2) | xs:element has both a type attribute and an anonymous type. |
 | `src-element.4` | goxsdgo | [XSD 1.1/1 3.3.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-element) | Document | 3040 (assigned like src-element.2.2 (Version11 only; libxml2 has no XSD 1.1)) | A local element declaration with targetNamespace has no name, has form, or names a foreign namespace outside a restriction of a complex type other than xs:anyType (XSD 1.1 mode only). |
+| `src-element.5` | goxsdgo | [XSD 1.1/1 3.3.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-element) | Document | 3040 (assigned like src-element.2.2 (Version11 only; libxml2 has no XSD 1.1)) | An xs:alternative other than the last one in an element declaration has no test attribute (XSD 1.1 mode only). |
 | `src-identity-constraint.1` | goxsdgo | [XSD 1.1/1 3.11.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-identity-constraint) | Document | 3035 (assigned like sfs-attribute (Version11 only; libxml2 has no XSD 1.1)) | An identity constraint has both a name and a ref attribute, or neither (XSD 1.1 mode only). |
 | `src-identity-constraint.2` | goxsdgo | [XSD 1.1/1 3.11.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-identity-constraint) | Document | 3035 (assigned like sfs-attribute (Version11 only; libxml2 has no XSD 1.1)) | A named identity constraint has no xs:selector (XSD 1.1 mode only). |
 | `src-identity-constraint.3` | goxsdgo | [XSD 1.1/1 3.11.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-identity-constraint) | Document | 3035 (assigned like sfs-attribute (Version11 only; libxml2 has no XSD 1.1)) | A named xs:keyref has no refer attribute (XSD 1.1 mode only). |
@@ -263,11 +266,13 @@ Kodów: 259 (schema 163, document 83, limit 13); własnych 46; z odpowiednikiem 
 | `src-simple-type.3` | goxsdgo | [XSD 1 3.14.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-simple-type) | Document | 3000 (observed 1/1) | xs:list has both or neither of an itemType attribute and a simpleType child. |
 | `src-simple-type.4` | goxsdgo | [XSD 1 3.14.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-simple-type) | Document | 3003 (observed 1/1) | Circular union definition, or a union member type that cannot be resolved. |
 | `src-single-facet-value` | goxsdgo | [XSD 2 4.1.3](https://www.w3.org/TR/2004/REC-xmlschema-2-20041028/#src-single-facet-value) | Document | 1717 (assigned like facet-fixed; libxml2 accepts the probe schema) | The same facet is specified twice in one restriction step. |
+| `src-ta` | goxsdgo | [XSD 1.1/1 3.12.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-ta) | Document | 3035 (assigned like sfs-attribute (Version11 only; libxml2 has no XSD 1.1)) | xs:alternative must have exactly one of a type attribute, a simpleType child and a complexType child (XSD 1.1 mode only). |
 | `src-wildcard` | goxsdgo | [XSD 1.1/1 3.10.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-wildcard) | Document | 3035 (assigned like sfs-attribute (Version11 only; libxml2 has no XSD 1.1)) | A wildcard has both namespace and notNamespace (XSD 1.1 mode only). |
 | `st-props-correct` | goxsdgo | [XSD 1 3.14.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#st-props-correct) | Document | 3003 (assigned like st-props-correct.2) | Simple type definition properties are not correct. |
 | `st-props-correct.1` | goxsdgo | [XSD 1 3.14.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#st-props-correct) | Document | 3004 (observed 4/7) | The base, item or member type of a simple type is not simple. |
 | `st-props-correct.2` | goxsdgo | [XSD 1 3.14.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#st-props-correct) | Document | 3003 (observed 1/2) | Circular simple type definition. |
 | `st-props-correct.3` | goxsdgo | [XSD 1 3.14.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#st-props-correct) | Document | 3010 (observed 2/2) | The base type of a restriction has restriction in its final. |
+| `ta-props-correct.2` | goxsdgo | [XSD 1.1/1 3.12.6](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#ta-props-correct) | Document | 3037 (assigned like c-selector-xpath (Version11 only; libxml2 has no XSD 1.1)) | The test of xs:alternative is not a valid XPath 2.0 expression in its static context (XPath Valid; XSD 1.1 mode only). |
 | `timezone-valid-restriction` | goxsdgo | [XSD 1.1/2 4.3.14.4](https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#timezone-valid-restriction) | Document | 1717 (assigned like whiteSpace-valid-restriction (Version11 only; libxml2 has no XSD 1.1)) | explicitTimezone differs from a required or prohibited value in the base type (Version11 mode only). |
 | `totalDigits-valid-restriction` | goxsdgo | [XSD 2 4.3.11.4](https://www.w3.org/TR/2004/REC-xmlschema-2-20041028/#totalDigits-valid-restriction) | Document | 1717 (observed 1/1) | totalDigits is greater than in the base type. |
 | `w-props-correct` | goxsdgo | [XSD 1.1/1 3.10.6.1](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#w-props-correct) | Document | 3035 (assigned like sfs-attribute (Version11 only; libxml2 has no XSD 1.1)) | A name in notQName is in a namespace the wildcard does not allow (XSD 1.1 mode only). |

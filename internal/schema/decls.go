@@ -238,6 +238,9 @@ func (l *loader) fillElement(n *node, e *ElementDecl, df *def) {
 	if e.Type == nil {
 		e.Type = anyType
 	}
+	if n.doc.xsd11 {
+		e.TypeTable = l.buildTypeTable(n, e)
+	}
 	if v, ok := n.attr("fixed"); ok {
 		e.Value = &ValueConstraint{Fixed: true, Lexical: v, ctx: n}
 	} else if v, ok := n.attr("default"); ok {

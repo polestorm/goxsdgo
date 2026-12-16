@@ -258,6 +258,10 @@ func (x *restrictor) nameAndTypeOK(r, b *rp) bool {
 	if rd.Type != nil && bd.Type != nil && !derivedOK(rd.Type, bd.Type, DerivationExtension|DerivationList|DerivationUnion) {
 		return x.fail("the type of element " + rd.Name.String() + " is not a restriction of its type in the base")
 	}
+	if !equivalentTables(rd.TypeTable, bd.TypeTable) {
+		// XSD 1.1 (3.9.6.4, punkt 4.6): tabele typów obie nieobecne albo równoważne.
+		return x.fail("element " + rd.Name.String() + " must have a type table equivalent to the one in the base")
+	}
 	return true
 }
 

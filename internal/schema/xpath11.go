@@ -3,6 +3,7 @@ package schema
 import (
 	"context"
 	"errors"
+	"maps"
 	"strings"
 
 	"github.com/polestorm/goxsdgo/internal/datatypes"
@@ -245,4 +246,132 @@ func BuiltinName(st *SimpleType) string {
 		b = next
 	}
 	return "anySimpleType"
+}
+
+// buildTypeTable buduje {type table} deklaracji elementu n (XSD 1.1, 3.3.2.1): alternatywy z testem
+// w kolejności dokumentu; ostatnia xs:alternative bez testu jest domyślna, a gdy ostatnia ma test, domyślny jest
+// typ deklaracji.
+func (l *loader) buildTypeTable(n *node, e *ElementDecl) *TypeTable {
+	var alts []*node
+	for _, k := range n.kids {
+		if k.is("alternative") {
+			alts = append(alts, k)
+		}
+	}
+	if len(alts) == 0 {
+		return nil
+	}
+	tt := &TypeTable{}
+	for i, k := range alts {
+		ta := l.typeAlternative(k)
+		switch {
+		case ta.HasTest:
+			tt.Alternatives = append(tt.Alternatives, ta)
+		case i == len(alts)-1:
+			tt.Default = ta
+		default:
+			l.errorf(CodeElementRep+".5", k.pos(), "every xs:alternative but the last must have a test attribute")
+		}
+	}
+	if tt.Default == nil {
+		tt.Default = &TypeAlternative{Type: e.Type, Pos: e.Pos}
+	}
+	return tt
+}
+
+// typeAlternative buduje alternatywę z elementu xs:alternative k (3.12.2): typ z atrybutu type albo z typu
+// anonimowego, dokładnie jedno z nich (src-ta); test kompiluje silnik.
+func (l *loader) typeAlternative(k *node) *TypeAlternative {
+	ta := &TypeAlternative{Pos: k.pos()}
+	typeAttr, hasType := k.attr("type")
+	st, ct := k.kid("simpleType"), k.kid("complexType")
+	count := 0
+	for _, b := range []bool{hasType, st != nil, ct != nil} {
+		if b {
+			count++
+		}
+	}
+	if count != 1 {
+		l.errorf(CodeTypeAlternativeRep, k.pos(), "xs:alternative must have exactly one of a type attribute, a simpleType child and a complexType child")
+	}
+	switch {
+	case hasType:
+		if t, _ := l.typeDef(k, "type", typeAttr, false); t != nil {
+			ta.Type = t
+		}
+	case st != nil:
+		t := &SimpleType{}
+		l.buildSimpleType(st, t)
+		ta.Type = t
+	case ct != nil:
+		t := &ComplexType{}
+		ta.Type = t
+		l.queue = append(l.queue, func() { l.buildComplexType(ct, t) })
+	}
+	if ta.Type == nil {
+		ta.Type = anyType
+	}
+	if test, ok := k.attr("test"); ok {
+		ta.Test, ta.HasTest = test, true
+		ta.Context = l.staticContext(k)
+		ta.Context.TypeAlternative = true
+		ta.Expr = l.compileXPath(k, "test", CodeTypeAlternativeProps+".2", ta.Context)
+	}
+	return ta
+}
+
+// checkTypeTable sprawdza Element Declaration Properties Correct, punkt 7 (3.3.6.1): typ każdej alternatywy
+// i alternatywy domyślnej da się podstawić za typ deklaracji z jej blokadami albo jest xs:error.
+func (l *loader) checkTypeTable(e *ElementDecl) {
+	tt := e.TypeTable
+	for _, ta := range append(tt.Alternatives[:len(tt.Alternatives):len(tt.Alternatives)], tt.Default) {
+		if IsErrorType(ta.Type) || ValidlySubstitutable(ta.Type, e.Type, e.Block) {
+			continue
+		}
+		l.errorf(CodeElementProps+".7", ta.Pos, "the type %s of a type alternative is not validly substitutable for the type %s of element %s",
+			typeLabel(ta.Type), typeLabel(e.Type), e.Name)
+	}
+}
+
+// ValidlySubstitutable mówi, czy typ s da się podstawić za t z blokadami k (3.3.4.2): dwa typy złożone przez
+// Type Derivation OK (Complex) z k i {prohibited substitutions} typu t, inaczej z samym k.
+func ValidlySubstitutable(s, t Type, k DerivationSet) bool {
+	if s == t {
+		return true
+	}
+	if tc, ok := t.(*ComplexType); ok {
+		if _, sc := s.(*ComplexType); sc {
+			k |= tc.Block
+		}
+	}
+	return derivedOK(s, t, k)
+}
+
+// equivalentTables mówi, czy tabele typów są równoważne (3.8.6.3): obie nieobecne albo obie obecne z tyloma
+// samymi alternatywami po kolei i równoważną alternatywą domyślną.
+func equivalentTables(a, b *TypeTable) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	if len(a.Alternatives) != len(b.Alternatives) {
+		return false
+	}
+	for i := range a.Alternatives {
+		if !equivalentAlternatives(a.Alternatives[i], b.Alternatives[i]) {
+			return false
+		}
+	}
+	return equivalentAlternatives(a.Default, b.Default)
+}
+
+// equivalentAlternatives sprawdza warunek wystarczający równoważności alternatyw z 3.8.6.3 (ten, który każdy
+// procesor musi rozpoznać): te same powiązania przestrzeni nazw, przestrzeń domyślna, adres bazowy i wyrażenie
+// oraz ten sam typ. Innej równoważności nie wykrywamy, co rekomendacja dopuszcza.
+func equivalentAlternatives(x, y *TypeAlternative) bool {
+	if x == y {
+		return true
+	}
+	return x.HasTest == y.HasTest && x.Test == y.Test && x.Type == y.Type &&
+		x.Context.DefaultElementNamespace == y.Context.DefaultElementNamespace && x.Context.BaseURI == y.Context.BaseURI &&
+		maps.Equal(x.Context.Namespaces, y.Context.Namespaces)
 }

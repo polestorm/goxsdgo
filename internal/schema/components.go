@@ -197,7 +197,27 @@ type ElementDecl struct {
 	SubstitutionExclusions DerivationSet
 	Block                  DerivationSet
 	Abstract               bool
-	Pos                    Position
+	// TypeTable to {type table} (XSD 1.1, 3.3.1, 3.12): warunkowy wybór typu; nil: brak.
+	TypeTable *TypeTable
+	Pos       Position
+}
+
+// TypeTable to tabela typów deklaracji elementu (XSD 1.1, 3.3.2.1): alternatywy z testem w kolejności dokumentu
+// i alternatywa domyślna (ostatnia bez testu albo typ deklaracji).
+type TypeTable struct {
+	Alternatives []*TypeAlternative
+	Default      *TypeAlternative
+}
+
+// TypeAlternative to alternatywa typu (3.12). Test i Context opisują {test} (Context także do równoważności
+// alternatyw, 3.8.6.3), Expr to wyrażenie skompilowane przez silnik; bez testu Expr jest nil.
+type TypeAlternative struct {
+	Test    string
+	HasTest bool
+	Context xpath.StaticContext
+	Expr    xpath.Expr
+	Type    Type
+	Pos     Position
 }
 
 func (*ElementDecl) isTerm() {}

@@ -15,6 +15,15 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
 
 ## Unreleased
 
+- **Class 2.** XSD 1.1 mode, stage 11.4, step 3 (ADR 0016): type alternatives (`xs:alternative`, conditional type
+  assignment) and the built-in type `xs:error`. An element's type is chosen by its declaration's type table before
+  `xsi:type` is considered; the tests see the element with its own and its inherited attributes, and a dynamic
+  error counts as false. An element or attribute whose type is `xs:error` is invalid (new code `xs-error-type`).
+  Schema checks: `src-ta`, `src-element.5`, `ta-props-correct.2`, `e-props-correct.7`, and equivalent type tables
+  in Element Declarations Consistent and in particle restriction. Tests using `fn:base-uri` do not see a document
+  URI yet. XSD 1.0 mode is unchanged. The W3C suite in 1.1 mode: 41,375 of 41,661 (+171). VER-002, VER-026,
+  VER-027.
+
 - **Class 2.** XSD 1.1 mode, stage 11.4, step 2 (ADR 0016): the assertion facet (`xs:assertion`) on simple types
   of every variety and on simple content restrictions. `$value` is the typed value of the checked value under the
   type, with no context item; the facet applies wherever the type does, including list items and the choice of a

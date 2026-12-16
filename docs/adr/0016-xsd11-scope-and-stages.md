@@ -272,6 +272,16 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   Przekroczenie limitu oceny oznacza błąd typu danych jako `Fatal`, żeby unia nie próbowała dalszych członków
   i walidator zgłosił `ErrLimit`. W schemacie przekroczenie limitu (wartość domyślna z asercją) daje dziś błąd
   schematu `cvc-assertions-valid`, nie `ErrLimit`. Tryb 1.1: 41 204 / 41 661 (+89).
+- **11.4, krok 3, zrobione 2026-12-16.** Alternatywy typów (3.12) i `xs:error` (3.16.7.3). Tabela typów należy
+  do deklaracji elementu; walidator wybiera typ przed `xsi:type` na drzewie z samym elementem, jego atrybutami
+  i atrybutami dziedziczonymi (stos atrybutów `inheritable` otwartych elementów, najbliższy przodek wygrywa),
+  błąd dynamiczny testu to fałsz. `xs:error` to unia bez członków (`datatypes.ErrorType`); element albo atrybut
+  z tym typem jest zawsze błędny (`xs-error-type`, własny kod), także pusty z `xsi:nil`, bo 3.16.7.3 mówi
+  „that item will be invalid”. Równoważność tabel (3.8.6.3) wykrywamy tylko w zakresie, który rekomendacja
+  wymaga od każdego procesora: te same powiązania przestrzeni nazw, przestrzeń domyślna, adres bazowy,
+  wyrażenie i typ. Odłożone: `fn:base-uri` w testach (`cta0021`, `cta0022`), bo walidator nie zna adresu
+  dokumentu; wymaga opcji walidacji z adresem i rozszerzenia `xpath.Engine.NewTree`. Tryb 1.1:
+  41 375 / 41 661 (+171).
 
 ## Plan etapów 11.3 i 11.4 (2026-12-15)
 

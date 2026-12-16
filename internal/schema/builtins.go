@@ -18,6 +18,7 @@ var (
 	// xs:anyAtomicType.
 	builtinTypes11 map[string]*SimpleType
 	anyAtomic      *SimpleType
+	xsError        *SimpleType
 	xsiAttributes  map[string]*AttributeDecl
 	xmlAttributes  map[string]*AttributeDecl
 )
@@ -50,7 +51,15 @@ func initBuiltins() {
 			builtinByDT[dt] = st
 		}
 		anyAtomic = builtinTypes11["anyAtomicType"]
+		// xs:error (XSD 1.1, część 1, 3.16.7.3): unia bez członków, {final} ze wszystkimi metodami.
+		xsError = &SimpleType{Name: QName{Space: NamespaceXSD, Local: "error"}, DT: datatypes.ErrorType(), Builtin: true,
+			Final: DerivationExtension | DerivationRestriction | DerivationList | DerivationUnion}
+		builtinTypes11["error"] = xsError
 		for _, st := range builtinTypes11 {
+			if st == xsError {
+				st.Base = anySimple
+				continue
+			}
 			if b := builtinByDT[st.DT.Base()]; b != nil {
 				st.Base = b
 			} else {
@@ -136,4 +145,11 @@ func (s *Schema) LookupType(q QName) Type {
 		return t
 	}
 	return nil
+}
+
+// IsErrorType mówi, czy t to xs:error (XSD 1.1, 3.16.7.3).
+func IsErrorType(t Type) bool {
+	initBuiltins()
+	st, ok := t.(*SimpleType)
+	return ok && st == xsError
 }

@@ -61,6 +61,8 @@ const (
 	// Properties Correct (3.12.6); punkt 2 to wyrażenie niezgodne z XPath Valid.
 	CodeAssertionProps       = "as-props-correct"
 	CodeTypeAlternativeProps = "ta-props-correct"
+	// CodeTypeAlternativeRep: Type Alternative Representation OK (3.12.3).
+	CodeTypeAlternativeRep = "src-ta"
 	// CodeInheritable to własny kod dla XSD 1.1: użycie atrybutu w restrykcji (albo w redefinicji grupy
 	// atrybutów) ma inne {inheritable} niż użycie bazy (Derivation Valid (Restriction, Complex) punkt 3
 	// z subsumpcją domyślnych wiązań, 3.4.6.3, punkt 5.3); numeracja 1.0 pozostałych punktów nie ma odpowiednika.

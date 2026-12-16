@@ -134,9 +134,7 @@ func TestVersion11Rules(t *testing.T) {
 // REQ: VER-002
 func TestVersion11Unsupported(t *testing.T) {
 	schemas := map[string]string{
-		"alternative": `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:alternative test="@a" type="xs:int"/>
-			</xs:element></xs:schema>`,
-		"xs:error": `<xs:schema ` + xsdNS + `><xs:element name="r" type="xs:error"/></xs:schema>`,
+		"override": `<xs:schema ` + xsdNS + `><xs:override schemaLocation="o.xsd"/><xs:element name="r"/></xs:schema>`,
 		"vc": `<xs:schema ` + xsdNS + ` xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" vc:minVersion="1.1">
 			<xs:element name="r"/></xs:schema>`,
 		"in documentation": `<xs:schema ` + xsdNS + `><xs:annotation><xs:appinfo><xs:assert test="1"/></xs:appinfo></xs:annotation>
@@ -703,6 +701,10 @@ func TestVersion11XPathEngine(t *testing.T) {
 		</xs:restriction></xs:simpleType></xs:schema>`
 	if got := versionOutcome(t, Version11, facet, ""); got != "xsd11-xpath-engine" {
 		t.Errorf("assertion facet without an engine: %s, want xsd11-xpath-engine", got)
+	}
+	alt := `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:alternative test="@a" type="xs:int"/></xs:element></xs:schema>`
+	if got := versionOutcome(t, Version11, alt, ""); got != "xsd11-xpath-engine" {
+		t.Errorf("type alternative without an engine: %s, want xsd11-xpath-engine", got)
 	}
 	eng := &fakeEngine{}
 	_, err := Config{Version: Version11, XPath: eng}.Compile(fstest.MapFS{"s.xsd": {Data: []byte(s)}}, "s.xsd")

@@ -44,6 +44,11 @@ func (l *loader) checkEDC(ct *ComplexType) {
 			reported[e.Name] = true
 			l.errorf(CodeElementConsistent, ct.Pos, "the content model of %s declares %s more than once with different or anonymous types",
 				typeLabel(ct), e.Name)
+		} else if !equivalentTables(prev.TypeTable, e.TypeTable) {
+			// XSD 1.1 (3.8.6.3, punkt 4): tabele typów obie nieobecne albo równoważne.
+			reported[e.Name] = true
+			l.errorf(CodeElementConsistent, ct.Pos, "the content model of %s declares %s more than once with type tables that are not equivalent",
+				typeLabel(ct), e.Name)
 		}
 	}
 	var walk func(p *Particle, depth int)

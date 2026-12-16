@@ -97,6 +97,9 @@ func (l *loader) checkAttributeUse(u *AttributeUse) {
 
 // checkElement sprawdza Element Declaration Properties Correct (3.3.6) i NOTATION.
 func (l *loader) checkElement(n *node, e *ElementDecl) {
+	if e.TypeTable != nil {
+		l.checkTypeTable(e)
+	}
 	if st, ok := e.Type.(*SimpleType); ok && st.DT.NeedsNotationEnumeration() {
 		l.errorf(datatypes.CodeNotationEnumeration, e.Pos, "an element cannot use NOTATION directly; derive a type with enumeration")
 	}

@@ -30,7 +30,10 @@ const (
 	CodeComplexText     = "cvc-complex-type.2.3"
 	CodeComplexContent  = "cvc-complex-type.2.4"
 	// CodeAssertion: element nie spełnia asercji swojego typu (XSD 1.1, Assertion Satisfied, 3.13.4.1).
-	CodeAssertion        = "cvc-assertion"
+	CodeAssertion = "cvc-assertion"
+	// CodeErrorType: element albo atrybut, którego typem jest xs:error (XSD 1.1, 3.16.7.3), zwykle wybrany przez
+	// alternatywę typu; własny kod.
+	CodeErrorType        = "xs-error-type"
 	CodeComplexAttr      = "cvc-complex-type.3.2.1" // atrybut niezadeklarowany i bez symbolu wieloznacznego
 	CodeComplexAttrWild  = "cvc-complex-type.3.2.2" // atrybut spoza przestrzeni symbolu wieloznacznego
 	CodeComplexRequired  = "cvc-complex-type.4"

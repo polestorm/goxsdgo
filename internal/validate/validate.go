@@ -168,6 +168,8 @@ type frame struct {
 	// node to identyfikator elementu dla ograniczeń tożsamości.
 	node int
 	ic   *icFrame
+	// inhMark to długość validator.inh przed atrybutami elementu.
+	inhMark int
 	// errMark to liczba błędów przed elementem: więcej błędów przy jego końcu znaczy, że element (z poddrzewem)
 	// nie jest poprawny (typy w drzewach asercji XSD 1.1).
 	errMark int
@@ -211,6 +213,8 @@ type validator struct {
 	// kopii (węzły i bajty).
 	trees                []assertTree
 	treeNodes, treeBytes int
+	// inh: atrybuty otwartych elementów, które mogą być dziedziczone (XSD 1.1, 3.3.5.6), dla alternatyw typów.
+	inh []inhAttr
 	// rootNS: przestrzeń nazw elementu głównego. Komunikaty podają nazwy z tej przestrzeni bez niej
 	// („KodFormularza” zamiast „{http://crd.gov.pl/…}KodFormularza”), a nazwy z innych w postaci
 	// {przestrzeń}nazwa (ADR 0009). Pól Name i Expected to nie dotyczy.
@@ -375,7 +379,7 @@ func (v *validator) start(tok *xmlreader.Token) {
 	fr := v.newFrame()
 	fr.name, fr.line, fr.col, fr.nsMark, fr.depth, fr.index = name, tok.EndLine, tok.EndColumn, len(v.ns), len(v.stack), 1
 	fr.startLine, fr.startCol, fr.selfClosing = tok.Line, tok.Column, tok.SelfClosing
-	fr.errMark = len(v.errs)
+	fr.errMark, fr.inhMark = len(v.errs), len(v.inh)
 	v.nodes++
 	fr.node = v.nodes
 	if parent != nil {
@@ -429,7 +433,7 @@ func (v *validator) start(tok *xmlreader.Token) {
 	xsiType, xsiNil, nilSet := v.xsiAttrs(fr, tok)
 	switch {
 	case decl != nil:
-		v.assessDecl(fr, decl, xsiType, xsiNil, nilSet)
+		v.assessDecl(fr, decl, tok, xsiType, xsiNil, nilSet)
 	default:
 		if xsiType != nil {
 			fr.mode = modeStrict
@@ -613,7 +617,7 @@ func (v *validator) xsiAttrs(fr *frame, tok *xmlreader.Token) (schema.Type, bool
 }
 
 // assessDecl ocenia element według deklaracji (Element Locally Valid (Element), 3.3.4).
-func (v *validator) assessDecl(fr *frame, decl *schema.ElementDecl, xsiType schema.Type, nilValue, nilSet bool) {
+func (v *validator) assessDecl(fr *frame, decl *schema.ElementDecl, tok *xmlreader.Token, xsiType schema.Type, nilValue, nilSet bool) {
 	fr.mode = modeStrict
 	fr.decl = decl
 	if decl.Abstract {
@@ -631,6 +635,10 @@ func (v *validator) assessDecl(fr *frame, decl *schema.ElementDecl, xsiType sche
 		}
 	}
 	typ := decl.Type
+	if decl.TypeTable != nil {
+		// XSD 1.1 (3.3.4.1): typ wybrany z tabeli typów; xsi:type musi go zastępować (3.3.4.2).
+		typ = v.selectType(tok, decl.TypeTable)
+	}
 	if typ == nil {
 		typ = schema.AnyType()
 	}
@@ -661,6 +669,12 @@ func typeLabel(t schema.Type) string {
 // setType ustawia typ elementu i sposób oceny treści (Element Locally Valid (Type), 3.3.4).
 func (v *validator) setType(fr *frame, typ schema.Type) {
 	fr.typ = typ
+	if v.sch.XSD11 && schema.IsErrorType(typ) {
+		// xs:error (3.16.7.3): element z tym typem jest zawsze błędny; treść oceniamy luźno, bez dalszych błędów.
+		v.errorAt(fr, CodeErrorType, "element %s has the type xs:error, so it is not valid here", fr.name)
+		fr.mode, fr.laxChildren = modeLax, true
+		return
+	}
 	switch t := typ.(type) {
 	case *schema.SimpleType:
 		fr.st = t
@@ -787,6 +801,9 @@ func (v *validator) attributes(fr *frame, tok *xmlreader.Token) {
 		// Atrybut z wartości domyślnej (3.4.5) jest widoczny dla pól ograniczeń tożsamości.
 		if vc := u.EffectiveValue(); vc != nil && vc.Value != nil {
 			v.attrs = append(v.attrs, typedAttr{name: u.Decl.Name, value: vc.Value, ok: true, simple: true, st: u.Decl.Type, defaulted: true, lexical: vc.Lexical})
+			if v.sch.XSD11 && u.Inheritable {
+				v.pushInherited(u.Decl.Name, v.prefixOf(u.Decl.Name.Space), vc.Lexical)
+			}
 			// Wartość domyślna należy do tabeli ID/IDREF tak samo jak podana (3.15.5 liczy atrybuty PSVI).
 			v.specialValues(u.Decl.Type, vc.Value, fr.node, fr.line, fr.col, lazyPath{v: v, fr: fr, attr: u.Decl.Name.Local}, u.Decl.Name.Local)
 		}
@@ -817,6 +834,17 @@ func (v *validator) attributeUses(ct *schema.ComplexType) map[schema.QName]int {
 // attribute sprawdza wartość atrybutu według deklaracji (Attribute Locally Valid, 3.2.4) i użycia (3.5.4).
 func (v *validator) attribute(a *xmlreader.Attr, d *schema.AttributeDecl, u *schema.AttributeUse, path lazyPath) {
 	q := qnameOf(a.Name)
+	if v.sch.XSD11 {
+		if u != nil && u.Inheritable || u == nil && d.Inheritable {
+			v.pushInherited(q, a.Name.Prefix, a.Value)
+		}
+		if schema.IsErrorType(d.Type) {
+			v.report(Error{Code: CodeErrorType, Line: a.Line, Column: a.Column, Path: path.String(), Name: q.Local, Namespace: q.Space,
+				Message: fmt.Sprintf("attribute %s has the type xs:error, so it is not valid here", q)})
+			v.attrs = append(v.attrs, typedAttr{name: q, simple: true, st: d.Type})
+			return
+		}
+	}
 	ta := typedAttr{name: q, simple: true, st: d.Type}
 	if d.Type == nil {
 		v.attrs = append(v.attrs, ta)
@@ -1136,6 +1164,7 @@ func (v *validator) end(tok *xmlreader.Token) {
 	v.identityEnd(fr)
 	v.stack = v.stack[:len(v.stack)-1]
 	v.ns = v.ns[:fr.nsMark]
+	v.inh = v.inh[:fr.inhMark]
 	v.releaseFrame(fr)
 }
 

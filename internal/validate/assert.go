@@ -285,3 +285,62 @@ func (v *validator) atoms(st *schema.SimpleType, val datatypes.Value, lex string
 	}
 	return out
 }
+
+// inhAttr to atrybut przodka, który może być dziedziczony (XSD 1.1, 3.3.5.6): przypisany użyciu albo deklaracji
+// z {inheritable} = true.
+type inhAttr struct {
+	name          schema.QName
+	prefix, value string
+}
+
+// pushInherited zapisuje atrybut bieżącego elementu, który dzieci mogą dziedziczyć.
+func (v *validator) pushInherited(name schema.QName, prefix, value string) {
+	v.inh = append(v.inh, inhAttr{name: name, prefix: prefix, value: value})
+}
+
+// selectType wybiera typ elementu z tabeli typów (Type Alternative Validation Rules, 3.12.4): testy alternatyw
+// po kolei na drzewie z samym elementem, jego atrybutami i atrybutami dziedziczonymi, których element nie ma;
+// pierwsza prawdziwa wybiera typ, błąd dynamiczny to fałsz, a gdy żadna nie jest prawdziwa, typ domyślny.
+func (v *validator) selectType(tok *xmlreader.Token, tt *schema.TypeTable) schema.Type {
+	if len(tt.Alternatives) == 0 || v.sch.XPath == nil {
+		return tt.Default.Type
+	}
+	t := v.sch.XPath.NewTree(v.opts.AssertionNodes, v.opts.AssertionText)
+	treeErr(t.StartElement(tok.Name.Space, tok.Name.Local, tok.Name.Prefix, v.inScope()))
+	own := make(map[schema.QName]bool, len(tok.Attrs))
+	for i := range tok.Attrs {
+		a := &tok.Attrs[i]
+		own[qnameOf(a.Name)] = true
+		treeErr(t.Attribute(a.Name.Space, a.Name.Local, a.Name.Prefix, a.Value, xpath.NodeType{}))
+	}
+	// Najbliższy przodek wygrywa (3.3.5.6, punkt 2), więc idziemy od końca stosu.
+	for i := len(v.inh) - 1; i >= 0; i-- {
+		a := v.inh[i]
+		if own[a.name] {
+			continue
+		}
+		own[a.name] = true
+		prefix := a.prefix
+		if a.name.Space != "" {
+			if p := v.prefixOf(a.name.Space); p != "" {
+				prefix = p
+			}
+		}
+		treeErr(t.Attribute(a.name.Space, a.name.Local, prefix, a.value, xpath.NodeType{}))
+	}
+	treeErr(t.EndElement(xpath.NodeType{}))
+	limits := xpath.Limits{MaxSteps: max(v.opts.XPathSteps, 0)}
+	for _, ta := range tt.Alternatives {
+		if ta.Expr == nil {
+			continue
+		}
+		ok, err := ta.Expr.Evaluate(context.Background(), t, nil, limits)
+		if err != nil && errors.Is(err, xpath.ErrLimit) {
+			panic(stop{fmt.Errorf("%w: type alternative %q on element %s: %v", ErrLimit, ta.Test, qnameOf(tok.Name), err)})
+		}
+		if ok && err == nil {
+			return ta.Type
+		}
+	}
+	return tt.Default.Type
+}
