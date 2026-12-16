@@ -175,6 +175,13 @@ var sfs11Overrides = map[string]*sfsContext{
 	// odsyła do zwykłego <any>, a zestaw W3C (ibmData S3_4_1, s3_4_1ii04) oczekuje notQName; przyjmujemy go.
 	"openAny": {content: "annotation?", attrs: attrs("namespace", akNamespaceList, "notNamespace", akNotNamespace, "notQName", akNotQName,
 		"processContents", akProcessContents)},
+	// Lokalne deklaracje z targetNamespace (XSD 1.1, 3.2.2.2 i 3.3.2.3).
+	"localElement": {content: "annotation?(simpleType|complexType)?(unique|key|keyref)*",
+		attrs: attrs("name", akNCName, "ref", akQName, "type", akQName, "minOccurs", akNonNegInt, "maxOccurs", akAllNNI,
+			"default", akString, "fixed", akString, "nillable", akBoolean, "block", akBlockSet, "form", akForm, "targetNamespace", akAnyURI)},
+	"attribute": {content: "annotation?simpleType?",
+		attrs: attrs("name", akNCName, "ref", akQName, "type", akQName, "use", akUse, "default", akString,
+			"fixed", akString, "form", akForm, "targetNamespace", akAnyURI)},
 	// xs:all w XSD 1.1 (dodatek A, allModel): elementy, symbole wieloznaczne i odwołania do grup z liczbą 1.
 	"all":         {content: "annotation?(element|any|group)*", attrs: attrs("minOccurs", akZeroOne, "maxOccurs", akZeroOneNNI)},
 	"namedAll":    {content: "annotation?(element|any|group)*", attrs: attrs()},

@@ -237,6 +237,10 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   dokumentu (bez powtórzeń, gdy typ wskazuje grupę także wprost). Tryb 1.1: 40 838 / 41 661 (+45). s3_4_2_4si03
   (IBM, 2010) oczekuje błędu cyklu grup atrybutów; XSD 1.1 cykl dopuszcza (G.1, nasz krok 11.2), więc przypadek
   zostaje niezaliczony jako błąd zestawu.
+- **11.3, krok 5, zrobione 2026-12-16.** Lokalny `targetNamespace` (3.2.2.2, 3.3.2.3): przestrzeń z atrybutu
+  zastępuje tę z `form`; `src-element.4` i `src-attribute.6` dla braku `name`, obecności `form` i obcej przestrzeni
+  poza restrykcją typu innego niż `xs:anyType` (sprawdzamy przodków do najbliższego `complexType`). Deklaracja
+  z obcą przestrzenią przechodzi przez zwykłe sprawdzenie restrykcji cząstek. Tryb 1.1: 40 871 / 41 661 (+33).
 
 ## Plan etapów 11.3 i 11.4 (2026-12-15)
 

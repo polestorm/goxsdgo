@@ -141,6 +141,7 @@ func (l *loader) buildElementParticle(n *node, scope *ComplexType) *Particle {
 	}
 	p, ok := l.particleRange(n)
 	if hasRef && !hasName {
+		l.localTargetNamespace(n, CodeElementRep+".4")
 		df := l.resolve(n, "ref", ref, kindElement)
 		if !ok || df == nil {
 			return nil
@@ -159,6 +160,9 @@ func (l *loader) buildElementParticle(n *node, scope *ComplexType) *Particle {
 	}
 	if qualified {
 		q.Space = n.doc.tns
+	}
+	if ns, ok := l.localTargetNamespace(n, CodeElementRep+".4"); ok {
+		q.Space = ns
 	}
 	e := &ElementDecl{Name: q, Scope: Scope{Parent: scope}, Pos: n.pos()}
 	l.fillElement(n, e, nil)
@@ -287,6 +291,41 @@ func (l *loader) checkAttributeRep(n *node, top bool) {
 	}
 }
 
+// localTargetNamespace czyta targetNamespace lokalnej deklaracji elementu albo atrybutu (XSD 1.1, 3.3.2.3 i 3.2.2.2;
+// w 1.0 atrybutu nie ma w schemacie dla schematów) i sprawdza src-element.4 albo src-attribute.6 (code): jest name,
+// nie ma form, a przestrzeń inna niż docelowa dokumentu wymaga przodka restriction typu innego niż xs:anyType
+// między deklaracją a najbliższym complexType. Zwraca przestrzeń i true, gdy atrybut jest.
+func (l *loader) localTargetNamespace(n *node, code string) (string, bool) {
+	v, ok := n.attr("targetNamespace")
+	if !ok || !n.doc.xsd11 {
+		return "", false
+	}
+	ns := collapse(v)
+	if !n.has("name") {
+		l.errorf(code, n.attrPos("targetNamespace"), "xs:%s with targetNamespace must have a name attribute", n.local)
+	}
+	if n.has("form") {
+		l.errorf(code, n.attrPos("form"), "xs:%s with targetNamespace cannot have a form attribute", n.local)
+	}
+	if n.doc.hasTNS && ns == n.doc.tns {
+		return ns, true
+	}
+	restricts := false
+	for p := n.parent; p != nil && !p.is("complexType"); p = p.parent {
+		if p.is("restriction") {
+			if b, ok := p.attr("base"); ok {
+				q, ok := l.qname(p, b)
+				restricts = !ok || q != (QName{Space: NamespaceXSD, Local: "anyType"})
+			}
+		}
+	}
+	if !restricts {
+		l.errorf(code, n.attrPos("targetNamespace"),
+			"xs:%s with a targetNamespace other than that of the schema document must be inside a restriction of a complex type other than xs:anyType", n.local)
+	}
+	return ns, true
+}
+
 // attributeType zwraca {type definition} deklaracji atrybutu z n.
 func (l *loader) attributeType(n *node) *SimpleType {
 	if st := n.kid("simpleType"); st != nil {
@@ -314,6 +353,7 @@ func (l *loader) buildAttributeUse(n *node, scope Scope) (*AttributeUse, QName, 
 	use = collapse(use)
 	u := &AttributeUse{Required: use == "required", Pos: n.pos()}
 	if v, ok := n.attr("ref"); ok {
+		l.localTargetNamespace(n, CodeAttributeRep+".6")
 		df := l.resolve(n, "ref", v, kindAttribute)
 		var decl *AttributeDecl
 		if df != nil {
@@ -336,6 +376,9 @@ func (l *loader) buildAttributeUse(n *node, scope Scope) (*AttributeUse, QName, 
 		}
 		if qualified {
 			q.Space = n.doc.tns
+		}
+		if ns, ok := l.localTargetNamespace(n, CodeAttributeRep+".6"); ok {
+			q.Space = ns
 		}
 		if use == "prohibited" {
 			return nil, q, true

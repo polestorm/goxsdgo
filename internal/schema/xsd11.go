@@ -45,9 +45,6 @@ func (l *loader) check11(n *node) {
 				l.unsupported11(n, "vc:"+a.local)
 				return
 			case a.space != "":
-			case a.local == "targetNamespace" && (n.is("element") || n.is("attribute")):
-				l.unsupported11(n, "targetNamespace on a local declaration")
-				return
 			default:
 				if on, ok := unsupported11Attrs[a.local]; ok && (on == "" || n.is(on)) {
 					l.unsupported11(n, a.local)

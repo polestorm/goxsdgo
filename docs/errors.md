@@ -16,7 +16,7 @@ i może się zmieniać, a do tłumaczenia służy kod i parametry.
 - **Źródło**: `goxsdgo` — kod emituje walidator; `goxmlgo` — kod czytnika XML `github.com/polestorm/goxmlgo/xmlreader`
   (ADR 0014), przekazany przez walidator bez zmian; jego opis i reguła są też w `docs/errors.md` goxmlgo.
 
-Kodów: 247 (schema 153, document 81, limit 13); własnych 44; z odpowiednikiem libxml2 234.
+Kodów: 249 (schema 155, document 81, limit 13); własnych 44; z odpowiednikiem libxml2 236.
 
 ## Błędy dokumentu
 
@@ -208,6 +208,7 @@ Kodów: 247 (schema 153, document 81, limit 13); własnych 44; z odpowiednikiem 
 | `src-attribute.3.2` | goxsdgo | [XSD 1 3.2.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-attribute) | Document | 3035 (observed 5/7) | xs:attribute with ref has attributes or children that are not allowed. |
 | `src-attribute.4` | goxsdgo | [XSD 1 3.2.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-attribute) | Document | 3055 (observed 4/4) | xs:attribute has both a type attribute and a simpleType child. |
 | `src-attribute.5` | goxsdgo | [XSD 1.1/1 3.2.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-attribute) | Document | 3052 (assigned like src-attribute.2 (Version11 only; libxml2 has no XSD 1.1)) | An attribute with a fixed value has use="prohibited" (XSD 1.1 mode only). |
+| `src-attribute.6` | goxsdgo | [XSD 1.1/1 3.2.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-attribute) | Document | 3052 (assigned like src-attribute.2 (Version11 only; libxml2 has no XSD 1.1)) | A local attribute declaration with targetNamespace has no name, has form, or names a foreign namespace outside a restriction of a complex type other than xs:anyType (XSD 1.1 mode only). |
 | `src-attribute_group.2` | goxsdgo | [XSD 1 3.6.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-attribute_group) | Document | 3087 (assigned like ag-props-correct.2) | Two attribute uses for the same attribute in an attribute group. |
 | `src-attribute_group.3` | goxsdgo | [XSD 1 3.6.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-attribute_group) | Document | 3073 (observed 4/4) | Circular attribute group reference. |
 | `src-ct-open-content` | goxsdgo | [XSD 1.1/1 3.4.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-ct), własny | Document | 3035 (assigned like sfs-attribute (Version11 only; libxml2 has no XSD 1.1)) | openContent with mode interleave or suffix has no xs:any child, or with mode none has one (clauses 3 and 4; XSD 1.1 mode only). |
@@ -219,6 +220,7 @@ Kodów: 247 (schema 153, document 81, limit 13); własnych 44; z odpowiednikiem 
 | `src-element.2.1` | goxsdgo | [XSD 1 3.3.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-element) | Document | 3039 (observed 5/6) | A local xs:element has both or neither of name and ref. |
 | `src-element.2.2` | goxsdgo | [XSD 1 3.3.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-element) | Document | 3040 (observed 11/13) | xs:element with ref has attributes or children that are not allowed. |
 | `src-element.3` | goxsdgo | [XSD 1 3.3.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-element) | Document | 3041 (observed 2/2) | xs:element has both a type attribute and an anonymous type. |
+| `src-element.4` | goxsdgo | [XSD 1.1/1 3.3.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-element) | Document | 3040 (assigned like src-element.2.2 (Version11 only; libxml2 has no XSD 1.1)) | A local element declaration with targetNamespace has no name, has form, or names a foreign namespace outside a restriction of a complex type other than xs:anyType (XSD 1.1 mode only). |
 | `src-import.1.1` | goxsdgo | [XSD 1 4.2.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-import) | Document | 3064 (observed 3/3) | A schema document imports its own target namespace. |
 | `src-import.1.2` | goxsdgo | [XSD 1 4.2.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-import) | Document | 3065 (observed 4/4) | An import without a namespace in a schema document without a target namespace. |
 | `src-import.2` | goxsdgo | [XSD 1 4.2.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-import) | Document | 1772 (observed 2/2) | The imported document is not a valid schema document. |

@@ -138,8 +138,6 @@ func TestVersion11Unsupported(t *testing.T) {
 		"xs:error": `<xs:schema ` + xsdNS + `><xs:element name="r" type="xs:error"/></xs:schema>`,
 		"vc": `<xs:schema ` + xsdNS + ` xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" vc:minVersion="1.1">
 			<xs:element name="r"/></xs:schema>`,
-		"local targetNamespace": `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:complexType><xs:sequence>
-			<xs:element name="e" targetNamespace="urn:x"/></xs:sequence></xs:complexType></xs:element></xs:schema>`,
 		"in documentation": `<xs:schema ` + xsdNS + `><xs:annotation><xs:appinfo><xs:assert test="1"/></xs:appinfo></xs:annotation>
 			<xs:element name="r"/></xs:schema>`,
 	}
@@ -516,6 +514,58 @@ func TestVersion11DefaultAttributes(t *testing.T) {
 			<xs:element name="r"/></xs:schema>`, ``, "sfs-attribute", "src-resolve"},
 		{"attribute on other element", `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:complexType defaultAttributesApply="true"/>
 			</xs:element></xs:schema>`, ``, "sfs-attribute", "ok"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := versionOutcome(t, Version10, c.schema, c.doc); got != c.want10 {
+				t.Errorf("Version10: got %s, want %s", got, c.want10)
+			}
+			if got := versionOutcome(t, Version11, c.schema, c.doc); got != c.want11 {
+				t.Errorf("Version11: got %s, want %s", got, c.want11)
+			}
+		})
+	}
+}
+
+// TestVersion11LocalTargetNamespace sprawdza targetNamespace lokalnych deklaracji elementów i atrybutów (XSD 1.1,
+// część 1, 3.2.2.2, 3.3.2.3, src-attribute.6, src-element.4): przestrzeń inna niż docelowa tylko w restrykcji typu
+// innego niż xs:anyType. W trybie 1.0 atrybut jest błędem schematu.
+// REQ: VER-019
+func TestVersion11LocalTargetNamespace(t *testing.T) {
+	base := `<xs:schema ` + xsdNS + ` xmlns:t="urn:t" targetNamespace="urn:t" xmlns:o="urn:o">
+		<xs:import namespace="urn:o"/>
+		<xs:complexType name="b"><xs:sequence><xs:any namespace="##any" processContents="lax" minOccurs="0"/></xs:sequence>
+		<xs:anyAttribute namespace="##any" processContents="lax"/></xs:complexType>`
+	restr := func(body string) string {
+		return base + `<xs:element name="r"><xs:complexType><xs:complexContent><xs:restriction base="t:b">` + body +
+			`</xs:restriction></xs:complexContent></xs:complexType></xs:element></xs:schema>`
+	}
+	cases := []struct {
+		name, schema, doc, want10, want11 string
+	}{
+		{"element in restriction", restr(`<xs:sequence><xs:element name="e" targetNamespace="urn:o" type="xs:int"/></xs:sequence>`),
+			`<t:r xmlns:t="urn:t"><o:e xmlns:o="urn:o">1</o:e></t:r>`, "sfs-attribute", "ok"},
+		{"element typed", restr(`<xs:sequence><xs:element name="e" targetNamespace="urn:o" type="xs:int"/></xs:sequence>`),
+			`<t:r xmlns:t="urn:t"><o:e xmlns:o="urn:o">x</o:e></t:r>`, "sfs-attribute", "cvc-datatype-valid.1.2.1"},
+		{"element unqualified name", restr(`<xs:sequence><xs:element name="e" targetNamespace="" type="xs:int" minOccurs="0"/></xs:sequence>`),
+			`<t:r xmlns:t="urn:t"><e>1</e></t:r>`, "sfs-attribute", "ok"},
+		{"attribute in restriction", restr(`<xs:attribute name="a" targetNamespace="urn:o" type="xs:int"/>`),
+			`<t:r xmlns:t="urn:t" xmlns:o="urn:o" o:a="x"/>`, "sfs-attribute", "cvc-datatype-valid.1.2.1"},
+		{"element outside restriction", base + `<xs:element name="r"><xs:complexType><xs:sequence>
+			<xs:element name="e" targetNamespace="urn:o"/></xs:sequence></xs:complexType></xs:element></xs:schema>`, ``, "sfs-attribute", "src-element.4"},
+		{"attribute in extension", base + `<xs:element name="r"><xs:complexType><xs:complexContent><xs:extension base="t:b">
+			<xs:attribute name="a" targetNamespace="urn:o"/></xs:extension></xs:complexContent></xs:complexType></xs:element></xs:schema>`,
+			``, "sfs-attribute", "src-attribute.6"},
+		{"restriction of anyType", base + `<xs:element name="r"><xs:complexType><xs:complexContent><xs:restriction base="xs:anyType">
+			<xs:sequence><xs:element name="e" targetNamespace="urn:o"/></xs:sequence></xs:restriction></xs:complexContent></xs:complexType></xs:element></xs:schema>`,
+			``, "sfs-attribute", "src-element.4"},
+		{"own namespace anywhere", base + `<xs:element name="r"><xs:complexType><xs:sequence>
+			<xs:element name="e" targetNamespace="urn:t"/></xs:sequence></xs:complexType></xs:element></xs:schema>`,
+			`<t:r xmlns:t="urn:t"><t:e/></t:r>`, "sfs-attribute", "ok"},
+		{"with form", restr(`<xs:sequence><xs:element name="e" targetNamespace="urn:o" form="qualified"/></xs:sequence>`),
+			``, "sfs-attribute", "src-element.4"},
+		{"with ref", base + `<xs:element name="g"/><xs:element name="r"><xs:complexType><xs:sequence>
+			<xs:element ref="t:g" targetNamespace="urn:t"/></xs:sequence></xs:complexType></xs:element></xs:schema>`, ``, "sfs-attribute", "src-element.4"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

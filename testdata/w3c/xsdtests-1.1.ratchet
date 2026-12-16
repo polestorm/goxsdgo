@@ -1,6 +1,6 @@
 # W3C XML Schema test suite, XSD 1.1 mode (TestW3CSuite11, go test ./xsd -update; ADR 0016).
 # A case stops passing only with an explanation in the commit message.
-# in scope 41661, passing 40838
+# in scope 41661, passing 40871
 # mode: failing
 All/all201/all201.xsd
 All/all206/all206.xsd
@@ -544,17 +544,6 @@ Subsgroup/subsgroup001/subsgroup001.xsd
 Subsgroup/subsgroup002/subsgroup002.n1.xml
 Subsgroup/subsgroup002/subsgroup002.v1.xml
 Subsgroup/subsgroup002/subsgroup002.xsd
-TargetNS/target001/target001.n1.xml
-TargetNS/target001/target001.v1.xml
-TargetNS/target001/target001.xsd
-TargetNS/target002/target002.xsd
-TargetNS/target003/target003.n1.xml
-TargetNS/target003/target003.n2.xml
-TargetNS/target003/target003.v1.xml
-TargetNS/target003/target003.xsd
-TargetNS/target004/target004.xsd
-TargetNS/targetNamespace_005/targetNamespace_005_1
-TargetNS/targetNamespace_005/targetNamespace_005_2
 TypeAlternativeTests/s3_12ii01/s3_12ii01i
 TypeAlternativeTests/s3_12ii01/s3_12ii01s
 TypeAlternativeTests/s3_12ii02/s3_12ii02i
@@ -789,28 +778,6 @@ assertion/d4_3_15v27/d4_3_15v27i
 assertion/d4_3_15v27/d4_3_15v27s
 assertion/d4_3_15v28/d4_3_15v28i
 assertion/d4_3_15v28/d4_3_15v28s
-constraintsOnAttribute/s3_2_3ii01/s3_2_3ii01i
-constraintsOnAttribute/s3_2_3ii01/s3_2_3ii01s
-constraintsOnAttribute/s3_2_3ii02/s3_2_3ii02i
-constraintsOnAttribute/s3_2_3ii02/s3_2_3ii02s
-constraintsOnAttribute/s3_2_3ii04/s3_2_3ii04i
-constraintsOnAttribute/s3_2_3ii04/s3_2_3ii04s
-constraintsOnAttribute/s3_2_3ii05/s3_2_3ii05i
-constraintsOnAttribute/s3_2_3ii05/s3_2_3ii05s
-constraintsOnAttribute/s3_2_3si01/s3_2_3si01s
-constraintsOnAttribute/s3_2_3si02/s3_2_3si02s
-constraintsOnAttribute/s3_2_3si03/s3_2_3si03s
-constraintsOnAttribute/s3_2_3si04/s3_2_3si04s
-constraintsOnAttribute/s3_2_3si05/s3_2_3si05s
-constraintsOnAttribute/s3_2_3si06/s3_2_3si06s
-constraintsOnAttribute/s3_2_3si07/s3_2_3si07s
-constraintsOnAttribute/s3_2_3si08/s3_2_3si08s
-constraintsOnAttribute/s3_2_3si09/s3_2_3si09s
-constraintsOnAttribute/s3_2_3si10/s3_2_3si10s
-constraintsOnAttribute/s3_2_3v01/s3_2_3v01i
-constraintsOnAttribute/s3_2_3v01/s3_2_3v01s
-constraintsOnAttribute/s3_2_3v04/s3_2_3v04i
-constraintsOnAttribute/s3_2_3v04/s3_2_3v04s
 defaultAttributesApply/s3_4_2_4ii08/s3_4_2_4ii08i
 defaultAttributesApply/s3_4_2_4ii08/s3_4_2_4ii08s
 defaultAttributesApply/s3_4_2_4ii10/s3_4_2_4ii10i
