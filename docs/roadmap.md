@@ -22,7 +22,7 @@ Szacunki z 2026-11-24, w godzinach pracy z asystentem. Kryteria zakończenia ca�
 |---|---|---|
 | 11.1 | `Config.Version`, osobna zapadka 1.1, reguły zmienione w 1.1 | zrobione 2026-12-15 (`b4d9b00`): 39 974 / 41 661, tryb 1.0 bez zmian; VER-001…012 |
 | 11.2 | typy i fasety 1.1 (`dateTimeStamp`, `dayTimeDuration`, `yearMonthDuration`, `anyAtomicType`, `explicitTimezone`, rok 0000, `anyURI`) | zrobione 2026-12-15 (`4086b1f`, poprawka po CI): 40 258 / 41 661, tryb 1.0 bez zmian; VER-013, VER-014 |
-| 11.3 | `notQName`/`notNamespace`, `openContent`, `defaultAttributes`, `xs:all` 1.1, lokalny `targetNamespace`, atrybuty dziedziczone, `ref` w ograniczeniach tożsamości | w toku: kroki 1 (`notQName`/`notNamespace`) i 2 (`xs:all`) zrobione 2026-12-16: 40 617 / 41 661; VER-015, VER-016 |
+| 11.3 | `notQName`/`notNamespace`, `openContent`, `defaultAttributes`, `xs:all` 1.1, lokalny `targetNamespace`, atrybuty dziedziczone, `ref` w ograniczeniach tożsamości | w toku: kroki 1 (`notQName`/`notNamespace`), 2 (`xs:all`) i 3 (`openContent`) zrobione 2026-12-16: 40 793 / 41 661; VER-015…017 |
 | 11.4 | interfejs XPath, moduł `xsd11` na goxpath3go; asercje, alternatywy, `xs:error` | — (goxpath3go v0.1.0 wydany 2026-12-16; najpierw goxmlgo v0.6.0 w rdzeniu) |
 | 11.5 | `xs:override`, `vc:`, semantyczna restrykcja typu złożonego | — |
 | 11.6 | wydanie z 1.1: fuzzing, porównanie z Xerces-J, dokumenty | — |

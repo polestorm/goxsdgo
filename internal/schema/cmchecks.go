@@ -16,6 +16,7 @@ func (l *loader) checkContentModel(ct *ComplexType) {
 	m := compileModel(ct.Particle, l.subst)
 	m.elementWins = l.cfg.XSD11
 	if l.cfg.XSD11 {
+		m.open = ct.OpenContent
 		m.setWildcardContext(l.sch.Elements)
 	}
 	ct.Model = m

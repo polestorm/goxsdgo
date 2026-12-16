@@ -1,6 +1,7 @@
 package schema
 
 import (
+	"cmp"
 	"slices"
 
 	"github.com/polestorm/goxsdgo/internal/datatypes"
@@ -246,8 +247,63 @@ func (l *loader) buildComplexContent(der *node, ct *ComplexType, base *ComplexTy
 			l.errorf(CodeExtends+".1.4.3.2.2.1", der.pos(), "extension must keep the content of %s mixed or element-only, as it is", typeLabel(base))
 		}
 	}
+	if der.doc.xsd11 {
+		l.buildOpenContent(der, ct, base, isExtension)
+	}
 	// Skrót bez complexContent (der to sam complexType) jest restrykcją anyType.
 	l.buildAttributes(der, ct, base, !isExtension)
+}
+
+// buildOpenContent wypełnia {content type}.{open content} według XSD 1.1 (3.4.2.3.3, punkty 5 i 6). Wywoływana po
+// ustaleniu ·explicit content type· (ct.Content i ct.Particle).
+func (l *loader) buildOpenContent(der *node, ct *ComplexType, base *ComplexType, isExtension bool) {
+	// {open content} ·explicit content type·: przy rozszerzeniu typu z treścią elementową albo mieszaną to {open
+	// content} bazy (punkty 4.2.2 i 4.2.3), w pozostałych przypadkach brak.
+	var explicit *OpenContent
+	if isExtension && (base.Content == ContentElementOnly || base.Content == ContentMixed) {
+		explicit = base.OpenContent
+	}
+	ct.OpenContent = explicit
+	we := der.kid("openContent")
+	if we == nil && der.doc.root != nil {
+		if d := der.doc.root.kid("defaultOpenContent"); d != nil {
+			applies, _ := boolAttr(d, "appliesToEmpty")
+			if ct.Content != ContentEmpty || applies {
+				we = d
+			}
+		}
+	}
+	if we == nil {
+		return
+	}
+	mode, hasMode := we.attr("mode")
+	mode = collapse(mode)
+	anyNode := we.kid("any")
+	if we.is("openContent") {
+		switch {
+		case (!hasMode || mode != "none") && anyNode == nil:
+			l.errorf(CodeOpenContentAny, we.pos(), "openContent with mode %q needs an xs:any child", cmp.Or(mode, "interleave"))
+			return
+		case hasMode && mode == "none" && anyNode != nil:
+			l.errorf(CodeOpenContentAny, we.pos(), "openContent with mode \"none\" must not have an xs:any child")
+			return
+		}
+	}
+	if mode == "none" || anyNode == nil {
+		return
+	}
+	w := l.buildWildcard(anyNode)
+	if explicit != nil {
+		u := *w
+		u.Namespaces = wildcardUnion11(w.Namespaces, explicit.Wildcard.Namespaces)
+		w = &u
+	}
+	ct.OpenContent = &OpenContent{Suffix: mode == "suffix", Wildcard: w}
+	if ct.Content == ContentEmpty {
+		// Punkt 6.2: treść pusta z otwartą treścią staje się elementowa z pustą sekwencją.
+		ct.Content = ContentElementOnly
+		ct.Particle = &Particle{MinOccurs: 1, MaxOccurs: 1, Pos: der.pos(), Term: &ModelGroup{Compositor: CompositorSequence, Pos: der.pos()}}
+	}
 }
 
 func isZero(v string) bool {

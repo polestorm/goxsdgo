@@ -232,6 +232,9 @@ type ContentModel struct {
 	// siblings to nazwy deklaracji elementów zawartych w modelu (wprost, pośrednio i przez grupy podstawienia)
 	// dla ##definedSibling (Item Valid (Wildcard) 3); liczone przy budowie, gdy któryś symbol ma to słowo.
 	siblings map[QName]bool
+	// open to {open content} typu (XSD 1.1, 3.4.4.3): elementy, których model nie przyjmuje, trafiają do jego
+	// symbolu wieloznacznego.
+	open *OpenContent
 }
 
 // wildAllows mówi, czy element name pasuje do symbolu wieloznacznego w (Item Valid (Wildcard), 3.10.4.1).
@@ -257,6 +260,9 @@ func (m *ContentModel) setWildcardContext(globals map[QName]*ElementDecl) {
 			m.siblings = map[QName]bool{}
 			break
 		}
+	}
+	if m.open != nil && m.open.Wildcard.Namespaces.NotSibling {
+		m.siblings = map[QName]bool{}
 	}
 	if m.siblings == nil {
 		return
@@ -996,7 +1002,9 @@ type Matcher struct {
 	configs []config
 	next    []config
 	counts  []int64 // grupa all: liczba dzieci przypisanych każdej cząstce
-	any     bool
+	// inSuffix: otwarta treść w trybie suffix przyjęła już element; dalej tylko jej symbol wieloznaczny.
+	inSuffix bool
+	any      bool
 	// Overflow: przekroczono MaxConfigurations (Step zwraca wtedy false). Dziecka nie należy wtedy uznawać za
 	// błędne według rekomendacji, tylko zgłosić przekroczenie limitu.
 	Overflow bool
@@ -1018,8 +1026,34 @@ func (m *ContentModel) NewMatcher() *Matcher {
 }
 
 // Step dopasowuje następne dziecko o nazwie name. ok == false: dziecko nie pasuje (cvc-complex-type.2.4); stan
-// dopasowania się wtedy nie zmienia.
+// dopasowania się wtedy nie zmienia. Z otwartą treścią (XSD 1.1, Element Sequence Locally Valid (Complex Content),
+// 3.4.4.3) element, którego model nie przyjmuje, trafia do jej symbolu wieloznacznego; w trybie suffix od tego
+// miejsca model nie przyjmuje już niczego.
 func (mt *Matcher) Step(name QName) (Match, bool) {
+	if mt.m.open == nil {
+		return mt.step(name)
+	}
+	return mt.stepOpen(name)
+}
+
+func (mt *Matcher) stepOpen(name QName) (Match, bool) {
+	oc := mt.m.open
+	if !mt.inSuffix {
+		r, ok := mt.step(name)
+		if ok || mt.Overflow {
+			return r, ok
+		}
+	}
+	if !mt.m.wildAllows(oc.Wildcard, name) {
+		return Match{}, false
+	}
+	if oc.Suffix {
+		mt.inSuffix = true
+	}
+	return Match{Wildcard: oc.Wildcard}, true
+}
+
+func (mt *Matcher) step(name QName) (Match, bool) {
 	m := mt.m
 	if m.all != nil {
 		if i, ok := m.all.byName[name]; ok && mt.allRoom(i) {

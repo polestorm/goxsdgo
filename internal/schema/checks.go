@@ -209,6 +209,15 @@ func (l *loader) checkExtension(ct, base *ComplexType) {
 	if base.Content == ContentSimple && ct.Content == ContentSimple && base.SimpleContent != ct.SimpleContent {
 		l.errorf(CodeExtends+".1.4.1", ct.Pos, "an extension must keep the simple content type of its base")
 	}
+	// XSD 1.1, punkty 1.4.3.2.2.3 i 1.4.3.2.2.4: otwarta treść bazy w rozszerzeniu.
+	if bo, eo := base.OpenContent, ct.OpenContent; l.cfg.XSD11 && bo != nil && eo != nil {
+		if eo.Suffix && !bo.Suffix {
+			l.errorf(CodeExtends+".1.4.3.2.2.3", ct.Pos, "open content in suffix mode cannot extend the interleave open content of %s", typeLabel(base))
+		}
+		if !wildcardSubset(bo.Wildcard.Namespaces, eo.Wildcard.Namespaces) {
+			l.errorf(CodeExtends+".1.4.3.2.2.4", ct.Pos, "the open content wildcard of %s must include that of its base", typeLabel(ct))
+		}
+	}
 	// Punkt 1.5 (wyprowadzenie w dwóch krokach) i pełna kontrola cząstek: etap 4.
 }
 
@@ -242,6 +251,20 @@ func (l *loader) checkRestriction(ct, base *ComplexType) {
 		} else if ct.Content == ContentMixed && base.Content != ContentMixed {
 			l.errorf(CodeRestriction+".5.4.1.2", ct.Pos, "mixed content cannot restrict element-only content")
 		}
+		// XSD 1.1 (Content type restricts, 3.4.6.4): otwarta treść nie może przyjąć więcej niż otwarta treść bazy.
+		if ro, bo := ct.OpenContent, base.OpenContent; l.cfg.XSD11 && ro != nil {
+			switch {
+			case bo == nil:
+				l.errorf(CodeRestriction+".5.4.2", ct.Pos, "the open content of %s is not allowed by %s, which has none", typeLabel(ct), typeLabel(base))
+			case !ro.Suffix && bo.Suffix && !noElements(ct.Particle):
+				// Bez elementów w modelu przeplot i przyrostek przyjmują to samo (open020, open021).
+				l.errorf(CodeRestriction+".5.4.2", ct.Pos, "open content in interleave mode cannot restrict the suffix open content of %s", typeLabel(base))
+			case !wildcardSubset(ro.Wildcard.Namespaces, bo.Wildcard.Namespaces):
+				l.errorf(CodeRestriction+".5.4.2", ct.Pos, "the open content wildcard of %s is not a subset of that of %s", typeLabel(ct), typeLabel(base))
+			case ro.Wildcard.Process > bo.Wildcard.Process:
+				l.errorf(CodeRestriction+".5.4.2", ct.Pos, "the open content wildcard of %s must process contents at least as strictly as that of %s", typeLabel(ct), typeLabel(base))
+			}
+		}
 		// 5.4.2: cząstka musi być poprawną restrykcją cząstki bazowej (cos-particle-restrict).
 		if ct.Particle != nil && base.Particle != nil {
 			l.rs.why = ""
@@ -251,6 +274,23 @@ func (l *loader) checkRestriction(ct, base *ComplexType) {
 			}
 		}
 	}
+}
+
+// noElements mówi, czy cząstka nie przyjmuje żadnego elementu (grupy bez cząstek elementów i symboli).
+func noElements(p *Particle) bool {
+	if p == nil || p.MaxOccurs == 0 {
+		return true
+	}
+	g, ok := p.Term.(*ModelGroup)
+	if !ok {
+		return false
+	}
+	for _, c := range g.Particles {
+		if !noElements(c) {
+			return false
+		}
+	}
+	return true
 }
 
 func contentName(k ContentKind) string {

@@ -54,6 +54,7 @@ const (
 	CodeParticleProps       = "p-props-correct"
 	CodeWildcardUnion       = "cos-aw-union"
 	CodeWildcardRepr        = "src-wildcard"
+	CodeOpenContentAny      = "src-ct-open-content"
 	CodeWildcardProps       = "w-props-correct"
 	CodeIdentityProps       = "c-props-correct"
 	CodeSelectorXPath       = "c-selector-xpath"

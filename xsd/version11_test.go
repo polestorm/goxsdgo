@@ -423,3 +423,69 @@ func TestVersion11All(t *testing.T) {
 		})
 	}
 }
+
+// TestVersion11OpenContent sprawdza otwartą treść XSD 1.1 (część 1, 3.4.2.3.3 punkty 5–6, 3.4.4.3, 3.4.6):
+// openContent w trybach interleave, suffix i none, defaultOpenContent z appliesToEmpty, dziedziczenie przy
+// rozszerzeniu i warunki restrykcji. W trybie 1.0 te elementy są błędem schematu.
+// REQ: VER-017
+func TestVersion11OpenContent(t *testing.T) {
+	const seq = `<xs:sequence><xs:element name="a"/><xs:element name="b" minOccurs="0"/></xs:sequence>`
+	ct := func(oc string) string {
+		return `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:complexType>` + oc + seq + `</xs:complexType></xs:element></xs:schema>`
+	}
+	const any = `<xs:any namespace="##local" processContents="skip"/>`
+	cases := []struct {
+		name, schema, doc, want10, want11 string
+	}{
+		{"interleave", ct(`<xs:openContent>` + any + `</xs:openContent>`), `<r><x/><a/><y/><b/><z/></r>`, "sfs-content", "ok"},
+		{"model first", ct(`<xs:openContent>` + any + `</xs:openContent>`), `<r><a/><a/></r>`, "sfs-content", "ok"},
+		{"model incomplete", ct(`<xs:openContent>` + any + `</xs:openContent>`), `<r><x/></r>`, "sfs-content", "cvc-complex-type.2.4"},
+		{"suffix", ct(`<xs:openContent mode="suffix">` + any + `</xs:openContent>`), `<r><a/><b/><x/><y/></r>`, "sfs-content", "ok"},
+		{"suffix takes the rest", ct(`<xs:openContent mode="suffix">` + any + `</xs:openContent>`), `<r><a/><x/><b/></r>`, "sfs-content", "ok"},
+		{"suffix then model", ct(`<xs:openContent mode="suffix"><xs:any namespace="urn:o" processContents="skip"/></xs:openContent>`),
+			`<r><a/><o:x xmlns:o="urn:o"/><b/></r>`, "sfs-content", "cvc-complex-type.2.4"},
+		{"suffix before model", ct(`<xs:openContent mode="suffix">` + any + `</xs:openContent>`), `<r><x/><a/></r>`, "sfs-content", "cvc-complex-type.2.4"},
+		{"namespace not allowed", ct(`<xs:openContent>` + any + `</xs:openContent>`), `<r><a/><x xmlns="urn:o"/></r>`, "sfs-content", "cvc-complex-type.2.4"},
+		{"mode none", ct(`<xs:openContent mode="none"/>`), `<r><a/><x/></r>`, "sfs-content", "cvc-complex-type.2.4"},
+		{"mode none with any", ct(`<xs:openContent mode="none">` + any + `</xs:openContent>`), ``, "sfs-content", "src-ct-open-content"},
+		{"interleave without any", ct(`<xs:openContent/>`), ``, "sfs-content", "src-ct-open-content"},
+		{"default open content", `<xs:schema ` + xsdNS + `><xs:defaultOpenContent>` + any + `</xs:defaultOpenContent>
+			<xs:element name="r"><xs:complexType>` + seq + `</xs:complexType></xs:element></xs:schema>`, `<r><x/><a/></r>`, "sfs-content", "ok"},
+		{"default open content not for empty", `<xs:schema ` + xsdNS + `><xs:defaultOpenContent>` + any + `</xs:defaultOpenContent>
+			<xs:element name="r"><xs:complexType/></xs:element></xs:schema>`, `<r><x/></r>`, "sfs-content", "cvc-complex-type.2.1"},
+		{"default open content applies to empty", `<xs:schema ` + xsdNS + `><xs:defaultOpenContent appliesToEmpty="true">` + any + `</xs:defaultOpenContent>
+			<xs:element name="r"><xs:complexType/></xs:element></xs:schema>`, `<r><x/></r>`, "sfs-content", "ok"},
+		{"overridden by none", `<xs:schema ` + xsdNS + `><xs:defaultOpenContent>` + any + `</xs:defaultOpenContent>
+			<xs:element name="r"><xs:complexType><xs:openContent mode="none"/>` + seq + `</xs:complexType></xs:element></xs:schema>`,
+			`<r><x/><a/></r>`, "sfs-content", "cvc-complex-type.2.4"},
+		{"extension keeps base open content", `<xs:schema ` + xsdNS + `><xs:complexType name="b"><xs:openContent>` + any + `</xs:openContent>` + seq + `</xs:complexType>
+			<xs:element name="r"><xs:complexType><xs:complexContent><xs:extension base="b"><xs:sequence><xs:element name="c"/></xs:sequence>
+			</xs:extension></xs:complexContent></xs:complexType></xs:element></xs:schema>`, `<r><a/><x/><c/></r>`, "sfs-content", "ok"},
+		{"extension unites wildcards", `<xs:schema ` + xsdNS + `><xs:complexType name="b"><xs:openContent>` + any + `</xs:openContent>` + seq + `</xs:complexType>
+			<xs:element name="r"><xs:complexType><xs:complexContent><xs:extension base="b"><xs:openContent>
+			<xs:any namespace="urn:o" processContents="skip"/></xs:openContent></xs:extension></xs:complexContent></xs:complexType></xs:element></xs:schema>`,
+			`<r><x/><a/><o:y xmlns:o="urn:o"/></r>`, "sfs-content", "ok"},
+		{"suffix cannot extend interleave", `<xs:schema ` + xsdNS + `><xs:complexType name="b"><xs:openContent>` + any + `</xs:openContent>` + seq + `</xs:complexType>
+			<xs:element name="r"><xs:complexType><xs:complexContent><xs:extension base="b"><xs:openContent mode="suffix">` + any + `</xs:openContent>
+			</xs:extension></xs:complexContent></xs:complexType></xs:element></xs:schema>`, ``, "sfs-content", "cos-ct-extends.1.4.3.2.2.3"},
+		{"restriction adds open content", `<xs:schema ` + xsdNS + `><xs:complexType name="b">` + seq + `</xs:complexType>
+			<xs:element name="r"><xs:complexType><xs:complexContent><xs:restriction base="b"><xs:openContent>` + any + `</xs:openContent>` + seq + `
+			</xs:restriction></xs:complexContent></xs:complexType></xs:element></xs:schema>`, ``, "sfs-content", "derivation-ok-restriction.5.4.2"},
+		{"restriction with weaker processing", `<xs:schema ` + xsdNS + `><xs:complexType name="b"><xs:openContent><xs:any namespace="##local" processContents="lax"/></xs:openContent>` + seq + `</xs:complexType>
+			<xs:element name="r"><xs:complexType><xs:complexContent><xs:restriction base="b"><xs:openContent>` + any + `</xs:openContent>` + seq + `
+			</xs:restriction></xs:complexContent></xs:complexType></xs:element></xs:schema>`, ``, "sfs-content", "derivation-ok-restriction.5.4.2"},
+		{"restriction with narrower open content", `<xs:schema ` + xsdNS + `><xs:complexType name="b"><xs:openContent><xs:any processContents="skip"/></xs:openContent>` + seq + `</xs:complexType>
+			<xs:element name="r"><xs:complexType><xs:complexContent><xs:restriction base="b"><xs:openContent>` + any + `</xs:openContent>` + seq + `
+			</xs:restriction></xs:complexContent></xs:complexType></xs:element></xs:schema>`, `<r><a/><x/></r>`, "sfs-content", "ok"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := versionOutcome(t, Version10, c.schema, c.doc); got != c.want10 {
+				t.Errorf("Version10: got %s, want %s", got, c.want10)
+			}
+			if got := versionOutcome(t, Version11, c.schema, c.doc); got != c.want11 {
+				t.Errorf("Version11: got %s, want %s", got, c.want11)
+			}
+		})
+	}
+}

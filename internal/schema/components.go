@@ -103,7 +103,9 @@ type ComplexType struct {
 	Attributes []*AttributeUse
 	// AttributeWildcard to {attribute wildcard}.
 	AttributeWildcard *Wildcard
-	Content           ContentKind
+	// OpenContent to {content type}.{open content} (XSD 1.1, 3.4.1); nil: brak.
+	OpenContent *OpenContent
+	Content     ContentKind
 	// SimpleContent to typ prosty treści, gdy Content == ContentSimple.
 	SimpleContent *SimpleType
 	// Particle to cząstka treści, gdy Content to ContentElementOnly albo ContentMixed.
@@ -260,6 +262,13 @@ type NamespaceConstraint struct {
 	// powtórzeń) oraz słowa ##defined i ##definedSibling.
 	NotQNames              []QName
 	NotDefined, NotSibling bool
+}
+
+// OpenContent to rekord Open Content (XSD 1.1, część 1, 3.4.1): symbol wieloznaczny dla elementów, których model
+// treści nie przyjmuje, w trybie interleave (w dowolnym miejscu) albo suffix (tylko na końcu).
+type OpenContent struct {
+	Suffix   bool
+	Wildcard *Wildcard
 }
 
 // Wildcard to symbol wieloznaczny (3.10).

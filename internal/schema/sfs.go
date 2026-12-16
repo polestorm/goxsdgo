@@ -44,10 +44,12 @@ const (
 	akProcessContents
 	akNamespaceList
 	akWhiteSpace
-	akTimezone     // explicitTimezone (XSD 1.1)
-	akNotNamespace // notNamespace (XSD 1.1): basicNamespaceList z minLength 1
-	akNotQName     // notQName na any (XSD 1.1): qnameList
-	akNotQNameA    // notQName na anyAttribute (XSD 1.1): qnameListA
+	akTimezone        // explicitTimezone (XSD 1.1)
+	akNotNamespace    // notNamespace (XSD 1.1): basicNamespaceList z minLength 1
+	akNotQName        // notQName na any (XSD 1.1): qnameList
+	akNotQNameA       // notQName na anyAttribute (XSD 1.1): qnameListA
+	akOpenMode        // mode openContent (XSD 1.1): none | interleave | suffix
+	akDefaultOpenMode // mode defaultOpenContent (XSD 1.1): interleave | suffix
 )
 
 type sfsContext struct {
@@ -154,6 +156,23 @@ var sfs11Overrides = map[string]*sfsContext{
 	"simpleRestriction": {content: "annotation?(simpleType?" + facetNames11 + "*)?(attribute|attributeGroup)*anyAttribute?", attrs: attrs("base", akQName), required: []string{"base"}},
 	"stRestriction":     {content: "annotation?simpleType?" + facetNames11 + "*", attrs: attrs("base", akQName)},
 	"explicitTimezone":  {content: "annotation?", attrs: attrs("value", akTimezone, "fixed", akBoolean), required: []string{"value"}},
+	// openContent i defaultOpenContent (XSD 1.1, 3.4.2 i 3.4.2.3.3; dodatek A).
+	"schema": {content: "(include|import|redefine|annotation)*(defaultOpenContent(annotation)*)?((simpleType|complexType|group|attributeGroup|element|attribute|notation)annotation*)*",
+		attrs: attrs("targetNamespace", akAnyURI, "version", akToken, "finalDefault", akFullDerivationSet,
+			"blockDefault", akBlockSet, "attributeFormDefault", akForm, "elementFormDefault", akForm)},
+	"topComplexType": {content: "annotation?(simpleContent|complexContent|(openContent?(group|all|choice|sequence)?(attribute|attributeGroup)*anyAttribute?))",
+		attrs:    attrs("name", akNCName, "mixed", akBoolean, "abstract", akBoolean, "final", akDerivationSet, "block", akDerivationSet),
+		required: []string{"name"}},
+	"localComplexType": {content: "annotation?(simpleContent|complexContent|(openContent?(group|all|choice|sequence)?(attribute|attributeGroup)*anyAttribute?))",
+		attrs: attrs("mixed", akBoolean)},
+	"complexRestriction": {content: "annotation?openContent?(group|all|choice|sequence)?(attribute|attributeGroup)*anyAttribute?", attrs: attrs("base", akQName), required: []string{"base"}},
+	"complexExtension":   {content: "annotation?openContent?(group|all|choice|sequence)?(attribute|attributeGroup)*anyAttribute?", attrs: attrs("base", akQName), required: []string{"base"}},
+	"openContent":        {content: "annotation?any?", attrs: attrs("mode", akOpenMode)},
+	"defaultOpenContent": {content: "annotation?any", attrs: attrs("mode", akDefaultOpenMode, "appliesToEmpty", akBoolean)},
+	// xs:any w otwartej treści ma w schemacie dla schematów typ xs:wildcard (bez notQName), ale opis składni (3.4.2)
+	// odsyła do zwykłego <any>, a zestaw W3C (ibmData S3_4_1, s3_4_1ii04) oczekuje notQName; przyjmujemy go.
+	"openAny": {content: "annotation?", attrs: attrs("namespace", akNamespaceList, "notNamespace", akNotNamespace, "notQName", akNotQName,
+		"processContents", akProcessContents)},
 	// xs:all w XSD 1.1 (dodatek A, allModel): elementy, symbole wieloznaczne i odwołania do grup z liczbą 1.
 	"all":         {content: "annotation?(element|any|group)*", attrs: attrs("minOccurs", akZeroOne, "maxOccurs", akZeroOneNNI)},
 	"namedAll":    {content: "annotation?(element|any|group)*", attrs: attrs()},
@@ -170,7 +189,7 @@ var childNames = []string{"include", "import", "redefine", "annotation", "simple
 	"simpleContent", "complexContent", "all", "choice", "sequence", "anyAttribute", "restriction", "extension",
 	"any", "selector", "field", "list", "union", "minExclusive", "minInclusive", "maxExclusive", "maxInclusive",
 	"totalDigits", "fractionDigits", "length", "minLength", "maxLength", "enumeration", "whiteSpace", "pattern",
-	"explicitTimezone"}
+	"explicitTimezone", "openContent", "defaultOpenContent"}
 
 var (
 	childLetter map[string]rune
@@ -240,7 +259,12 @@ func contextOf(n *node) string {
 	}
 	topLevel := p == "schema" || p == "redefine"
 	switch n.local {
-	case "schema", "annotation", "appinfo", "documentation", "simpleContent", "complexContent", "any", "anyAttribute",
+	case "any":
+		if n.doc.xsd11 && (p == "openContent" || p == "defaultOpenContent") {
+			return "openAny"
+		}
+		return "any"
+	case "schema", "annotation", "appinfo", "documentation", "simpleContent", "complexContent", "anyAttribute",
 		"include", "import", "redefine", "notation", "keyref", "selector", "field", "list", "union", "pattern",
 		"whiteSpace", "totalDigits":
 		return n.local
@@ -313,9 +337,9 @@ func contextOf(n *node) string {
 		return "numFacet"
 	case "enumeration":
 		return "noFixedFacet"
-	case "explicitTimezone":
+	case "explicitTimezone", "openContent", "defaultOpenContent":
 		if n.doc.xsd11 {
-			return "explicitTimezone"
+			return n.local
 		}
 	}
 	return ""
@@ -526,6 +550,10 @@ func checkAttrValue(kind attrKind, v string, n *node) string {
 		return tokens("list", "union", "restriction")
 	case akTimezone:
 		return oneOf("optional", "required", "prohibited")
+	case akOpenMode:
+		return oneOf("none", "interleave", "suffix")
+	case akDefaultOpenMode:
+		return oneOf("interleave", "suffix")
 	case akUse:
 		return oneOf("prohibited", "optional", "required")
 	case akProcessContents:

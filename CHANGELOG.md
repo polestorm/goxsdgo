@@ -15,6 +15,13 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
 
 ## Unreleased
 
+- **Class 2.** XSD 1.1 mode, stage 11.3, step 3 (ADR 0016): open content. `xs:openContent` (modes `interleave`,
+  `suffix`, `none`) and `xs:defaultOpenContent` (with `appliesToEmpty`): an element the content model cannot take at
+  that point is attributed to the open content wildcard, anywhere (`interleave`) or only after the model
+  (`suffix`). Extensions inherit the open content of the base (the union of both wildcards); restrictions may not
+  widen it. New codes `cos-ct-extends.1.4.3.2.2.3`, `cos-ct-extends.1.4.3.2.2.4` and `src-ct-open-content`. XSD 1.0
+  mode is unchanged. The W3C suite in 1.1 mode: 40,793 of 41,661 (+176). VER-002, VER-017.
+
 - **Class 2.** XSD 1.1 mode, stage 11.3, step 2 (ADR 0016): `xs:all` of XSD 1.1. Element particles with any
   `minOccurs` and `maxOccurs`, wildcards and references to `all` groups inside `xs:all` (new codes
   `cos-all-limited.1.3` and `cos-all-limited.2`); an element whose element particle is used up or missing can match a

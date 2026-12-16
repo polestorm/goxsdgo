@@ -222,6 +222,16 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   zaliczony, bo `xs:any` w `xs:all` było błędem schematu, a właściwy powód to niepoprawna restrykcja, którą sprawdzi
   restrykcja semantyczna z 11.5. Z tej samej przyczyny nie przechodzi 16 innych przypadków z `xs:all`
   (all201–all237, wild049, wild050, particlesS002, schL5).
+- **11.3, krok 3, zrobione 2026-12-16.** `openContent` i `defaultOpenContent` (3.4.2.3.3 punkty 5–6): rekord
+  `OpenContent` w typie i w modelu treści; dopasowanie próbuje najpierw model, a element, którego model nie przyjmuje,
+  daje symbolowi otwartej treści (3.4.4.3; w trybie suffix od tej chwili tylko jemu). Rozszerzenie dziedziczy
+  otwartą treść bazy i łączy symbole (suma 1.1). Restrykcję sprawdzamy w przybliżeniu do 11.5: bez nowej otwartej
+  treści, bez szerszego symbolu i słabszego `processContents`, bez zamiany suffix na interleave, chyba że model nie
+  przyjmuje żadnego elementu (open020, open021). Schemat dla schematów 1.1 nie dopuszcza `notQName` w `xs:any`
+  otwartej treści (typ `xs:wildcard`), ale opis składni odsyła do zwykłego `<any>`, a zestaw (s3_4_1ii04) go
+  oczekuje; przyjmujemy go. Własny kod `src-ct-open-content` dla punktów 3 i 4 Complex Type Definition
+  Representation OK (`src-ct.3` i `src-ct.4` znaczą w 1.0 co innego). Tryb 1.1: 40 793 / 41 661 (+176). Zostały
+  open022 i complex018 (restrykcja semantyczna, 11.5) i open043 (`xs:override`).
 
 ## Plan etapów 11.3 i 11.4 (2026-12-15)
 
