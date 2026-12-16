@@ -227,6 +227,45 @@ type ContentModel struct {
 	// elementWins: reguły XSD 1.1 (3.8.6.4): cząstka elementu może konkurować z symbolem wieloznacznym, a element
 	// pasujący do obu przypisujemy cząstce elementu (validation-path).
 	elementWins bool
+	// globals to deklaracje globalne schematu dla ##defined (XSD 1.1, Item Valid (Wildcard) 2.1); nil w 1.0.
+	globals map[QName]*ElementDecl
+	// siblings to nazwy deklaracji elementów zawartych w modelu (wprost, pośrednio i przez grupy podstawienia)
+	// dla ##definedSibling (Item Valid (Wildcard) 3); liczone przy budowie, gdy któryś symbol ma to słowo.
+	siblings map[QName]bool
+}
+
+// wildAllows mówi, czy element name pasuje do symbolu wieloznacznego w (Item Valid (Wildcard), 3.10.4.1).
+func (m *ContentModel) wildAllows(w *Wildcard, name QName) bool {
+	c := &w.Namespaces
+	if !c.Allows(name.Space) {
+		return false
+	}
+	if !c.HasDisallowed() {
+		return true
+	}
+	if c.disallowsQName(name) || c.NotDefined && m.globals[name] != nil || c.NotSibling && m.siblings[name] {
+		return false
+	}
+	return true
+}
+
+// setWildcardContext ustawia dane potrzebne słowom ##defined i ##definedSibling (XSD 1.1).
+func (m *ContentModel) setWildcardContext(globals map[QName]*ElementDecl) {
+	m.globals = globals
+	for _, lf := range m.leaves {
+		if lf.kind == cmWildcard && lf.wild.Namespaces.NotSibling {
+			m.siblings = map[QName]bool{}
+			break
+		}
+	}
+	if m.siblings == nil {
+		return
+	}
+	for _, lf := range m.leaves {
+		for _, e := range lf.members {
+			m.siblings[e.Name] = true
+		}
+	}
 }
 
 // allModel to grupa all (3.8): każdy element najwyżej raz, w dowolnej kolejności.
@@ -419,7 +458,7 @@ func (m *ContentModel) index(first []int) *posIdx {
 	for _, p := range first {
 		lf := m.leaves[p]
 		if lf.kind == cmWildcard {
-			if lf.wild.Namespaces.Kind == NamespaceSet {
+			if lf.wild.Namespaces.Kind == NamespaceSet && !lf.wild.Namespaces.HasDisallowed() {
 				for _, s := range lf.wild.Namespaces.Set {
 					ix.wildSet[s] = append(ix.wildSet[s], p)
 				}
@@ -464,7 +503,7 @@ func (ix *posIdx) lookupWild(name QName, m *ContentModel) int {
 		return ps[0]
 	}
 	for _, p := range ix.wildOther {
-		if m.leaves[p].wild.Namespaces.Allows(name.Space) {
+		if m.wildAllows(m.leaves[p].wild, name) {
 			return p
 		}
 	}
@@ -858,6 +897,21 @@ func labelsOverlap(a, b *cmNode) (string, bool) {
 
 // wildcardsMeet mówi, czy przecięcie dwóch ograniczeń przestrzeni nazw jest niepuste.
 func wildcardsMeet(a, b NamespaceConstraint) bool {
+	if a.is11() || b.is11() {
+		a, b = as11(a), as11(b)
+		switch {
+		case a.Kind == NamespaceAny || b.Kind == NamespaceAny || a.Kind == NamespaceExcept && b.Kind == NamespaceExcept:
+			return true // dwie negacje zbiorów skończonych zawsze mają wspólne przestrzenie
+		case a.Kind == NamespaceExcept:
+			a, b = b, a
+		}
+		for _, s := range a.Set {
+			if b.Allows(s) {
+				return true
+			}
+		}
+		return false
+	}
 	switch {
 	case a.Kind == NamespaceAny || b.Kind == NamespaceAny:
 		return true

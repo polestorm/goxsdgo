@@ -299,7 +299,7 @@ func (l *loader) checkAttributeRestriction(uses []*AttributeUse, wild *Wildcard,
 		mine[r.Decl.Name] = r
 		b := byName[r.Decl.Name]
 		if b == nil {
-			if baseWild == nil || !baseWild.Namespaces.Allows(r.Decl.Name.Space) {
+			if baseWild == nil || !baseWild.Namespaces.AllowsName(r.Decl.Name) {
 				l.errorf(code.notAllowed, r.Pos, "attribute %s is not allowed by the base type", r.Decl.Name)
 			}
 			continue

@@ -508,6 +508,16 @@ func wildcardLabel(w *schema.Wildcard) string {
 	switch w.Namespaces.Kind {
 	case schema.NamespaceAny:
 		return "*"
+	case schema.NamespaceExcept:
+		parts := make([]string, len(w.Namespaces.Set))
+		for i, s := range w.Namespaces.Set {
+			if s == "" {
+				parts[i] = "##local"
+			} else {
+				parts[i] = s
+			}
+		}
+		return "{not " + strings.Join(parts, " ") + "}*"
 	case schema.NamespaceNot:
 		if w.Namespaces.Not == "" {
 			return "{##other}*"
@@ -702,6 +712,11 @@ func (v *validator) attributes(fr *frame, tok *xmlreader.Token) {
 			if !w.Namespaces.Allows(q.Space) {
 				v.report(Error{Code: CodeComplexAttrWild, Line: a.Line, Column: a.Column, Path: path.String(), Name: q.Local, Namespace: q.Space,
 					Message: fmt.Sprintf("attribute %s is not allowed on element %s: its namespace is not allowed by the attribute wildcard", q, fr.name)})
+				continue
+			}
+			if w.Namespaces.HasDisallowed() && (!w.Namespaces.AllowsName(q) || w.Namespaces.NotDefined && v.sch.LookupAttribute(q) != nil) {
+				v.report(Error{Code: CodeComplexAttrWild, Line: a.Line, Column: a.Column, Path: path.String(), Name: q.Local, Namespace: q.Space,
+					Message: fmt.Sprintf("attribute %s is not allowed on element %s: the attribute wildcard excludes its name", q, fr.name)})
 				continue
 			}
 			if w.Process == schema.ProcessSkip {

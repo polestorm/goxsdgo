@@ -53,6 +53,8 @@ const (
 	CodeAllLimited          = "cos-all-limited"
 	CodeParticleProps       = "p-props-correct"
 	CodeWildcardUnion       = "cos-aw-union"
+	CodeWildcardRepr        = "src-wildcard"
+	CodeWildcardProps       = "w-props-correct"
 	CodeIdentityProps       = "c-props-correct"
 	CodeSelectorXPath       = "c-selector-xpath"
 	CodeFieldsXPath         = "c-fields-xpaths"

@@ -264,3 +264,94 @@ func TestVersion11Datatypes(t *testing.T) {
 		})
 	}
 }
+
+// TestVersion11Wildcards sprawdza symbole wieloznaczne XSD 1.1 (część 1, 3.10, etap 11.3): notNamespace,
+// notQName z ##defined i ##definedSibling, Wildcard Representation OK, Wildcard Properties Correct oraz sumę,
+// przecięcie i podzbiór ograniczeń z nazwami wykluczonymi. W trybie 1.0 te atrybuty są błędem schematu.
+// REQ: VER-015
+func TestVersion11Wildcards(t *testing.T) {
+	const tns = `targetNamespace="urn:t" xmlns="urn:t" elementFormDefault="qualified"`
+	cases := []struct {
+		name, schema, doc, want10, want11 string
+	}{
+		{"notNamespace element allowed", `<xs:schema ` + xsdNS + ` ` + tns + `><xs:element name="r"><xs:complexType><xs:sequence>
+			<xs:any notNamespace="##targetNamespace" processContents="skip"/></xs:sequence></xs:complexType></xs:element></xs:schema>`,
+			`<r xmlns="urn:t"><x xmlns="urn:o"/></r>`, "sfs-attribute", "ok"},
+		{"notNamespace excludes target", `<xs:schema ` + xsdNS + ` ` + tns + `><xs:element name="r"><xs:complexType><xs:sequence>
+			<xs:any notNamespace="##targetNamespace" processContents="skip"/></xs:sequence></xs:complexType></xs:element></xs:schema>`,
+			`<r xmlns="urn:t"><x/></r>`, "sfs-attribute", "cvc-complex-type.2.4"},
+		{"notNamespace allows no namespace", `<xs:schema ` + xsdNS + ` ` + tns + `><xs:element name="r"><xs:complexType><xs:sequence>
+			<xs:any notNamespace="urn:o" processContents="skip"/></xs:sequence></xs:complexType></xs:element></xs:schema>`,
+			`<r xmlns="urn:t"><x xmlns=""/></r>`, "sfs-attribute", "ok"},
+		{"notNamespace local", `<xs:schema ` + xsdNS + ` ` + tns + `><xs:element name="r"><xs:complexType><xs:sequence>
+			<xs:any notNamespace="##local" processContents="skip"/></xs:sequence></xs:complexType></xs:element></xs:schema>`,
+			`<r xmlns="urn:t"><x xmlns=""/></r>`, "sfs-attribute", "cvc-complex-type.2.4"},
+		{"notNamespace empty", `<xs:schema ` + xsdNS + ` ` + tns + `><xs:element name="r"><xs:complexType><xs:sequence>
+			<xs:any notNamespace=""/></xs:sequence></xs:complexType></xs:element></xs:schema>`, ``, "sfs-attribute", "sfs-attribute-value"},
+		{"namespace and notNamespace", `<xs:schema ` + xsdNS + ` ` + tns + `><xs:element name="r"><xs:complexType><xs:sequence>
+			<xs:any namespace="##any" notNamespace="urn:o"/></xs:sequence></xs:complexType></xs:element></xs:schema>`, ``, "sfs-attribute", "src-wildcard"},
+		{"notQName", `<xs:schema ` + xsdNS + ` ` + tns + `><xs:element name="r"><xs:complexType><xs:sequence>
+			<xs:any notQName="a" processContents="skip" maxOccurs="2"/></xs:sequence></xs:complexType></xs:element></xs:schema>`,
+			`<r xmlns="urn:t"><b/><a/></r>`, "sfs-attribute", "cvc-complex-type.2.4"},
+		{"notQName outside namespace", `<xs:schema ` + xsdNS + ` ` + tns + `><xs:element name="r"><xs:complexType><xs:sequence>
+			<xs:any namespace="urn:o" notQName="a"/></xs:sequence></xs:complexType></xs:element></xs:schema>`, ``, "sfs-attribute", "w-props-correct"},
+		{"notQName undeclared prefix", `<xs:schema ` + xsdNS + ` ` + tns + `><xs:element name="r"><xs:complexType><xs:sequence>
+			<xs:any notQName="p:a"/></xs:sequence></xs:complexType></xs:element></xs:schema>`, ``, "sfs-attribute", "src-qname"},
+		{"definedSibling on anyAttribute", `<xs:schema ` + xsdNS + ` ` + tns + `><xs:element name="r"><xs:complexType>
+			<xs:anyAttribute notQName="##definedSibling"/></xs:complexType></xs:element></xs:schema>`, ``, "sfs-attribute", "sfs-attribute-value"},
+		{"defined", `<xs:schema ` + xsdNS + ` ` + tns + `><xs:element name="g"/><xs:element name="r"><xs:complexType><xs:sequence>
+			<xs:any notQName="##defined" processContents="lax" maxOccurs="2"/></xs:sequence></xs:complexType></xs:element></xs:schema>`,
+			`<r xmlns="urn:t"><h/><g/></r>`, "sfs-attribute", "cvc-complex-type.2.4"},
+		{"definedSibling", `<xs:schema ` + xsdNS + ` ` + tns + `><xs:element name="r"><xs:complexType><xs:sequence>
+			<xs:element name="s" minOccurs="0"/><xs:any notQName="##definedSibling" processContents="skip" maxOccurs="2"/>
+			</xs:sequence></xs:complexType></xs:element></xs:schema>`,
+			`<r xmlns="urn:t"><h/><s/></r>`, "sfs-attribute", "cvc-complex-type.2.4"},
+		{"attribute notQName", `<xs:schema ` + xsdNS + ` ` + tns + `><xs:element name="r"><xs:complexType>
+			<xs:anyAttribute notQName="a" processContents="skip"/></xs:complexType></xs:element></xs:schema>`,
+			`<r xmlns="urn:t" xmlns:t="urn:t" t:b="1" t:a="2"/>`, "sfs-attribute", "cvc-complex-type.3.2.2"},
+		{"attribute defined", `<xs:schema ` + xsdNS + ` ` + tns + `><xs:attribute name="g"/><xs:element name="r"><xs:complexType>
+			<xs:anyAttribute notQName="##defined" processContents="lax"/></xs:complexType></xs:element></xs:schema>`,
+			`<r xmlns="urn:t" xmlns:t="urn:t" t:h="1" t:g="2"/>`, "sfs-attribute", "cvc-complex-type.3.2.2"},
+		// Attribute Wildcard Intersection: grupa atrybutów i symbol lokalny; nazwy wykluczone przechodzą do wyniku.
+		{"intersection keeps names", `<xs:schema ` + xsdNS + ` ` + tns + `>
+			<xs:attributeGroup name="g"><xs:anyAttribute notNamespace="urn:o" notQName="a" processContents="skip"/></xs:attributeGroup>
+			<xs:element name="r"><xs:complexType><xs:attributeGroup ref="g"/><xs:anyAttribute notNamespace="urn:p" processContents="skip"/>
+			</xs:complexType></xs:element></xs:schema>`, `<r xmlns="urn:t" xmlns:t="urn:t" t:a="1"/>`, "sfs-attribute", "cvc-complex-type.3.2.2"},
+		{"intersection of not sets", `<xs:schema ` + xsdNS + ` ` + tns + `>
+			<xs:attributeGroup name="g"><xs:anyAttribute notNamespace="urn:o" processContents="skip"/></xs:attributeGroup>
+			<xs:element name="r"><xs:complexType><xs:attributeGroup ref="g"/><xs:anyAttribute notNamespace="urn:p" processContents="skip"/>
+			</xs:complexType></xs:element></xs:schema>`, `<r xmlns="urn:t" xmlns:p="urn:p" p:a="1"/>`, "sfs-attribute", "cvc-complex-type.3.2.2"},
+		// Attribute Wildcard Union przy rozszerzeniu: (not {o}) ∪ (not {p}) = ##any, (not {o, p}) ∪ {o} = not {p}.
+		{"union of not sets", `<xs:schema ` + xsdNS + ` ` + tns + `>
+			<xs:complexType name="b"><xs:anyAttribute notNamespace="urn:o" processContents="skip"/></xs:complexType>
+			<xs:element name="r"><xs:complexType><xs:complexContent><xs:extension base="b">
+			<xs:anyAttribute notNamespace="urn:p" processContents="skip"/></xs:extension></xs:complexContent></xs:complexType></xs:element></xs:schema>`,
+			`<r xmlns="urn:t" xmlns:o="urn:o" xmlns:p="urn:p" o:a="1" p:a="1"/>`, "sfs-attribute", "ok"},
+		{"union of not and set", `<xs:schema ` + xsdNS + ` ` + tns + `>
+			<xs:complexType name="b"><xs:anyAttribute notNamespace="urn:o urn:p" processContents="skip"/></xs:complexType>
+			<xs:element name="r"><xs:complexType><xs:complexContent><xs:extension base="b">
+			<xs:anyAttribute namespace="urn:o" processContents="skip"/></xs:extension></xs:complexContent></xs:complexType></xs:element></xs:schema>`,
+			`<r xmlns="urn:t" xmlns:o="urn:o" xmlns:p="urn:p" o:a="1" p:a="1"/>`, "sfs-attribute", "cvc-complex-type.3.2.2"},
+		// Wildcard Subset przy restrykcji: symbol pochodny bez nazwy wykluczonej w bazie nie jest podzbiorem.
+		{"subset needs excluded name", `<xs:schema ` + xsdNS + ` ` + tns + `>
+			<xs:complexType name="b"><xs:anyAttribute notQName="a" processContents="skip"/></xs:complexType>
+			<xs:element name="r"><xs:complexType><xs:complexContent><xs:restriction base="b">
+			<xs:anyAttribute processContents="skip"/></xs:restriction></xs:complexContent></xs:complexType></xs:element></xs:schema>`,
+			``, "sfs-attribute", "derivation-ok-restriction.4.2"},
+		{"subset with excluded name", `<xs:schema ` + xsdNS + ` ` + tns + `>
+			<xs:complexType name="b"><xs:anyAttribute notQName="a" processContents="skip"/></xs:complexType>
+			<xs:element name="r"><xs:complexType><xs:complexContent><xs:restriction base="b">
+			<xs:anyAttribute notQName="a b" processContents="skip"/></xs:restriction></xs:complexContent></xs:complexType></xs:element></xs:schema>`,
+			`<r xmlns="urn:t" c="1"/>`, "sfs-attribute", "ok"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := versionOutcome(t, Version10, c.schema, c.doc); got != c.want10 {
+				t.Errorf("Version10: got %s, want %s", got, c.want10)
+			}
+			if got := versionOutcome(t, Version11, c.schema, c.doc); got != c.want11 {
+				t.Errorf("Version11: got %s, want %s", got, c.want11)
+			}
+		})
+	}
+}

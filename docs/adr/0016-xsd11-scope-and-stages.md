@@ -205,6 +205,14 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   każdy napis jest poprawnym `anyURI`. Po wypchnięciu CI na Linuksie pokazał inny wynik niż macOS: wielkość liter
   we wskazówkach `xsi:schemaLocation` w przypadkach IBM ID. Test zestawu rozróżnia teraz wielkość liter na każdym
   systemie, a ID w treści korzenia nie wiąże w 1.1 żadnego elementu (3.17.5.2). Wynik: 40 258 / 41 661.
+- **11.3, krok 1, zrobione 2026-12-16.** Symbole wieloznaczne 1.1: nowy rodzaj ograniczenia `NamespaceExcept`
+  (not ze zbiorem przestrzeni) i {disallowed names} w `NamespaceConstraint`, tworzone tylko w trybie 1.1. Operacje
+  na ograniczeniach w kształcie 1.0 zostały bez zmian; ograniczenie w kształcie 1.1 idzie do osobnych funkcji
+  (`internal/schema/wildcard11.go`), więc tryb 1.0 nie może się zmienić. `##defined` sprawdza globalne deklaracje
+  schematu w chwili walidacji, `##definedSibling` nazwy deklaracji z modelu treści typu (z członkami grup
+  podstawienia, „implicitly contained”). Kody `src-wildcard` i `w-props-correct`; VER-015. Tryb 1.1: 40 504 / 41 661
+  (+246), tryb 1.0 bez zmian, szybkość bez różnicy. Z przypadków ze schematami z `notQName` albo `notNamespace`
+  zostało 13, wszystkie z `xs:any` w `xs:all` (krok 2) albo z `openContent` (krok 3).
 
 ## Plan etapów 11.3 i 11.4 (2026-12-15)
 

@@ -283,7 +283,7 @@ func simpleOf(t Type) *SimpleType {
 
 // nsCompat: Particle Derivation OK (Elt:Any -- NSCompat).
 func (x *restrictor) nsCompat(r, b *rp) bool {
-	if !b.wild.Namespaces.Allows(r.decl.Name.Space) {
+	if !b.wild.Namespaces.AllowsName(r.decl.Name) {
 		return x.fail("element " + r.decl.Name.String() + " is not allowed by the base wildcard")
 	}
 	if !occursOK(r.min, r.max, b.min, b.max) {

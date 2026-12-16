@@ -44,7 +44,10 @@ const (
 	akProcessContents
 	akNamespaceList
 	akWhiteSpace
-	akTimezone // explicitTimezone (XSD 1.1)
+	akTimezone     // explicitTimezone (XSD 1.1)
+	akNotNamespace // notNamespace (XSD 1.1): basicNamespaceList z minLength 1
+	akNotQName     // notQName na any (XSD 1.1): qnameList
+	akNotQNameA    // notQName na anyAttribute (XSD 1.1): qnameListA
 )
 
 type sfsContext struct {
@@ -151,6 +154,10 @@ var sfs11Overrides = map[string]*sfsContext{
 	"simpleRestriction": {content: "annotation?(simpleType?" + facetNames11 + "*)?(attribute|attributeGroup)*anyAttribute?", attrs: attrs("base", akQName), required: []string{"base"}},
 	"stRestriction":     {content: "annotation?simpleType?" + facetNames11 + "*", attrs: attrs("base", akQName)},
 	"explicitTimezone":  {content: "annotation?", attrs: attrs("value", akTimezone, "fixed", akBoolean), required: []string{"value"}},
+	"any": {content: "annotation?", attrs: attrs("namespace", akNamespaceList, "notNamespace", akNotNamespace, "notQName", akNotQName,
+		"processContents", akProcessContents, "minOccurs", akNonNegInt, "maxOccurs", akAllNNI)},
+	"anyAttribute": {content: "annotation?", attrs: attrs("namespace", akNamespaceList, "notNamespace", akNotNamespace, "notQName", akNotQNameA,
+		"processContents", akProcessContents)},
 }
 
 // childNames to wszystkie nazwy elementów XSD, które mogą wystąpić w modelach treści; każda dostaje jedną literę.
@@ -516,6 +523,28 @@ func checkAttrValue(kind attrKind, v string, n *node) string {
 		return oneOf("skip", "lax", "strict")
 	case akWhiteSpace:
 		return oneOf("preserve", "replace", "collapse")
+	case akNotNamespace:
+		f := strings.Fields(v)
+		if len(f) == 0 {
+			return fmt.Sprintf("%q must list at least one namespace", v)
+		}
+		for _, t := range f {
+			if t == "##targetNamespace" || t == "##local" {
+				continue
+			}
+			if _, err := datatypes.Builtin("anyURI").Validate(t, dctx); err != nil {
+				return fmt.Sprintf("%q is not a valid namespace list", v)
+			}
+		}
+	case akNotQName, akNotQNameA:
+		for _, f := range strings.Fields(v) {
+			if f == "##defined" || f == "##definedSibling" && kind == akNotQName {
+				continue
+			}
+			if !validQNameLexical(f, ed) {
+				return fmt.Sprintf("%q is not a valid QName, ##defined or ##definedSibling", f)
+			}
+		}
 	case akNamespaceList:
 		f := strings.Fields(v)
 		if len(f) == 1 && (f[0] == "##any" || f[0] == "##other") {

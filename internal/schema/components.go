@@ -245,6 +245,9 @@ const (
 	NamespaceNot
 	// NamespaceSet: zbiór Set; "" w zbiorze oznacza brak przestrzeni.
 	NamespaceSet
+	// NamespaceExcept: {variety} not z XSD 1.1 (część 1, 3.10.1): każda przestrzeń spoza Set ("" w zbiorze:
+	// także brak przestrzeni). Tylko w trybie 1.1; tryb 1.0 używa NamespaceNot.
+	NamespaceExcept
 )
 
 // NamespaceConstraint to {namespace constraint} (3.10.1).
@@ -253,6 +256,10 @@ type NamespaceConstraint struct {
 	Not  string
 	// Set jest posortowany i bez powtórzeń.
 	Set []string
+	// NotQNames, NotDefined i NotSibling to {disallowed names} z XSD 1.1: nazwy z notQName (posortowane, bez
+	// powtórzeń) oraz słowa ##defined i ##definedSibling.
+	NotQNames              []QName
+	NotDefined, NotSibling bool
 }
 
 // Wildcard to symbol wieloznaczny (3.10).

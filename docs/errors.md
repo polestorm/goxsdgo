@@ -16,7 +16,7 @@ i może się zmieniać, a do tłumaczenia służy kod i parametry.
 - **Źródło**: `goxsdgo` — kod emituje walidator; `goxmlgo` — kod czytnika XML `github.com/polestorm/goxmlgo/xmlreader`
   (ADR 0014), przekazany przez walidator bez zmian; jego opis i reguła są też w `docs/errors.md` goxmlgo.
 
-Kodów: 239 (schema 145, document 81, limit 13); własnych 43; z odpowiednikiem libxml2 226.
+Kodów: 241 (schema 147, document 81, limit 13); własnych 43; z odpowiednikiem libxml2 228.
 
 ## Błędy dokumentu
 
@@ -246,12 +246,14 @@ Kodów: 239 (schema 145, document 81, limit 13); własnych 43; z odpowiednikiem 
 | `src-simple-type.3` | goxsdgo | [XSD 1 3.14.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-simple-type) | Document | 3000 (observed 1/1) | xs:list has both or neither of an itemType attribute and a simpleType child. |
 | `src-simple-type.4` | goxsdgo | [XSD 1 3.14.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-simple-type) | Document | 3003 (observed 1/1) | Circular union definition, or a union member type that cannot be resolved. |
 | `src-single-facet-value` | goxsdgo | [XSD 2 4.1.3](https://www.w3.org/TR/2004/REC-xmlschema-2-20041028/#src-single-facet-value) | Document | 1717 (assigned like facet-fixed; libxml2 accepts the probe schema) | The same facet is specified twice in one restriction step. |
+| `src-wildcard` | goxsdgo | [XSD 1.1/1 3.10.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-wildcard) | Document | 3035 (assigned like sfs-attribute (Version11 only; libxml2 has no XSD 1.1)) | A wildcard has both namespace and notNamespace (XSD 1.1 mode only). |
 | `st-props-correct` | goxsdgo | [XSD 1 3.14.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#st-props-correct) | Document | 3003 (assigned like st-props-correct.2) | Simple type definition properties are not correct. |
 | `st-props-correct.1` | goxsdgo | [XSD 1 3.14.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#st-props-correct) | Document | 3004 (observed 4/7) | The base, item or member type of a simple type is not simple. |
 | `st-props-correct.2` | goxsdgo | [XSD 1 3.14.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#st-props-correct) | Document | 3003 (observed 1/2) | Circular simple type definition. |
 | `st-props-correct.3` | goxsdgo | [XSD 1 3.14.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#st-props-correct) | Document | 3010 (observed 2/2) | The base type of a restriction has restriction in its final. |
 | `timezone-valid-restriction` | goxsdgo | [XSD 1.1/2 4.3.14.4](https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#timezone-valid-restriction) | Document | 1717 (assigned like whiteSpace-valid-restriction (Version11 only; libxml2 has no XSD 1.1)) | explicitTimezone differs from a required or prohibited value in the base type (Version11 mode only). |
 | `totalDigits-valid-restriction` | goxsdgo | [XSD 2 4.3.11.4](https://www.w3.org/TR/2004/REC-xmlschema-2-20041028/#totalDigits-valid-restriction) | Document | 1717 (observed 1/1) | totalDigits is greater than in the base type. |
+| `w-props-correct` | goxsdgo | [XSD 1.1/1 3.10.6.1](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#w-props-correct) | Document | 3035 (assigned like sfs-attribute (Version11 only; libxml2 has no XSD 1.1)) | A name in notQName is in a namespace the wildcard does not allow (XSD 1.1 mode only). |
 | `whiteSpace-valid-restriction` | goxsdgo | [XSD 2 4.3.6.4](https://www.w3.org/TR/2004/REC-xmlschema-2-20041028/#whiteSpace-valid-restriction) | Document | 1717 (observed 7/7) | whiteSpace is weaker than in the base type. |
 
 ## Limity i konstrukcje nieobsługiwane

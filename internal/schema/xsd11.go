@@ -18,7 +18,7 @@ var unsupported11Elements = map[string]bool{
 // na których je wprowadza ("" znaczy: na każdym).
 var unsupported11Attrs = map[string]string{
 	"defaultAttributes": "schema", "xpathDefaultNamespace": "", "defaultAttributesApply": "",
-	"notQName": "", "notNamespace": "", "inheritable": "attribute",
+	"inheritable": "attribute",
 }
 
 // unsupported11Types to typy wbudowane XSD 1.1 bez implementacji: xs:error (część 1, 3.16.7.3, etap 11.4).

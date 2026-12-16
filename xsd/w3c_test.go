@@ -72,6 +72,8 @@ func runW3CSuite(t *testing.T, tokens []string, version Version, ratchet, header
 			passed[c.ID] = true
 		} else if failures && c.Kind == w3c.InstanceTest {
 			t.Logf("fail %s: got %q, want %s (%s)", c.ID, got, c.Expected, c.Instance)
+		} else if failures {
+			t.Logf("fail %s: got %q, want %s (%s)", c.ID, got, c.Expected, strings.Join(c.SchemaDocs, " "))
 		}
 	}
 	if p := os.Getenv("GOXSDGO_CODE_DUMP"); p != "" {

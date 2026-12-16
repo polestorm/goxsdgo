@@ -15,6 +15,14 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
 
 ## Unreleased
 
+- **Class 2.** XSD 1.1 mode, stage 11.3, step 1 (ADR 0016): wildcards of XSD 1.1 (Part 1, 3.10). `notNamespace`
+  (a "not" constraint with a set of namespaces), `notQName` with QNames, `##defined` and `##definedSibling`, the new
+  codes `src-wildcard` (`namespace` together with `notNamespace`) and `w-props-correct` (a name in `notQName` outside
+  the namespaces the wildcard allows); `##other` excludes the target namespace and no namespace. Union, intersection
+  and subset of wildcards follow XSD 1.1 (always expressible, with excluded names). These attributes are no longer
+  `unsupported-xsd11`. XSD 1.0 mode is unchanged (same W3C result, same error dump). The W3C suite in 1.1 mode:
+  40,504 of 41,661 (+246). VER-002, VER-015.
+
 - **Class 1.** XSD 1.1 mode: an ID in the content of the root element no longer enters the ID/IDREF table, because in
   XSD 1.1 it binds to the parent element and the root has none (Part 1, 3.17.5.2); an IDREF to it is now
   `cvc-id.1`. Test harness: file names in the W3C suite are case-sensitive on every system, so macOS gives the same

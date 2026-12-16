@@ -153,6 +153,10 @@ func (l *loader) buildWildcard(n *node) *Wildcard {
 	case "skip":
 		w.Process = ProcessSkip
 	}
+	if n.doc.xsd11 {
+		l.wildcardConstraint11(n, w)
+		return w
+	}
 	v, ok := n.attr("namespace")
 	f := strings.Fields(v)
 	switch {
@@ -175,6 +179,85 @@ func (l *loader) buildWildcard(n *node) *Wildcard {
 		w.Namespaces = NamespaceConstraint{Kind: NamespaceSet, Set: sortedSet(set)}
 	}
 	return w
+}
+
+// wildcardConstraint11 buduje {namespace constraint} według XSD 1.1 (część 1, 3.10.2.2) i sprawdza Wildcard
+// Representation OK (src-wildcard) oraz Wildcard Properties Correct (w-props-correct, 3.10.6.1).
+func (l *loader) wildcardConstraint11(n *node, w *Wildcard) {
+	set := func(v string) map[string]bool {
+		m := map[string]bool{}
+		for _, t := range strings.Fields(v) {
+			switch t {
+			case "##targetNamespace":
+				m[n.doc.tns] = true
+			case "##local":
+				m[""] = true
+			default:
+				m[t] = true
+			}
+		}
+		return m
+	}
+	nsv, hasNS := n.attr("namespace")
+	nnv, hasNN := n.attr("notNamespace")
+	if hasNS && hasNN {
+		l.errorf(CodeWildcardRepr, n.pos(), "%s must not have both namespace and notNamespace", n.name())
+	}
+	c := &w.Namespaces
+	switch f := strings.Fields(nsv); {
+	case hasNS && len(f) == 1 && f[0] == "##any":
+		c.Kind = NamespaceAny
+	case hasNS && len(f) == 1 && f[0] == "##other":
+		c.Kind, c.Set = NamespaceExcept, sortedSet(map[string]bool{"": true, n.doc.tns: true})
+	case hasNS:
+		c.Kind, c.Set = NamespaceSet, sortedSet(set(nsv))
+	case hasNN:
+		c.Kind, c.Set = NamespaceExcept, sortedSet(set(nnv))
+	default:
+		c.Kind = NamespaceAny
+	}
+	v, ok := n.attr("notQName")
+	if !ok {
+		return
+	}
+	names := map[QName]bool{}
+	for _, t := range strings.Fields(v) {
+		switch t {
+		case "##defined":
+			c.NotDefined = true
+		case "##definedSibling":
+			c.NotSibling = true
+		default:
+			q, ok := l.qname(n, t)
+			if !ok {
+				l.errorf(CodeQName, n.attrPos("notQName"), "prefix of %q in %s/@notQName is not declared", t, n.name())
+				continue
+			}
+			if !c.Allows(q.Space) {
+				l.errorf(CodeWildcardProps, n.attrPos("notQName"),
+					"%s in notQName is not in a namespace the wildcard allows", q)
+			}
+			names[q] = true
+		}
+	}
+	c.NotQNames = sortedQNames(names)
+}
+
+func sortedQNames(m map[QName]bool) []QName {
+	if len(m) == 0 {
+		return nil
+	}
+	out := make([]QName, 0, len(m))
+	for q := range m {
+		out = append(out, q)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Space != out[j].Space {
+			return out[i].Space < out[j].Space
+		}
+		return out[i].Local < out[j].Local
+	})
+	return out
 }
 
 func sortedSet(m map[string]bool) []string {
@@ -229,6 +312,8 @@ func (c NamespaceConstraint) Allows(ns string) bool {
 		return true
 	case NamespaceNot:
 		return ns != c.Not && ns != ""
+	case NamespaceExcept:
+		return !c.has(ns)
 	}
 	for _, s := range c.Set {
 		if s == ns {
@@ -249,6 +334,9 @@ func (c NamespaceConstraint) has(ns string) bool {
 
 // wildcardSubset mówi, czy sub jest ·intensional subset· super (Wildcard Subset).
 func wildcardSubset(sub, super NamespaceConstraint) bool {
+	if sub.is11() || super.is11() {
+		return wildcardSubset11(sub, super)
+	}
 	switch {
 	case super.Kind == NamespaceAny:
 		return true
@@ -295,6 +383,9 @@ func equalConstraint(a, b NamespaceConstraint) bool {
 
 // wildcardUnion liczy ·intensional union· (Attribute Wildcard Union); ok == false, gdy nie da się jej wyrazić.
 func wildcardUnion(a, b NamespaceConstraint) (NamespaceConstraint, bool) {
+	if a.is11() || b.is11() {
+		return wildcardUnion11(a, b), true
+	}
 	any := NamespaceConstraint{Kind: NamespaceAny}
 	switch {
 	case equalConstraint(a, b):
@@ -337,6 +428,9 @@ func wildcardUnion(a, b NamespaceConstraint) (NamespaceConstraint, bool) {
 
 // wildcardIntersect liczy ·intensional intersection· (Attribute Wildcard Intersection).
 func wildcardIntersect(a, b NamespaceConstraint) (NamespaceConstraint, bool) {
+	if a.is11() || b.is11() {
+		return wildcardIntersect11(a, b), true
+	}
 	switch {
 	case equalConstraint(a, b):
 		return a, true
