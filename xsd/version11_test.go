@@ -578,3 +578,39 @@ func TestVersion11LocalTargetNamespace(t *testing.T) {
 		})
 	}
 }
+
+// TestVersion11Inheritable sprawdza atrybut inheritable (XSD 1.1, część 1, 3.2.2 i 3.5): {inheritable} deklaracji
+// i użycia atrybutu oraz warunek restrykcji, że użycie zachowuje {inheritable} bazy (3.4.6.3, punkt 3 z 5.3).
+// Atrybuty dziedziczone wykorzystają alternatywy typów i asercje (etap 11.4). W trybie 1.0 atrybut jest błędem
+// schematu.
+// REQ: VER-020
+func TestVersion11Inheritable(t *testing.T) {
+	head := `<xs:schema ` + xsdNS + `><xs:attribute name="g" type="xs:int" inheritable="true"/>
+		<xs:complexType name="b"><xs:attribute name="a" inheritable="true"/><xs:attribute ref="g"/>
+		<xs:attribute name="c"/></xs:complexType>`
+	restr := func(attrs string) string {
+		return head + `<xs:element name="r"><xs:complexType><xs:complexContent><xs:restriction base="b">` + attrs +
+			`</xs:restriction></xs:complexContent></xs:complexType></xs:element></xs:schema>`
+	}
+	cases := []struct {
+		name, schema, doc, want10, want11 string
+	}{
+		{"declarations", restr(``), `<r a="x" g="1" c="y"/>`, "sfs-attribute", "ok"},
+		{"restriction keeps", restr(`<xs:attribute name="a" inheritable="true"/><xs:attribute ref="g"/><xs:attribute name="c" inheritable="false"/>`),
+			`<r a="x" g="1"/>`, "sfs-attribute", "ok"},
+		{"restriction drops", restr(`<xs:attribute name="a"/>`), ``, "sfs-attribute", "attribute-inheritable"},
+		{"restriction adds", restr(`<xs:attribute name="c" inheritable="true"/>`), ``, "sfs-attribute", "attribute-inheritable"},
+		{"reference overrides", restr(`<xs:attribute ref="g" inheritable="false"/>`), ``, "sfs-attribute", "attribute-inheritable"},
+		{"bad value", `<xs:schema ` + xsdNS + `><xs:attribute name="g" inheritable="yes"/></xs:schema>`, ``, "sfs-attribute", "sfs-attribute-value"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := versionOutcome(t, Version10, c.schema, c.doc); got != c.want10 {
+				t.Errorf("Version10: got %s, want %s", got, c.want10)
+			}
+			if got := versionOutcome(t, Version11, c.schema, c.doc); got != c.want11 {
+				t.Errorf("Version11: got %s, want %s", got, c.want11)
+			}
+		})
+	}
+}

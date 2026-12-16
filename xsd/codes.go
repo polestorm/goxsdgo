@@ -85,6 +85,8 @@ var catalog = []CodeInfo{
 		Summary: "An attribute is declared twice in an attribute group."},
 	{Code: "ag-props-correct.3", Kind: KindSchema, Spec: "XSD 1", Section: "3.6.6", URL: "https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#ag-props-correct", Own: false, Params: []string{"Document"},
 		Summary: "An attribute group has more than one attribute of type ID."},
+	{Code: "attribute-inheritable", Kind: KindSchema, Spec: "XSD 1.1/1", Section: "3.4.6.3", URL: "https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#derivation-ok-restriction", Own: true, Params: []string{"Document"},
+		Summary: "An attribute use in a restriction (or in a redefined attribute group) has a different inheritable value than the use in the base (clause 3 with clause 5.3 of subsumption; XSD 1.1 mode only)."},
 	{Code: "au-props-correct.2", Kind: KindSchema, Spec: "XSD 1", Section: "3.5.6", URL: "https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#au-props-correct", Own: false, Params: []string{"Document"},
 		Summary: "An attribute use changes the fixed value of its declaration."},
 	{Code: "c-fields-xpaths", Kind: KindSchema, Spec: "XSD 1", Section: "3.11.6", URL: "https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#c-fields-xpaths", Own: false, Params: []string{"Document"},

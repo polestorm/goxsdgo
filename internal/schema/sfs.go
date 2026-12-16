@@ -181,7 +181,10 @@ var sfs11Overrides = map[string]*sfsContext{
 			"default", akString, "fixed", akString, "nillable", akBoolean, "block", akBlockSet, "form", akForm, "targetNamespace", akAnyURI)},
 	"attribute": {content: "annotation?simpleType?",
 		attrs: attrs("name", akNCName, "ref", akQName, "type", akQName, "use", akUse, "default", akString,
-			"fixed", akString, "form", akForm, "targetNamespace", akAnyURI)},
+			"fixed", akString, "form", akForm, "targetNamespace", akAnyURI, "inheritable", akBoolean)},
+	"topAttribute": {content: "annotation?simpleType?",
+		attrs:    attrs("name", akNCName, "type", akQName, "default", akString, "fixed", akString, "inheritable", akBoolean),
+		required: []string{"name"}},
 	// xs:all w XSD 1.1 (dodatek A, allModel): elementy, symbole wieloznaczne i odwołania do grup z liczbą 1.
 	"all":         {content: "annotation?(element|any|group)*", attrs: attrs("minOccurs", akZeroOne, "maxOccurs", akZeroOneNNI)},
 	"namedAll":    {content: "annotation?(element|any|group)*", attrs: attrs()},

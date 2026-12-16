@@ -241,6 +241,11 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   zastępuje tę z `form`; `src-element.4` i `src-attribute.6` dla braku `name`, obecności `form` i obcej przestrzeni
   poza restrykcją typu innego niż `xs:anyType` (sprawdzamy przodków do najbliższego `complexType`). Deklaracja
   z obcą przestrzenią przechodzi przez zwykłe sprawdzenie restrykcji cząstek. Tryb 1.1: 40 871 / 41 661 (+33).
+- **11.3, krok 6, zrobione 2026-12-16.** `inheritable` (3.2.2, 3.5.2): {inheritable} w deklaracji i użyciu
+  atrybutu; restrykcja i redefinicja grupy atrybutów zachowują wartość bazy (3.4.6.3, punkt 3 z subsumpcją 5.3).
+  Kody restrykcji atrybutów mają numerację 1.0, w której tego punktu nie ma, więc kod jest własny:
+  `attribute-inheritable`. Zbiór atrybutów dziedziczonych (3.3.5.6) liczymy dopiero w 11.4, bo używają go tylko
+  alternatywy typów i asercje; wszystkie 29 schematów zestawu z `inheritable` ich wymaga, więc wynik się nie zmienia.
 
 ## Plan etapów 11.3 i 11.4 (2026-12-15)
 

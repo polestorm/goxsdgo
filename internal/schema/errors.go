@@ -55,14 +55,18 @@ const (
 	CodeWildcardUnion       = "cos-aw-union"
 	CodeWildcardRepr        = "src-wildcard"
 	CodeOpenContentAny      = "src-ct-open-content"
-	CodeWildcardProps       = "w-props-correct"
-	CodeIdentityProps       = "c-props-correct"
-	CodeSelectorXPath       = "c-selector-xpath"
-	CodeFieldsXPath         = "c-fields-xpaths"
-	CodeSimpleTypeProps     = "st-props-correct"
-	CodeSimpleRestricts     = "cos-st-restricts"
-	CodeSchemaProps         = "sch-props-correct"
-	CodeNotationProps       = "n-props-correct"
+	// CodeInheritable to własny kod dla XSD 1.1: użycie atrybutu w restrykcji (albo w redefinicji grupy
+	// atrybutów) ma inne {inheritable} niż użycie bazy (Derivation Valid (Restriction, Complex) punkt 3
+	// z subsumpcją domyślnych wiązań, 3.4.6.3, punkt 5.3); numeracja 1.0 pozostałych punktów nie ma odpowiednika.
+	CodeInheritable     = "attribute-inheritable"
+	CodeWildcardProps   = "w-props-correct"
+	CodeIdentityProps   = "c-props-correct"
+	CodeSelectorXPath   = "c-selector-xpath"
+	CodeFieldsXPath     = "c-fields-xpaths"
+	CodeSimpleTypeProps = "st-props-correct"
+	CodeSimpleRestricts = "cos-st-restricts"
+	CodeSchemaProps     = "sch-props-correct"
+	CodeNotationProps   = "n-props-correct"
 	// Ograniczenia modeli zawartości (etap 4, ADR 0007).
 	CodeNonambig          = "cos-nonambig"
 	CodeElementConsistent = "cos-element-consistent"

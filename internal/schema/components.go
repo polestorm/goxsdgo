@@ -202,7 +202,9 @@ type AttributeDecl struct {
 	Type  *SimpleType
 	Scope Scope
 	Value *ValueConstraint
-	Pos   Position
+	// Inheritable to {inheritable} (XSD 1.1, 3.2.1); w trybie 1.0 zawsze false.
+	Inheritable bool
+	Pos         Position
 }
 
 // AttributeUse to użycie atrybutu (3.5).
@@ -210,7 +212,9 @@ type AttributeUse struct {
 	Required bool
 	Decl     *AttributeDecl
 	Value    *ValueConstraint
-	Pos      Position
+	// Inheritable to {inheritable} użycia (XSD 1.1, 3.5.1): atrybut inheritable albo wartość z deklaracji.
+	Inheritable bool
+	Pos         Position
 }
 
 // EffectiveValue zwraca ·effective value constraint· użycia: własne albo z deklaracji.

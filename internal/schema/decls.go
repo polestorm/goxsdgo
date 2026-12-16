@@ -247,6 +247,7 @@ func (l *loader) buildGlobalAttribute(df *def) {
 	a := df.comp.(*AttributeDecl)
 	l.checkAttributeRep(n, true)
 	a.Type = l.attributeType(n)
+	a.Inheritable = inheritable(n, false)
 	if v, ok := n.attr("fixed"); ok {
 		a.Value = &ValueConstraint{Fixed: true, Lexical: v, ctx: n}
 	} else if v, ok := n.attr("default"); ok {
@@ -326,6 +327,15 @@ func (l *loader) localTargetNamespace(n *node, code string) (string, bool) {
 	return ns, true
 }
 
+// inheritable czyta atrybut inheritable deklaracji albo użycia atrybutu (XSD 1.1, 3.2.2); bez niego zwraca def.
+// W trybie 1.0 atrybut jest błędem schematu dla schematów, więc nie dochodzi tutaj.
+func inheritable(n *node, def bool) bool {
+	if v, ok := boolAttr(n, "inheritable"); ok && n.doc.xsd11 {
+		return v
+	}
+	return def
+}
+
 // attributeType zwraca {type definition} deklaracji atrybutu z n.
 func (l *loader) attributeType(n *node) *SimpleType {
 	if st := n.kid("simpleType"); st != nil {
@@ -367,6 +377,7 @@ func (l *loader) buildAttributeUse(n *node, scope Scope) (*AttributeUse, QName, 
 			return nil, decl.Name, true
 		}
 		u.Decl = decl
+		u.Inheritable = inheritable(n, decl.Inheritable)
 	} else {
 		name, _ := n.attr("name")
 		q := QName{Local: collapse(name)}
@@ -383,7 +394,8 @@ func (l *loader) buildAttributeUse(n *node, scope Scope) (*AttributeUse, QName, 
 		if use == "prohibited" {
 			return nil, q, true
 		}
-		decl := &AttributeDecl{Name: q, Scope: scope, Pos: n.pos()}
+		decl := &AttributeDecl{Name: q, Scope: scope, Pos: n.pos(), Inheritable: inheritable(n, false)}
+		u.Inheritable = decl.Inheritable
 		decl.Type = l.attributeType(n)
 		l.attrDecls = append(l.attrDecls, decl)
 		u.Decl = decl

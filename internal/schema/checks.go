@@ -353,6 +353,9 @@ func (l *loader) checkAttributeRestriction(uses []*AttributeUse, wild *Wildcard,
 		if !derivedOK(r.Decl.Type, b.Decl.Type, 0) {
 			l.errorf(code.typeDerived, r.Pos, "the type of attribute %s is not derived from its type in the base", r.Decl.Name)
 		}
+		if l.cfg.XSD11 && r.Inheritable != b.Inheritable {
+			l.errorf(CodeInheritable, r.Pos, "attribute %s must keep inheritable=\"%t\" of the base", r.Decl.Name, b.Inheritable)
+		}
 		if bv := b.EffectiveValue(); bv != nil && bv.Fixed {
 			rv := r.EffectiveValue()
 			if rv == nil || !rv.Fixed || !sameValue(rv, bv, r.Decl.Type, b.Decl.Type) {

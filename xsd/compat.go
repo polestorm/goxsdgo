@@ -18,6 +18,7 @@ var compat = map[string]compatEntry{
 	"a-props-correct.3":                            {3090, "observed 7/7"},
 	"ag-props-correct.2":                           {3087, "observed 7/7"},
 	"ag-props-correct.3":                           {3087, "observed 1/1"},
+	"attribute-inheritable":                        {1789, "assigned like derivation-ok-restriction.2.1.2 (Version11 only; libxml2 has no XSD 1.1)"},
 	"au-props-correct.2":                           {1824, "assigned like a-props-correct.2"},
 	"c-fields-xpaths":                              {3037, "observed 26/26"},
 	"c-props-correct.1":                            {3080, "observed 2/2"},

@@ -16,7 +16,7 @@ i może się zmieniać, a do tłumaczenia służy kod i parametry.
 - **Źródło**: `goxsdgo` — kod emituje walidator; `goxmlgo` — kod czytnika XML `github.com/polestorm/goxmlgo/xmlreader`
   (ADR 0014), przekazany przez walidator bez zmian; jego opis i reguła są też w `docs/errors.md` goxmlgo.
 
-Kodów: 249 (schema 155, document 81, limit 13); własnych 44; z odpowiednikiem libxml2 236.
+Kodów: 250 (schema 156, document 81, limit 13); własnych 45; z odpowiednikiem libxml2 237.
 
 ## Błędy dokumentu
 
@@ -112,6 +112,7 @@ Kodów: 249 (schema 155, document 81, limit 13); własnych 44; z odpowiednikiem 
 | `a-props-correct.3` | goxsdgo | [XSD 1 3.2.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#a-props-correct) | Document | 3090 (observed 7/7) | An attribute of type ID has a default or fixed value. |
 | `ag-props-correct.2` | goxsdgo | [XSD 1 3.6.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#ag-props-correct) | Document | 3087 (observed 7/7) | An attribute is declared twice in an attribute group. |
 | `ag-props-correct.3` | goxsdgo | [XSD 1 3.6.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#ag-props-correct) | Document | 3087 (observed 1/1) | An attribute group has more than one attribute of type ID. |
+| `attribute-inheritable` | goxsdgo | [XSD 1.1/1 3.4.6.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#derivation-ok-restriction), własny | Document | 1789 (assigned like derivation-ok-restriction.2.1.2 (Version11 only; libxml2 has no XSD 1.1)) | An attribute use in a restriction (or in a redefined attribute group) has a different inheritable value than the use in the base (clause 3 with clause 5.3 of subsumption; XSD 1.1 mode only). |
 | `au-props-correct.2` | goxsdgo | [XSD 1 3.5.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#au-props-correct) | Document | 1824 (assigned like a-props-correct.2) | An attribute use changes the fixed value of its declaration. |
 | `c-fields-xpaths` | goxsdgo | [XSD 1 3.11.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#c-fields-xpaths) | Document | 3037 (observed 26/26) | A field XPath is not in the restricted XPath subset. |
 | `c-props-correct.1` | goxsdgo | [XSD 1 3.11.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#c-props-correct) | Document | 3080 (observed 2/2) | A keyref refers to a keyref instead of a key or unique. |
