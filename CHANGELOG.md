@@ -15,6 +15,10 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
 
 ## Unreleased
 
+- **Class 0.** The W3C suite runner moves from the tests of `xsd` to `internal/w3crun`, so that the coming module
+  `xsd11` (ADR 0016, stage 11.4) can run the same suite with an XPath engine. A run that cannot decide some cases
+  (the core without an engine) only checks the ratchet and does not rewrite it. Results unchanged. VER-001, VAL-021.
+
 - **Class 0.** The XML reader is goxmlgo v0.6.0 (was v0.5.0), which goxpath3go needs for the coming XSD 1.1 module
   (ADR 0016). The new version only adds `Reader.UnparsedEntityURI`; validation results are unchanged: every error of
   every in-scope W3C case and corpus document is byte for byte the same (`TestDumpErrors`), K1–K3, both W3C ratchets

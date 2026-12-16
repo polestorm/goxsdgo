@@ -2,14 +2,13 @@ package xsd
 
 import (
 	"errors"
-	"os"
 	"sort"
 	"strings"
 	"testing"
 	"testing/fstest"
 
-	"github.com/polestorm/goxsdgo/internal/testkit"
 	"github.com/polestorm/goxsdgo/internal/w3c"
+	"github.com/polestorm/goxsdgo/internal/w3crun"
 )
 
 // TestNameRulesOption sprawdza opcję Config.NameRules na małym schemacie: „Dĳkstra” (U+0133, litera spoza
@@ -69,40 +68,13 @@ func TestNameRulesOption(t *testing.T) {
 // opcja zmieniała wyłącznie przypadki zależne od znaków nazw (grupa XmlVersions i wzorce z \i, \c), i raportuje
 // liczby. REQ: DT-020
 func TestW3CSuiteNameRules5(t *testing.T) {
-	if _, err := os.Stat(w3cRoot + "/suite.xml"); err != nil {
-		t.Skip(testkit.FetchHint)
-	}
-	cases, err := w3c.Load(testkit.CaseSensitive(os.DirFS(w3cRoot)), w3c.Tokens1_0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	src, err := testkit.LoadSources(repoRoot)
-	if err != nil {
-		t.Fatal(err)
-	}
-	const extra = "_w3c-schemas"
-	fsys := testkit.Overlay(testkit.CaseSensitive(os.DirFS(w3cRoot)), extra, testkit.CaseSensitive(os.DirFS(w3cSchemas)))
-	base := Config{Locations: testkit.PrefixLocations(src.Locations("w3c-schemas"), extra)}
-	schemaExpected := map[string]w3c.Validity{}
-	for _, c := range cases {
-		if c.Kind == w3c.SchemaTest {
-			schemaExpected[c.Set+"/"+c.Group] = c.Expected
-		}
-	}
+	suite := w3crun.Load(t, w3cRoot, w3cSchemas, repoRoot, w3c.Tokens1_0)
+	cases := suite.Cases
 	run := func(cfg Config) map[string]bool {
-		passed := map[string]bool{}
-		schemas := map[string]compiled{}
-		obs := newCodeObserver()
-		for _, c := range cases {
-			if !c.InScope() {
-				continue
-			}
-			if got := runW3CCase(cfg, fsys, c, schemas, schemaExpected, obs); got != "" && c.Matches(got) {
-				passed[c.ID] = true
-			}
-		}
+		passed, _, _ := suite.Passed(t, coreCompile(cfg, newCodeObserver()), false)
 		return passed
 	}
+	base := Config{}
 	p2 := run(base)
 	cfg5 := base
 	cfg5.NameRules = NamesXML10Edition5
