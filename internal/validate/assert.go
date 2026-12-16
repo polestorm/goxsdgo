@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/polestorm/goxmlgo/xmlreader"
 	"github.com/polestorm/goxsdgo/internal/datatypes"
@@ -171,7 +170,7 @@ func (v *validator) attrType(q schema.QName, fr *frame, lex string) xpath.NodeTy
 
 // typedNode to typ węzła o typie prostym st i poprawnej wartości val zapisanej jako lex.
 func (v *validator) typedNode(st *schema.SimpleType, val datatypes.Value, lex string) xpath.NodeType {
-	return xpath.NodeType{Type: builtinName(st), Kind: xpath.Typed, Value: v.atoms(st, val, lex)}
+	return xpath.NodeType{Type: schema.BuiltinName(st), Kind: xpath.Typed, Value: v.atoms(st, val, lex)}
 }
 
 // treeText kopiuje tekst bieżącego elementu. Białe znaki w treści tylko z elementami nie tworzą węzłów
@@ -221,7 +220,7 @@ func (v *validator) elementType(fr *frame) xpath.NodeType {
 	if fr.nilled {
 		t := "anyType"
 		if st, ok := fr.typ.(*schema.SimpleType); ok {
-			t = builtinName(st)
+			t = schema.BuiltinName(st)
 		}
 		return xpath.NodeType{Type: t, Kind: xpath.Typed, Nilled: true}
 	}
@@ -277,57 +276,12 @@ func (v *validator) checkAssertions(fr *frame, tree xpath.Tree) {
 	}
 }
 
-// atoms zamienia poprawną wartość typu prostego st, zapisaną jako lex, na wartości atomowe XDM: lista daje
-// wartość każdego elementu listy, unia wartość typu członkowskiego, który ją przyjął. Wartość przekazujemy
-// w postaci kanonicznej, z wyjątkiem dateTime i time: ich wartość w pakiecie datatypes jest sprowadzona do UTC
-// (porządek według XSD), a wartość XDM zachowuje strefę z dokumentu (XSD 1.1, część 2, 3.3.7, model
-// siedmiu właściwości), więc te dwa typy idą w postaci z dokumentu.
+// atoms to reprezentacja XDM poprawnej wartości val typu st zapisanej jako lex (schema.XDMValue); unia bez
+// aktywnego członka daje wartość bez typu.
 func (v *validator) atoms(st *schema.SimpleType, val datatypes.Value, lex string) []xpath.Atomic {
-	if st == nil || st.DT == nil {
-		return nil
-	}
-	switch st.DT.Variety() {
-	case datatypes.List:
-		lst, _ := val.(datatypes.ListValue)
-		if st.Item == nil {
-			return nil
-		}
-		items := strings.Fields(lex)
-		if len(items) != len(lst) {
-			items = nil
-		}
-		out := make([]xpath.Atomic, 0, len(lst))
-		for i, it := range lst {
-			l := ""
-			if items != nil {
-				l = items[i]
-			}
-			out = append(out, v.atoms(st.Item, it, l)...)
-		}
-		return out
-	case datatypes.Union:
-		if m := v.unionMember(st, val); m != nil {
-			return v.atoms(m, val, lex)
-		}
+	out, ok := schema.XDMValue(st, val, lex, &v.ctx)
+	if !ok {
 		return []xpath.Atomic{{Type: "untypedAtomic", Lexical: stringOf(val)}}
 	}
-	if q, ok := val.(datatypes.QNameValue); ok {
-		return []xpath.Atomic{{Type: builtinName(st), Lexical: q.Local, Namespace: q.Namespace}}
-	}
-	if k := val.Kind(); (k == datatypes.KindDateTime || k == datatypes.KindTime) && lex != "" {
-		return []xpath.Atomic{{Type: builtinName(st), Lexical: strings.TrimSpace(lex)}}
-	}
-	return []xpath.Atomic{{Type: builtinName(st), Lexical: st.DT.Canonical(val)}}
-}
-
-// builtinName to nazwa najbliższego typu wbudowanego, z którego st jest wyprowadzony.
-func builtinName(st *schema.SimpleType) string {
-	for b := st; b != nil; {
-		if b.Builtin {
-			return b.Name.Local
-		}
-		next, _ := b.Base.(*schema.SimpleType)
-		b = next
-	}
-	return "anySimpleType"
+	return out
 }

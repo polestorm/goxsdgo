@@ -155,6 +155,8 @@ var catalog = []CodeInfo{
 		Summary: "A complex type has more than one attribute of type ID."},
 	{Code: "cvc-assertion", Kind: KindDocument, Spec: "XSD 1.1/1", Section: "3.13.4.1", URL: "https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#cvc-assertion", Own: false, Params: []string{"Path", "Name", "Value"},
 		Summary: "The element does not satisfy an assertion of its type: the test is false or its evaluation failed; Value is the test (XSD 1.1 mode only)."},
+	{Code: "cvc-assertions-valid", Kind: KindDocument, Spec: "XSD 1.1/2", Section: "4.3.13.3", URL: "https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#cvc-assertions-valid", Own: false, Params: []string{"Path", "Name", "Value", "Facet", "Type"},
+		Summary: "The value does not satisfy an assertion facet of its simple type: the test is false or its evaluation failed; Facet holds the test (XSD 1.1 mode only)."},
 	{Code: "cvc-attribute.1", Kind: KindDocument, Spec: "XSD 1", Section: "3.2.4", URL: "https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cvc-attribute", Own: false, Params: []string{"Path", "Name"},
 		Summary: "No global attribute declaration where a strict wildcard requires one."},
 	{Code: "cvc-attribute.4", Kind: KindDocument, Spec: "XSD 1", Section: "3.2.4", URL: "https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cvc-attribute", Own: false, Params: []string{"Path", "Name", "Value"},

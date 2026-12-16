@@ -26,6 +26,8 @@ type Context struct {
 	Names xmlchars.Edition
 	// XSD11: reguły XSD 1.1 tam, gdzie część 2 w wersji 1.1 różni się od 1.0 (ADR 0016); dziś składnia wzorców.
 	XSD11 bool
+	// XPathSteps ogranicza pracę jednej oceny asercji fasety assertions (0: domyślnie silnika).
+	XPathSteps int
 }
 
 // is11 mówi, czy kontekst wybiera reguły XSD 1.1.

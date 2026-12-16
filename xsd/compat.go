@@ -53,6 +53,7 @@ var compat = map[string]compatEntry{
 	"ct-props-correct.4":                           {3087, "observed 5/5"},
 	"ct-props-correct.5":                           {3087, "observed 1/1"},
 	"cvc-assertion":                                {1841, "assigned like cvc-complex-type.2.1 (Version11 only; libxml2 has no XSD 1.1)"},
+	"cvc-assertions-valid":                         {1839, "assigned like cvc-pattern-valid (Version11 only; libxml2 has no XSD 1.1)"},
 	"cvc-attribute.1":                              {1878, "observed 14/14"},
 	"cvc-attribute.4":                              {1874, "observed 5/5"},
 	"cvc-au":                                       {1874, "observed 48/48"},

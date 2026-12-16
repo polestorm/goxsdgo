@@ -16,13 +16,14 @@ i może się zmieniać, a do tłumaczenia służy kod i parametry.
 - **Źródło**: `goxsdgo` — kod emituje walidator; `goxmlgo` — kod czytnika XML `github.com/polestorm/goxmlgo/xmlreader`
   (ADR 0014), przekazany przez walidator bez zmian; jego opis i reguła są też w `docs/errors.md` goxmlgo.
 
-Kodów: 258 (schema 163, document 82, limit 13); własnych 46; z odpowiednikiem libxml2 245.
+Kodów: 259 (schema 163, document 83, limit 13); własnych 46; z odpowiednikiem libxml2 246.
 
 ## Błędy dokumentu
 
 | Kod | Źródło | Reguła | Parametry | libxml2 | Opis |
 |---|---|---|---|---|---|
 | `cvc-assertion` | goxsdgo | [XSD 1.1/1 3.13.4.1](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#cvc-assertion) | Path, Name, Value | 1841 (assigned like cvc-complex-type.2.1 (Version11 only; libxml2 has no XSD 1.1)) | The element does not satisfy an assertion of its type: the test is false or its evaluation failed; Value is the test (XSD 1.1 mode only). |
+| `cvc-assertions-valid` | goxsdgo | [XSD 1.1/2 4.3.13.3](https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#cvc-assertions-valid) | Path, Name, Value, Facet, Type | 1839 (assigned like cvc-pattern-valid (Version11 only; libxml2 has no XSD 1.1)) | The value does not satisfy an assertion facet of its simple type: the test is false or its evaluation failed; Facet holds the test (XSD 1.1 mode only). |
 | `cvc-attribute.1` | goxsdgo | [XSD 1 3.2.4](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cvc-attribute) | Path, Name | 1878 (observed 14/14) | No global attribute declaration where a strict wildcard requires one. |
 | `cvc-attribute.4` | goxsdgo | [XSD 1 3.2.4](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cvc-attribute) | Path, Name, Value | 1874 (observed 5/5) | The attribute value does not match the fixed value of its declaration. |
 | `cvc-au` | goxsdgo | [XSD 1 3.5.4](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cvc-au) | Path, Name, Value | 1874 (observed 48/48) | The attribute value does not match the fixed value of its attribute use. |

@@ -18,6 +18,7 @@ import (
 	"github.com/polestorm/goxmlgo/xmlreader"
 	"github.com/polestorm/goxsdgo/internal/datatypes"
 	"github.com/polestorm/goxsdgo/internal/schema"
+	"github.com/polestorm/goxsdgo/xsd/xpath"
 )
 
 // Hint to wskazówka lokalizacji schematu z xsi:schemaLocation (para przestrzeń, adres) albo
@@ -107,6 +108,7 @@ func Validate(sch *schema.Schema, r io.Reader, opts Options) ([]Error, error) {
 	v.ctx.XSD11 = sch.XSD11
 	if sch.XPath != nil {
 		v.assertLimits()
+		v.ctx.XPathSteps = v.opts.XPathSteps
 	}
 	err := v.run()
 	return v.errs, err
@@ -892,6 +894,10 @@ func sameLocalOtherSpace(name schema.QName, expected []string) (string, bool) {
 
 // dtError zamienia błąd typu prostego na błąd dokumentu z kodem reguły części 2.
 func dtError(err error, line, col int, path, name, space string, st *schema.SimpleType) Error {
+	if errors.Is(err, xpath.ErrLimit) {
+		// Faseta assertion przekroczyła limit oceny: to nie werdykt (XSD 1.1, ADR 0016).
+		panic(stop{fmt.Errorf("%w: %s at %s: %v", ErrLimit, name, path, err)})
+	}
 	e := Error{Code: datatypes.CodeDatatypeAtomic, Line: line, Column: col, Path: path, Name: name, Namespace: space,
 		Message: err.Error()}
 	e.Type, e.TypeNamespace, e.Builtin = typeNames(st)

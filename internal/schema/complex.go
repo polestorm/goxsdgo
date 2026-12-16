@@ -142,13 +142,16 @@ func (l *loader) buildSimpleContent(sc *node, ct *ComplexType) {
 	}
 	if start != nil {
 		ct.SimpleContent = start
-		if specs := facetSpecs(der); len(specs) > 0 {
+		if specs := facetSpecs(der); len(specs) > 0 || der.doc.xsd11 && der.kid("assertion") != nil {
 			if start == anySimple {
 				l.errorf(CodeSimpleRestricts+".1.1", der.pos(), "anySimpleType cannot be the base of a restriction")
 			} else if dt, err := datatypes.Restrict(start.DT, specs, dtContext(der)); err != nil {
 				l.datatypeError(err, der)
 			} else {
 				st := &SimpleType{DT: dt, Base: start, Item: start.Item, Members: start.Members, Pos: der.pos()}
+				if der.doc.xsd11 {
+					l.buildAssertionFacet(der, st, start)
+				}
 				l.simpleTypes = append(l.simpleTypes, st)
 				ct.SimpleContent = st
 			}

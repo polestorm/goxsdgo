@@ -9,6 +9,7 @@ const (
 	CodeDatatypeList   = "cvc-datatype-valid.1.2.2" // element listy spoza przestrzeni leksykalnej typu elementu
 	CodeDatatypeUnion  = "cvc-datatype-valid.1.2.3" // tekst nie pasuje do żadnego typu składowego unii
 	CodePattern        = "cvc-pattern-valid"
+	CodeAssertions     = "cvc-assertions-valid" // faseta assertion (XSD 1.1, część 2, 4.3.13.3)
 	CodeEnumeration    = "cvc-enumeration-valid"
 	CodeLength         = "cvc-length-valid"
 	CodeMinLength      = "cvc-minLength-valid"
@@ -72,6 +73,9 @@ type Error struct {
 	Detail string
 	// Cause to błąd zagnieżdżony, np. błąd elementu listy albo błąd składni wzorca.
 	Cause error
+	// Fatal: błąd kończy sprawdzanie wartości (przekroczenie limitu oceny fasety assertion), więc unia nie
+	// próbuje kolejnych członków.
+	Fatal bool
 }
 
 func (e *Error) Error() string {

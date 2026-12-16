@@ -134,8 +134,8 @@ func TestVersion11Rules(t *testing.T) {
 // REQ: VER-002
 func TestVersion11Unsupported(t *testing.T) {
 	schemas := map[string]string{
-		"assertion": `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:simpleType><xs:restriction base="xs:int">
-			<xs:assertion test="true()"/></xs:restriction></xs:simpleType></xs:element></xs:schema>`,
+		"alternative": `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:alternative test="@a" type="xs:int"/>
+			</xs:element></xs:schema>`,
 		"xs:error": `<xs:schema ` + xsdNS + `><xs:element name="r" type="xs:error"/></xs:schema>`,
 		"vc": `<xs:schema ` + xsdNS + ` xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" vc:minVersion="1.1">
 			<xs:element name="r"/></xs:schema>`,
@@ -692,12 +692,17 @@ func TestVersion11SubstitutionGroups(t *testing.T) {
 // TestVersion11XPathEngine: rdzeń nie ma silnika XPath; xs:assert bez Config.XPath to błąd schematu
 // xsd11-xpath-engine, a błąd statyczny wyrażenia zgłoszony przez silnik to as-props-correct.2. Kontekst
 // statyczny dostaje przestrzenie nazw w zasięgu, xpathDefaultNamespace i $value.
-// REQ: VER-023, VER-024
+// REQ: VER-023, VER-024, VER-025
 func TestVersion11XPathEngine(t *testing.T) {
 	s := `<xs:schema ` + xsdNS + ` xmlns:p="urn:p" targetNamespace="urn:t" xpathDefaultNamespace="##targetNamespace">
 		<xs:element name="r"><xs:complexType><xs:assert test="bad"/><xs:assert test="ok" xpathDefaultNamespace="##local"/></xs:complexType></xs:element></xs:schema>`
 	if got := versionOutcome(t, Version11, s, ""); got != "xsd11-xpath-engine" {
 		t.Errorf("without an engine: %s, want xsd11-xpath-engine", got)
+	}
+	facet := `<xs:schema ` + xsdNS + `><xs:simpleType name="t"><xs:restriction base="xs:int"><xs:assertion test="$value gt 0"/>
+		</xs:restriction></xs:simpleType></xs:schema>`
+	if got := versionOutcome(t, Version11, facet, ""); got != "xsd11-xpath-engine" {
+		t.Errorf("assertion facet without an engine: %s, want xsd11-xpath-engine", got)
 	}
 	eng := &fakeEngine{}
 	_, err := Config{Version: Version11, XPath: eng}.Compile(fstest.MapFS{"s.xsd": {Data: []byte(s)}}, "s.xsd")

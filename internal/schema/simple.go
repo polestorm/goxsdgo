@@ -91,6 +91,9 @@ func (l *loader) buildSimpleRestriction(k *node, st *SimpleType) {
 		return
 	}
 	st.DT, st.Base, st.Item, st.Members = dt, base, base.Item, base.Members
+	if k.doc.xsd11 {
+		l.buildAssertionFacet(k, st, base)
+	}
 	if dt.Variety() == datatypes.Atomic && dt.Primitive() == datatypes.KindNOTATION {
 		l.notationTypes = append(l.notationTypes, notationType{st: st, n: k})
 	}

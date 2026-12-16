@@ -149,8 +149,8 @@ var sfsContexts = map[string]*sfsContext{
 // sfsContexts11 to konteksty trybu XSD 1.1 (ADR 0016): konteksty 1.0 z nadpisaniami z sfs11Overrides.
 var sfsContexts11 map[string]*sfsContext
 
-// facetNames11 to aspekty z XSD 1.1 (część 2, dodatek A); assertion dojdzie w etapie 11.4.
-const facetNames11 = "(minExclusive|minInclusive|maxExclusive|maxInclusive|totalDigits|fractionDigits|length|minLength|maxLength|enumeration|whiteSpace|pattern|explicitTimezone)"
+// facetNames11 to aspekty z XSD 1.1 (część 2, dodatek A).
+const facetNames11 = "(minExclusive|minInclusive|maxExclusive|maxInclusive|totalDigits|fractionDigits|length|minLength|maxLength|enumeration|whiteSpace|pattern|assertion|explicitTimezone)"
 
 // sfs11Overrides to konteksty, które XSD 1.1 zmienia albo dodaje.
 var sfs11Overrides = map[string]*sfsContext{
@@ -173,6 +173,7 @@ var sfs11Overrides = map[string]*sfsContext{
 	"simpleExtension":    {content: "annotation?(attribute|attributeGroup)*anyAttribute?assert*", attrs: attrs("base", akQName), required: []string{"base"}},
 	// Asercje (XSD 1.1, 3.13.2).
 	"assert":             {content: "annotation?", attrs: attrs("test", akString, "xpathDefaultNamespace", akXPathDefaultNS), required: []string{"test"}},
+	"assertion":          {content: "annotation?", attrs: attrs("test", akString, "xpathDefaultNamespace", akXPathDefaultNS), required: []string{"test"}},
 	"selector":           {content: "annotation?", attrs: attrs("xpath", akToken, "xpathDefaultNamespace", akXPathDefaultNS), required: []string{"xpath"}},
 	"field":              {content: "annotation?", attrs: attrs("xpath", akToken, "xpathDefaultNamespace", akXPathDefaultNS), required: []string{"xpath"}},
 	"openContent":        {content: "annotation?any?", attrs: attrs("mode", akOpenMode)},

@@ -265,6 +265,13 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   goxpath3go). Wartości `dateTime` i `time` idą do silnika w postaci z dokumentu, bo `internal/datatypes`
   sprowadza je do UTC, a XDM zachowuje strefę. Tryb 1.1: 41 115 / 41 661 (+210); pozostałe przypadki `Assert`
   czekają na fasetę `assertion`, alternatywy albo `xs:error`.
+- **11.4, krok 2, zrobione 2026-12-16.** Faseta `assertion` (część 2, 4.3.13): `internal/datatypes` dostaje
+  funkcję sprawdzającą (`Type.SetAssertions`), wołaną po pozostałych aspektach i dziedziczoną z nimi przy
+  restrykcji, więc faseta działa w elementach list i w wyborze aktywnego członka unii bez wiedzy pakietu
+  o XPath. Reprezentację XDM (`schema.XDMValue`) liczy jedno miejsce dla fasety i dla drzew asercji.
+  Przekroczenie limitu oceny oznacza błąd typu danych jako `Fatal`, żeby unia nie próbowała dalszych członków
+  i walidator zgłosił `ErrLimit`. W schemacie przekroczenie limitu (wartość domyślna z asercją) daje dziś błąd
+  schematu `cvc-assertions-valid`, nie `ErrLimit`. Tryb 1.1: 41 204 / 41 661 (+89).
 
 ## Plan etapów 11.3 i 11.4 (2026-12-15)
 

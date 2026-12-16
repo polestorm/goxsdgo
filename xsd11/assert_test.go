@@ -126,3 +126,45 @@ func TestAssertLimits(t *testing.T) {
 		}
 	}
 }
+
+// TestAssertionFacet: faseta xs:assertion typu prostego (część 2, 4.3.13): $value to wartość typowana bez
+// elementu kontekstu; asercje przechodzą na typ pochodny; działa dla elementów list, w wyborze członka unii, dla
+// atrybutów i w restrykcji treści prostej; '.' to błąd dynamiczny, więc asercja jest fałszywa.
+// REQ: VER-025
+func TestAssertionFacet(t *testing.T) {
+	set := compile(t, `<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+	<xs:simpleType name="even"><xs:restriction base="xs:integer"><xs:assertion test="$value mod 2 eq 0"/></xs:restriction></xs:simpleType>
+	<xs:simpleType name="small-even"><xs:restriction base="even"><xs:assertion test="$value lt 10"/></xs:restriction></xs:simpleType>
+	<xs:simpleType name="evens"><xs:list itemType="even"/></xs:simpleType>
+	<xs:simpleType name="pair"><xs:restriction base="evens"><xs:assertion test="count($value) eq 2"/></xs:restriction></xs:simpleType>
+	<xs:simpleType name="u"><xs:union memberTypes="even xs:string"/></xs:simpleType>
+	<xs:simpleType name="dot"><xs:restriction base="xs:string"><xs:assertion test=". eq 'a'"/></xs:restriction></xs:simpleType>
+	<xs:element name="s" type="small-even"/>
+	<xs:element name="p" type="pair"/>
+	<xs:element name="d" type="dot"/>
+	<xs:element name="u"><xs:complexType><xs:simpleContent><xs:extension base="u">
+		<xs:attribute name="a" type="even"/><xs:assert test="if (@a) then $value instance of xs:integer else true()"/>
+	</xs:extension></xs:simpleContent></xs:complexType></xs:element>
+	<xs:complexType name="money"><xs:simpleContent><xs:extension base="xs:decimal"/></xs:simpleContent></xs:complexType>
+	<xs:element name="m"><xs:complexType><xs:simpleContent><xs:restriction base="money">
+		<xs:assertion test="$value ge 0"/></xs:restriction></xs:simpleContent></xs:complexType></xs:element>
+	</xs:schema>`)
+	for _, c := range []struct{ doc, want string }{
+		{`<s>4</s>`, ""},
+		{`<s>3</s>`, "cvc-assertions-valid"},
+		{`<s>12</s>`, "cvc-assertions-valid"},
+		{`<p>2 4</p>`, ""},
+		{`<p>2 3</p>`, "cvc-assertions-valid"}, // element listy narusza asercję typu elementu (kod przyczyny)
+		{`<p>2 4 6</p>`, "cvc-assertions-valid"},
+		{`<d>a</d>`, "cvc-assertions-valid"},
+		{`<u a="2">4</u>`, ""},
+		{`<u a="2">3</u>`, "cvc-assertion"},                      // 3 nie jest parzyste: aktywnym członkiem unii jest xs:string
+		{`<u a="3">x</u>`, "cvc-assertions-valid cvc-assertion"}, // element błędny: $value pusty (3.13.4.1, 2.3.2)
+		{`<m>1.5</m>`, ""},
+		{`<m>-1</m>`, "cvc-assertions-valid"},
+	} {
+		if got := codes(t, set, c.doc); got != c.want {
+			t.Errorf("%s: %q, want %q", c.doc, got, c.want)
+		}
+	}
+}

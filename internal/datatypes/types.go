@@ -141,7 +141,10 @@ type facets struct {
 	enumLexical                    []string
 	minInc, minExc, maxInc, maxExc Value
 	totalDigits, fractionDigits    uint64
-	explicitTimezone               Timezone
+	// assert to faseta assertions (XSD 1.1, część 2, 4.3.13): wszystkie asercje typu, także odziedziczone.
+	// Pakiet nie ma silnika XPath; funkcję ustawia SetAssertions, a typ pochodny dziedziczy ją z aspektami.
+	assert           AssertFunc
+	explicitTimezone Timezone
 }
 
 func (f facets) clone() facets {
@@ -653,6 +656,22 @@ func (t *Type) Normalize(s string) string {
 	return normalize(s, t.f.whiteSpace)
 }
 
+// AssertFunc sprawdza fasetę assertions dla poprawnej wartości v zapisanej jako lexical (po normalizacji
+// białych znaków); nil znaczy, że wartość ją spełnia.
+type AssertFunc func(v Value, lexical string, ctx *Context) *Error
+
+// SetAssertions ustawia fasetę assertions typu: f sprawdza wszystkie jego asercje, także typu bazowego.
+// Wołający ustawia ją zaraz po Restrict, zanim z typu powstaną typy pochodne.
+func (t *Type) SetAssertions(f AssertFunc) { t.f.assert = f }
+
+// checkAssert sprawdza fasetę assertions jako ostatni aspekt.
+func (t *Type) checkAssert(v Value, n string, ctx *Context) *Error {
+	if t.f.assert == nil {
+		return nil
+	}
+	return t.f.assert(v, n, ctx)
+}
+
 func (t *Type) validate(s string, ctx *Context) (Value, string, *Error) {
 	switch t.variety {
 	case List:
@@ -668,11 +687,14 @@ func (t *Type) validate(s string, ctx *Context) (Value, string, *Error) {
 		for i, it := range items {
 			v, _, err := t.item.validate(it, ctx)
 			if err != nil {
-				return nil, n, &Error{Code: CodeDatatypeList, Value: n, Detail: fmt.Sprintf("item %d", i+1), Cause: err}
+				return nil, n, &Error{Code: CodeDatatypeList, Value: n, Detail: fmt.Sprintf("item %d", i+1), Cause: err, Fatal: err.Fatal}
 			}
 			list[i] = v
 		}
 		if err := t.checkValueFacets(list, n, true); err != nil {
+			return nil, n, err
+		}
+		if err := t.checkAssert(list, n, ctx); err != nil {
 			return nil, n, err
 		}
 		return list, n, nil
@@ -680,12 +702,18 @@ func (t *Type) validate(s string, ctx *Context) (Value, string, *Error) {
 		for _, m := range t.members {
 			v, n, err := m.validate(s, ctx)
 			if err != nil {
+				if err.Fatal {
+					return nil, n, err
+				}
 				continue
 			}
 			if err := t.checkPatterns(n, namesOf(ctx)); err != nil {
 				return nil, n, err
 			}
 			if err := t.checkValueFacets(v, n, true); err != nil {
+				return nil, n, err
+			}
+			if err := t.checkAssert(v, n, ctx); err != nil {
 				return nil, n, err
 			}
 			return v, n, nil
@@ -701,6 +729,9 @@ func (t *Type) validate(s string, ctx *Context) (Value, string, *Error) {
 		return nil, n, &Error{Code: CodeDatatypeAtomic, Value: n, Detail: "not a valid " + t.describe()}
 	}
 	if err := t.checkValueFacets(v, n, true); err != nil {
+		return nil, n, err
+	}
+	if err := t.checkAssert(v, n, ctx); err != nil {
 		return nil, n, err
 	}
 	return v, n, nil

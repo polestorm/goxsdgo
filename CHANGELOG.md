@@ -15,6 +15,12 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
 
 ## Unreleased
 
+- **Class 2.** XSD 1.1 mode, stage 11.4, step 2 (ADR 0016): the assertion facet (`xs:assertion`) on simple types
+  of every variety and on simple content restrictions. `$value` is the typed value of the checked value under the
+  type, with no context item; the facet applies wherever the type does, including list items and the choice of a
+  union's member. New code `cvc-assertions-valid`; an evaluation over `MaxXPathSteps` is `ErrLimit`. XSD 1.0 mode
+  is unchanged. The W3C suite in 1.1 mode: 41,204 of 41,661 (+89). VER-002, VER-025.
+
 - **Class 2.** XSD 1.1 mode, stage 11.4, step 1 (ADR 0016): assertions on complex types (`xs:assert`). The core
   module still has no XPath engine: the new package `xsd/xpath` is the interface, and the new module
   `github.com/polestorm/goxsdgo/xsd11` implements it on goxpath3go v0.1.0; a caller passes

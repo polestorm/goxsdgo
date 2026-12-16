@@ -73,7 +73,9 @@ type SimpleType struct {
 	Final   DerivationSet
 	// Builtin: typ wbudowany z przestrzeni XSD (anySimpleType i 44 typy z części 2).
 	Builtin bool
-	Pos     Position
+	// Assertions to wartość fasety assertions (XSD 1.1, część 2, 4.3.13): asercje bazy, potem własne.
+	Assertions []*Assertion
+	Pos        Position
 }
 
 func (t *SimpleType) TypeName() QName { return t.Name }

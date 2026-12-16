@@ -1,8 +1,11 @@
 package schema
 
 import (
+	"context"
+	"errors"
 	"strings"
 
+	"github.com/polestorm/goxsdgo/internal/datatypes"
 	"github.com/polestorm/goxsdgo/xsd/xpath"
 )
 
@@ -125,4 +128,121 @@ func abbreviateXPath(s string) string {
 		return s[:77] + "..."
 	}
 	return s
+}
+
+// buildAssertionFacet ustala fasetę assertions typu prostego st, restrykcji base w elemencie k (część 2,
+// 4.3.13.2): asercje bazy, potem własne xs:assertion. Typ bez własnych asercji dziedziczy funkcję sprawdzającą
+// bazy razem z aspektami (datatypes.Restrict).
+func (l *loader) buildAssertionFacet(k *node, st, base *SimpleType) {
+	own := l.assertions(k, "assertion")
+	if len(own) == 0 {
+		st.Assertions = base.Assertions
+		return
+	}
+	all := append(base.Assertions[:len(base.Assertions):len(base.Assertions)], own...)
+	st.Assertions = all
+	st.DT.SetAssertions(assertionFacet(st, all))
+}
+
+// assertionFacet sprawdza wartość według asercji (Assertions Valid, część 2, 4.3.13.3): każda ma dać prawdę
+// bez błędu, z $value równym reprezentacji XDM wartości względem st i bez elementu kontekstu. Błąd oceny trafia
+// do Cause, żeby walidator rozpoznał przekroczenie limitu (xpath.ErrLimit).
+func assertionFacet(st *SimpleType, all []*Assertion) datatypes.AssertFunc {
+	return func(v datatypes.Value, lex string, ctx *datatypes.Context) *datatypes.Error {
+		value, ok := XDMValue(st, v, lex, ctx)
+		if !ok {
+			return &datatypes.Error{Code: datatypes.CodeAssertions, Value: lex, Facet: "assertion", Detail: "the value has no XDM representation"}
+		}
+		steps := 0
+		if ctx != nil {
+			steps = max(ctx.XPathSteps, 0)
+		}
+		for _, a := range all {
+			if a.Expr == nil {
+				continue
+			}
+			ok, err := a.Expr.Evaluate(context.Background(), nil, value, xpath.Limits{MaxSteps: steps})
+			if ok && err == nil {
+				continue
+			}
+			return &datatypes.Error{Code: datatypes.CodeAssertions, Value: lex, Facet: "assertion", Detail: a.Test, Cause: err,
+				Fatal: errors.Is(err, xpath.ErrLimit)}
+		}
+		return nil
+	}
+}
+
+// XDMValue zwraca reprezentację XDM poprawnej wartości v typu prostego st zapisanej jako lex (część 2,
+// 4.3.13.3): typ atomowy daje jedną wartość najbliższego typu wbudowanego, lista wartości swoich elementów, unia
+// wartość aktywnego członka (pierwszego, który przyjmuje lex). Drugi wynik false: unia bez aktywnego członka.
+// Wartość idzie w postaci kanonicznej, z wyjątkiem dateTime i time, które pakiet datatypes sprowadza do UTC,
+// a XDM zachowuje ich strefę: te idą w postaci z dokumentu.
+func XDMValue(st *SimpleType, v datatypes.Value, lex string, ctx *datatypes.Context) ([]xpath.Atomic, bool) {
+	if st == nil || st.DT == nil {
+		return nil, true
+	}
+	switch st.DT.Variety() {
+	case datatypes.List:
+		lst, _ := v.(datatypes.ListValue)
+		if st.Item == nil {
+			return nil, true
+		}
+		items := strings.Fields(lex)
+		if len(items) != len(lst) {
+			items = nil
+		}
+		out := make([]xpath.Atomic, 0, len(lst))
+		for i, it := range lst {
+			l := ""
+			if items != nil {
+				l = items[i]
+			}
+			x, ok := XDMValue(st.Item, it, l, ctx)
+			if !ok {
+				return nil, false
+			}
+			out = append(out, x...)
+		}
+		return out, true
+	case datatypes.Union:
+		if lex == "" {
+			lex = datatypes.Canonical(v)
+		}
+		for _, m := range st.Members {
+			if m.DT == nil {
+				continue
+			}
+			if mv, err := m.DT.Validate(lex, ctx); err == nil {
+				return XDMValue(m, mv, lex, ctx)
+			}
+		}
+		return nil, false
+	}
+	name := BuiltinName(st)
+	switch name {
+	case "anySimpleType", "anyAtomicType":
+		if lex == "" {
+			lex = datatypes.Canonical(v)
+		}
+		return []xpath.Atomic{{Type: "untypedAtomic", Lexical: lex}}, true
+	}
+	if q, ok := v.(datatypes.QNameValue); ok {
+		return []xpath.Atomic{{Type: name, Lexical: q.Local, Namespace: q.Namespace}}, true
+	}
+	if k := v.Kind(); (k == datatypes.KindDateTime || k == datatypes.KindTime) && lex != "" {
+		return []xpath.Atomic{{Type: name, Lexical: strings.TrimSpace(lex)}}, true
+	}
+	return []xpath.Atomic{{Type: name, Lexical: st.DT.Canonical(v)}}, true
+}
+
+// BuiltinName to nazwa najbliższego typu wbudowanego, z którego st jest wyprowadzony.
+func BuiltinName(st *SimpleType) string {
+	for b := st; b != nil; {
+		if b.Builtin {
+			return b.Name.Local
+		}
+		next, _ := b.Base.(*SimpleType)
+		b = next
+	}
+	return "anySimpleType"
 }
