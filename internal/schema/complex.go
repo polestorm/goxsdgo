@@ -191,6 +191,7 @@ func (l *loader) buildComplexContent(der *node, ct *ComplexType, base *ComplexTy
 			}
 		}
 	}
+	explicitEmpty := empty
 	if empty && mixed {
 		eff = &Particle{MinOccurs: 1, MaxOccurs: 1, Term: &ModelGroup{Compositor: CompositorSequence, Pos: der.pos()}, Pos: der.pos()}
 		empty = false
@@ -221,10 +222,25 @@ func (l *loader) buildComplexContent(der *node, ct *ComplexType, base *ComplexTy
 		ct.Content, ct.Particle = kind, eff
 	default:
 		ct.Content = kind
-		ct.Particle = &Particle{MinOccurs: 1, MaxOccurs: 1, Pos: der.pos(), Term: &ModelGroup{Compositor: CompositorSequence,
-			Particles: []*Particle{base.Particle, eff}, Pos: der.pos()}}
-		if isAll(base.Particle) || isAll(eff) {
-			l.errorf(CodeAllLimited+".1.2", der.pos(), "an all group cannot be part of a sequence created by extension")
+		switch {
+		case l.cfg.XSD11 && isAll(base.Particle) && explicitEmpty:
+			// XSD 1.1 (3.4.2.3.3 punkt 4.2.3.1): treść mieszana bez cząstki zostawia grupę all bazy.
+			ct.Particle = base.Particle
+		case l.cfg.XSD11 && isAll(base.Particle) && isAll(eff):
+			// XSD 1.1 (punkt 4.2.3.2): all rozszerzone przez all to jedna grupa all z cząstkami bazy i nowymi.
+			if eff.MinOccurs != base.Particle.MinOccurs { // Particle Valid (Extension) 3.1 (3.9.6.2)
+				l.errorf(CodeExtends+".1.4.3.2.2.2", eff.Pos, "an all group extending the all group of %s must have the same minOccurs", typeLabel(base))
+			}
+			bg, eg := base.Particle.Term.(*ModelGroup), eff.Term.(*ModelGroup)
+			ps := append(append([]*Particle{}, bg.Particles...), eg.Particles...)
+			ct.Particle = &Particle{MinOccurs: eff.MinOccurs, MaxOccurs: 1, Pos: eff.Pos,
+				Term: &ModelGroup{Compositor: CompositorAll, Particles: ps, Pos: eg.Pos}}
+		default:
+			ct.Particle = &Particle{MinOccurs: 1, MaxOccurs: 1, Pos: der.pos(), Term: &ModelGroup{Compositor: CompositorSequence,
+				Particles: []*Particle{base.Particle, eff}, Pos: der.pos()}}
+			if isAll(base.Particle) || isAll(eff) {
+				l.errorf(CodeAllLimited+".1.2", der.pos(), "an all group cannot be part of a sequence created by extension")
+			}
 		}
 		if base.Content != kind {
 			l.errorf(CodeExtends+".1.4.3.2.2.1", der.pos(), "extension must keep the content of %s mixed or element-only, as it is", typeLabel(base))

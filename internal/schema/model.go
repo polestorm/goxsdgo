@@ -268,11 +268,13 @@ func (m *ContentModel) setWildcardContext(globals map[QName]*ElementDecl) {
 	}
 }
 
-// allModel to grupa all (3.8): każdy element najwyżej raz, w dowolnej kolejności.
+// allModel to grupa all (3.8): cząstki w dowolnej kolejności, każda tyle razy, ile pozwala jej liczność (w XSD 1.0
+// najwyżej raz). XSD 1.1 dopuszcza też symbole wieloznaczne i zagnieżdżone grupy all (spłaszczone).
 type allModel struct {
 	min    int64
 	leaves []*cmNode
 	byName map[QName]int
+	wilds  []int // pozycje symboli wieloznacznych w leaves (XSD 1.1)
 }
 
 // compileModel buduje automat dla cząstki p (nil: treść pusta). subst to grupy podstawienia schematu.
@@ -284,12 +286,23 @@ func compileModel(p *Particle, subst map[*ElementDecl][]*ElementDecl) *ContentMo
 	}
 	if g, ok := p.Term.(*ModelGroup); ok && g.Compositor == CompositorAll {
 		a := &allModel{min: p.MinOccurs, byName: map[QName]int{}}
-		for _, k := range g.Particles {
-			if n := m.leaf(k, subst); n != nil {
-				a.leaves = append(a.leaves, n)
+		var add func(g *ModelGroup)
+		add = func(g *ModelGroup) {
+			for _, k := range g.Particles {
+				if sub, ok := k.Term.(*ModelGroup); ok && sub.Compositor == CompositorAll {
+					add(sub) // XSD 1.1: grupa all w grupie all (minOccurs = maxOccurs = 1)
+					continue
+				}
+				if n := m.leaf(k, subst); n != nil {
+					a.leaves = append(a.leaves, n)
+				}
 			}
 		}
+		add(g)
 		for i, n := range a.leaves {
+			if n.kind == cmWildcard {
+				a.wilds = append(a.wilds, i)
+			}
 			for _, e := range n.members {
 				if _, dup := a.byName[e.Name]; !dup {
 					a.byName[e.Name] = i
@@ -679,6 +692,9 @@ func (m *ContentModel) checkUPA() *upaConflict {
 	if m.all != nil {
 		for i, a := range m.all.leaves {
 			for _, b := range m.all.leaves[i+1:] {
+				if m.elementWins && a.kind != b.kind {
+					continue // XSD 1.1 (3.8.6.4): element konkuruje z symbolem wieloznacznym i wygrywa
+				}
 				if name, ok := labelsOverlap(a, b); ok {
 					return &upaConflict{a, b, name}
 				}
@@ -979,18 +995,24 @@ type Matcher struct {
 	started bool
 	configs []config
 	next    []config
-	used    []bool // grupa all
+	counts  []int64 // grupa all: liczba dzieci przypisanych każdej cząstce
 	any     bool
 	// Overflow: przekroczono MaxConfigurations (Step zwraca wtedy false). Dziecka nie należy wtedy uznawać za
 	// błędne według rekomendacji, tylko zgłosić przekroczenie limitu.
 	Overflow bool
 }
 
+// allRoom mówi, czy cząstka i grupy all może przyjąć jeszcze jedno dziecko.
+func (mt *Matcher) allRoom(i int) bool {
+	mx := mt.m.all.leaves[i].max
+	return mx == Unbounded || mt.counts[i] < mx
+}
+
 // NewMatcher zaczyna dopasowanie dzieci jednego elementu.
 func (m *ContentModel) NewMatcher() *Matcher {
 	mt := &Matcher{m: m}
 	if m.all != nil {
-		mt.used = make([]bool, len(m.all.leaves))
+		mt.counts = make([]int64, len(m.all.leaves))
 	}
 	return mt
 }
@@ -1000,14 +1022,23 @@ func (m *ContentModel) NewMatcher() *Matcher {
 func (mt *Matcher) Step(name QName) (Match, bool) {
 	m := mt.m
 	if m.all != nil {
-		i, ok := m.all.byName[name]
-		if !ok || mt.used[i] {
-			return Match{}, false
+		if i, ok := m.all.byName[name]; ok && mt.allRoom(i) {
+			mt.counts[i]++
+			mt.any = true
+			lf := m.all.leaves[i]
+			return Match{Particle: lf.particle, Element: memberNamed(lf, name)}, true
 		}
-		mt.used[i] = true
-		mt.any = true
-		lf := m.all.leaves[i]
-		return Match{Particle: lf.particle, Element: memberNamed(lf, name)}, true
+		// XSD 1.1: element bez wolnej cząstki elementu może trafić do symbolu wieloznacznego (element wygrywa
+		// z symbolem, 3.8.6.4).
+		for _, i := range m.all.wilds {
+			lf := m.all.leaves[i]
+			if mt.allRoom(i) && m.wildAllows(lf.wild, name) {
+				mt.counts[i]++
+				mt.any = true
+				return Match{Particle: lf.particle, Wildcard: lf.wild}, true
+			}
+		}
+		return Match{}, false
 	}
 	if m.root == nil {
 		return Match{}, false
@@ -1138,7 +1169,7 @@ func (mt *Matcher) Accepting() bool {
 			return m.nullable
 		}
 		for i, lf := range m.all.leaves {
-			if lf.min > 0 && !mt.used[i] {
+			if mt.counts[i] < lf.min {
 				return false
 			}
 		}
@@ -1187,7 +1218,7 @@ func (mt *Matcher) Expected() []Expectation {
 	}
 	if m.all != nil {
 		for i, lf := range m.all.leaves {
-			if !mt.used[i] {
+			if mt.allRoom(i) {
 				addLeaf(lf)
 			}
 		}

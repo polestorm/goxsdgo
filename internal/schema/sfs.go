@@ -154,6 +154,10 @@ var sfs11Overrides = map[string]*sfsContext{
 	"simpleRestriction": {content: "annotation?(simpleType?" + facetNames11 + "*)?(attribute|attributeGroup)*anyAttribute?", attrs: attrs("base", akQName), required: []string{"base"}},
 	"stRestriction":     {content: "annotation?simpleType?" + facetNames11 + "*", attrs: attrs("base", akQName)},
 	"explicitTimezone":  {content: "annotation?", attrs: attrs("value", akTimezone, "fixed", akBoolean), required: []string{"value"}},
+	// xs:all w XSD 1.1 (dodatek A, allModel): elementy, symbole wieloznaczne i odwołania do grup z liczbą 1.
+	"all":         {content: "annotation?(element|any|group)*", attrs: attrs("minOccurs", akZeroOne, "maxOccurs", akZeroOneNNI)},
+	"namedAll":    {content: "annotation?(element|any|group)*", attrs: attrs()},
+	"allGroupRef": {content: "annotation?", attrs: attrs("ref", akQName, "minOccurs", akOne, "maxOccurs", akOne), required: []string{"ref"}},
 	"any": {content: "annotation?", attrs: attrs("namespace", akNamespaceList, "notNamespace", akNotNamespace, "notQName", akNotQName,
 		"processContents", akProcessContents, "minOccurs", akNonNegInt, "maxOccurs", akAllNNI)},
 	"anyAttribute": {content: "annotation?", attrs: attrs("namespace", akNamespaceList, "notNamespace", akNotNamespace, "notQName", akNotQNameA,
@@ -245,7 +249,9 @@ func contextOf(n *node) string {
 		case "schema":
 			return "topElement"
 		case "all":
-			return "allElement"
+			if !n.doc.xsd11 { // XSD 1.1 (dodatek A, allModel): element w all to zwykły localElement
+				return "allElement"
+			}
 		}
 		return "localElement"
 	case "attribute":
@@ -266,6 +272,9 @@ func contextOf(n *node) string {
 	case "group":
 		if topLevel {
 			return "namedGroup"
+		}
+		if p == "all" && n.doc.xsd11 {
+			return "allGroupRef"
 		}
 		return "groupRef"
 	case "attributeGroup":

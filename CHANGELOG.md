@@ -15,6 +15,15 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
 
 ## Unreleased
 
+- **Class 2.** XSD 1.1 mode, stage 11.3, step 2 (ADR 0016): `xs:all` of XSD 1.1. Element particles with any
+  `minOccurs` and `maxOccurs`, wildcards and references to `all` groups inside `xs:all` (new codes
+  `cos-all-limited.1.3` and `cos-all-limited.2`); an element whose element particle is used up or missing can match a
+  wildcard. A type with `xs:all` extended by `xs:all` gets one `all` group with the same `minOccurs` (new code
+  `cos-ct-extends.1.4.3.2.2.2`); mixed content without a particle keeps the `all` group of the base. Matching stays
+  linear (`TestPathological`). XSD 1.0 mode is unchanged. The W3C suite in 1.1 mode: 40,617 of 41,661 (+114, −1:
+  wild069 passed only because `xs:any` in `xs:all` was a schema error; it needs the restriction rules of stage 11.5).
+  VER-016.
+
 - **Class 2.** XSD 1.1 mode, stage 11.3, step 1 (ADR 0016): wildcards of XSD 1.1 (Part 1, 3.10). `notNamespace`
   (a "not" constraint with a set of namespaces), `notQName` with QNames, `##defined` and `##definedSibling`, the new
   codes `src-wildcard` (`namespace` together with `notNamespace`) and `w-props-correct` (a name in `notQName` outside

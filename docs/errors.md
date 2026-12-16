@@ -16,7 +16,7 @@ i może się zmieniać, a do tłumaczenia służy kod i parametry.
 - **Źródło**: `goxsdgo` — kod emituje walidator; `goxmlgo` — kod czytnika XML `github.com/polestorm/goxmlgo/xmlreader`
   (ADR 0014), przekazany przez walidator bez zmian; jego opis i reguła są też w `docs/errors.md` goxmlgo.
 
-Kodów: 241 (schema 147, document 81, limit 13); własnych 43; z odpowiednikiem libxml2 228.
+Kodów: 244 (schema 150, document 81, limit 13); własnych 43; z odpowiednikiem libxml2 231.
 
 ## Błędy dokumentu
 
@@ -118,6 +118,8 @@ Kodów: 241 (schema 147, document 81, limit 13); własnych 43; z odpowiednikiem 
 | `c-props-correct.2` | goxsdgo | [XSD 1 3.11.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#c-props-correct) | Document | 3080 (observed 3/3) | A keyref has a different number of fields than the key it refers to. |
 | `c-selector-xpath` | goxsdgo | [XSD 1 3.11.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#c-selector-xpath) | Document | 3037 (observed 25/25) | A selector XPath is not in the restricted XPath subset. |
 | `cos-all-limited.1.2` | goxsdgo | [XSD 1 3.8.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cos-all-limited) | Document | 3091 (observed 13/13) | An all group in a place where it is not allowed, or with maxOccurs other than 1. |
+| `cos-all-limited.1.3` | goxsdgo | [XSD 1.1/1 3.8.6.2](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#cos-all-limited) | Document | 3091 (assigned like cos-all-limited.1.2 (Version11 only; libxml2 has no XSD 1.1)) | An all group inside an all group does not have minOccurs and maxOccurs 1 (XSD 1.1 mode only). |
+| `cos-all-limited.2` | goxsdgo | [XSD 1.1/1 3.8.6.2](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#cos-all-limited) | Document | 3091 (assigned like cos-all-limited.1.2 (Version11 only; libxml2 has no XSD 1.1)) | A group reference inside an all group refers to a sequence or choice (XSD 1.1 mode only). |
 | `cos-applicable-facets` | goxsdgo | [XSD 2 4.1.5](https://www.w3.org/TR/2004/REC-xmlschema-2-20041028/#cos-applicable-facets) | Document | 3029 (observed 15/25) | A facet that does not apply to the base type. |
 | `cos-aw-union` | goxsdgo | [XSD 1 3.10.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cos-aw-union) | Document | 1794 (observed 1/1) | The union of attribute wildcards is not expressible. |
 | `cos-ct-extends.1.1` | goxsdgo | [XSD 1 3.4.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cos-ct-extends) | Document | 3063 (observed 8/8) | The base type of an extension has extension in its final. |
@@ -125,6 +127,7 @@ Kodów: 241 (schema 147, document 81, limit 13); własnych 43; z odpowiednikiem 
 | `cos-ct-extends.1.4` | goxsdgo | [XSD 1 3.4.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cos-ct-extends) | Document | 3063 (observed 2/2) | Complex content extends a type with simple content. |
 | `cos-ct-extends.1.4.1` | goxsdgo | [XSD 1 3.4.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cos-ct-extends) | Document | 3063 (assigned like cos-ct-extends.1.1) | An extension changes the simple content type of its base. |
 | `cos-ct-extends.1.4.3.2.2.1` | goxsdgo | [XSD 1 3.4.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cos-ct-extends) | Document | 3063 (observed 6/6) | An extension changes mixed or element-only content of its base. |
+| `cos-ct-extends.1.4.3.2.2.2` | goxsdgo | [XSD 1.1/1 3.4.6.2](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#cos-ct-extends) | Document | 3063 (assigned like cos-ct-extends.1.1 (Version11 only; libxml2 has no XSD 1.1)) | An all group extends the all group of the base with a different minOccurs (XSD 1.1 mode only). |
 | `cos-ct-extends.2.2` | goxsdgo | [XSD 1 3.4.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cos-ct-extends) | Document | 3063 (assigned like cos-ct-extends.1.1) | The simple base type of an extension has extension in its final. |
 | `cos-element-consistent` | goxsdgo | [XSD 1 3.8.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cos-element-consistent) | Document | 3070 (assigned like cos-nonambig) | A content model declares the same element name with different types (Element Declarations Consistent). |
 | `cos-list-of-atomic` | goxsdgo | [XSD 2 4.1.5](https://www.w3.org/TR/2004/REC-xmlschema-2-20041028/#cos-list-of-atomic) | Document | 3015 (assigned like cos-st-restricts.2.1) | The item type of a list is not atomic or a union of atomic types. |

@@ -213,6 +213,15 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   podstawienia, „implicitly contained”). Kody `src-wildcard` i `w-props-correct`; VER-015. Tryb 1.1: 40 504 / 41 661
   (+246), tryb 1.0 bez zmian, szybkość bez różnicy. Z przypadków ze schematami z `notQName` albo `notNamespace`
   zostało 13, wszystkie z `xs:any` w `xs:all` (krok 2) albo z `openContent` (krok 3).
+- **11.3, krok 2, zrobione 2026-12-16.** `xs:all` z XSD 1.1: dopasowanie liczy dzieci każdej cząstki (licznik
+  zamiast znacznika „użyta”, w 1.0 liczności są najwyżej 1, więc wynik się nie zmienia), symbole wieloznaczne
+  dostają element, gdy cząstka elementu jest wyczerpana albo jej nie ma (element wygrywa z symbolem, jak w UPA
+  z 11.1), zagnieżdżone grupy all są spłaszczane. Rozszerzenie all przez all według 3.4.2.3.3 (4.2.3.1–4.2.3.2)
+  i Particle Valid (Extension) 3.1 (all313). Kody `cos-all-limited.1.3`, `cos-all-limited.2`,
+  `cos-ct-extends.1.4.3.2.2.2`; VER-016. Tryb 1.1: 40 617 / 41 661 (+114, −1). wild069 przestał przechodzić: był
+  zaliczony, bo `xs:any` w `xs:all` było błędem schematu, a właściwy powód to niepoprawna restrykcja, którą sprawdzi
+  restrykcja semantyczna z 11.5. Z tej samej przyczyny nie przechodzi 16 innych przypadków z `xs:all`
+  (all201–all237, wild049, wild050, particlesS002, schL5).
 
 ## Plan etapów 11.3 i 11.4 (2026-12-15)
 

@@ -14,6 +14,8 @@ const (
 	nested particlePlace = iota
 	contentTop
 	groupDefTop
+	// inAll: cząstka w grupie all (XSD 1.1, All Group Limited 1.3 i 2).
+	inAll
 )
 
 // occurs czyta minOccurs i maxOccurs (domyślnie 1). Liczby większe niż int64 obcinamy do math.MaxInt64.
@@ -85,8 +87,11 @@ func (l *loader) buildParticle(n *node, scope *ComplexType, place particlePlace)
 		l.ensure(df)
 		g := df.comp.(*ModelGroupDef).Group
 		p.Term = g
-		if g.Compositor == CompositorAll {
+		switch {
+		case g.Compositor == CompositorAll:
 			l.checkAllPlace(n, p, place)
+		case place == inAll:
+			l.errorf(CodeAllLimited+".2", n.pos(), "a group in an all group must itself be an all group")
 		}
 		return p
 	case "all", "choice", "sequence":
@@ -105,8 +110,12 @@ func (l *loader) buildParticle(n *node, scope *ComplexType, place particlePlace)
 		case "choice":
 			g.Compositor = CompositorChoice
 		}
+		kidPlace := nested
+		if g.Compositor == CompositorAll && n.doc.xsd11 {
+			kidPlace = inAll
+		}
 		for _, k := range n.xsdKids() {
-			if c := l.buildParticle(k, scope, nested); c != nil {
+			if c := l.buildParticle(k, scope, kidPlace); c != nil {
 				g.Particles = append(g.Particles, c)
 			}
 		}
@@ -120,6 +129,10 @@ func (l *loader) buildParticle(n *node, scope *ComplexType, place particlePlace)
 // albo jako grupa modelu definicji grupy.
 func (l *loader) checkAllPlace(n *node, p *Particle, place particlePlace) {
 	switch {
+	case place == inAll:
+		if p.MinOccurs != 1 || p.MaxOccurs != 1 {
+			l.errorf(CodeAllLimited+".1.3", n.pos(), "an all group inside an all group must have minOccurs and maxOccurs 1")
+		}
 	case place == nested:
 		l.errorf(CodeAllLimited+".1.2", n.pos(), "an all group may only be the whole content model of a type or a named group")
 	case place == contentTop && p.MaxOccurs != 1:

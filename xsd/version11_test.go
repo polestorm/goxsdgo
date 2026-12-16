@@ -355,3 +355,71 @@ func TestVersion11Wildcards(t *testing.T) {
 		})
 	}
 }
+
+// TestVersion11All sprawdza grupę all z XSD 1.1 (część 1, 3.8, 3.4.2.3.3, 3.9.6.2; etap 11.3): liczności cząstek
+// większe od 1, symbole wieloznaczne i odwołania do grup all w all, rozszerzenie all przez all (ten sam
+// minOccurs) i treść mieszaną bez cząstki przy bazie z all. W trybie 1.0 te schematy są błędne.
+// REQ: VER-016
+func TestVersion11All(t *testing.T) {
+	cases := []struct {
+		name, schema, doc, want10, want11 string
+	}{
+		{"maxOccurs above 1", `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:complexType><xs:all>
+			<xs:element name="a" maxOccurs="3"/><xs:element name="b"/></xs:all></xs:complexType></xs:element></xs:schema>`,
+			`<r><a/><b/><a/><a/></r>`, "sfs-attribute-value", "ok"},
+		{"maxOccurs exceeded", `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:complexType><xs:all>
+			<xs:element name="a" maxOccurs="2"/><xs:element name="b"/></xs:all></xs:complexType></xs:element></xs:schema>`,
+			`<r><a/><b/><a/><a/></r>`, "sfs-attribute-value", "cvc-complex-type.2.4"},
+		{"minOccurs above 1", `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:complexType><xs:all>
+			<xs:element name="a" minOccurs="2" maxOccurs="2"/><xs:element name="b"/></xs:all></xs:complexType></xs:element></xs:schema>`,
+			`<r><a/><b/></r>`, "sfs-attribute-value", "cvc-complex-type.2.4"},
+		{"wildcard", `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:complexType><xs:all>
+			<xs:element name="a"/><xs:any processContents="skip" maxOccurs="2"/></xs:all></xs:complexType></xs:element></xs:schema>`,
+			`<r><x/><a/><y/></r>`, "sfs-content", "ok"},
+		{"element wins over wildcard", `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:complexType><xs:all>
+			<xs:element name="a" type="xs:int"/><xs:any processContents="skip"/></xs:all></xs:complexType></xs:element></xs:schema>`,
+			`<r><a>x</a><b/></r>`, "sfs-content", "cvc-datatype-valid.1.2.1"},
+		{"element exhausted goes to wildcard", `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:complexType><xs:all>
+			<xs:element name="a" type="xs:int"/><xs:any processContents="skip"/></xs:all></xs:complexType></xs:element></xs:schema>`,
+			`<r><a>1</a><a>x</a></r>`, "sfs-content", "ok"},
+		{"group reference", `<xs:schema ` + xsdNS + `><xs:group name="g"><xs:all><xs:element name="b"/></xs:all></xs:group>
+			<xs:element name="r"><xs:complexType><xs:all><xs:element name="a"/><xs:group ref="g"/></xs:all></xs:complexType></xs:element></xs:schema>`,
+			`<r><b/><a/></r>`, "sfs-content", "ok"},
+		{"group reference to a sequence", `<xs:schema ` + xsdNS + `><xs:group name="g"><xs:sequence><xs:element name="b"/></xs:sequence></xs:group>
+			<xs:element name="r"><xs:complexType><xs:all><xs:element name="a"/><xs:group ref="g"/></xs:all></xs:complexType></xs:element></xs:schema>`,
+			``, "sfs-content", "cos-all-limited.2"},
+		{"group reference with maxOccurs", `<xs:schema ` + xsdNS + `><xs:group name="g"><xs:all><xs:element name="b"/></xs:all></xs:group>
+			<xs:element name="r"><xs:complexType><xs:all><xs:element name="a"/><xs:group ref="g" maxOccurs="2"/></xs:all></xs:complexType></xs:element></xs:schema>`,
+			``, "sfs-content", "sfs-attribute-value"},
+		{"all extended by all", `<xs:schema ` + xsdNS + `>
+			<xs:complexType name="b"><xs:all><xs:element name="a"/></xs:all></xs:complexType>
+			<xs:element name="r"><xs:complexType><xs:complexContent><xs:extension base="b"><xs:all><xs:element name="c"/></xs:all>
+			</xs:extension></xs:complexContent></xs:complexType></xs:element></xs:schema>`, `<r><c/><a/></r>`, "cos-all-limited.1.2", "ok"},
+		{"all extended with other minOccurs", `<xs:schema ` + xsdNS + `>
+			<xs:complexType name="b"><xs:all><xs:element name="a"/></xs:all></xs:complexType>
+			<xs:element name="r"><xs:complexType><xs:complexContent><xs:extension base="b"><xs:all minOccurs="0"><xs:element name="c"/></xs:all>
+			</xs:extension></xs:complexContent></xs:complexType></xs:element></xs:schema>`, ``, "cos-all-limited.1.2", "cos-ct-extends.1.4.3.2.2.2"},
+		{"all extended by sequence", `<xs:schema ` + xsdNS + `>
+			<xs:complexType name="b"><xs:all><xs:element name="a"/></xs:all></xs:complexType>
+			<xs:element name="r"><xs:complexType><xs:complexContent><xs:extension base="b"><xs:sequence><xs:element name="c"/></xs:sequence>
+			</xs:extension></xs:complexContent></xs:complexType></xs:element></xs:schema>`, ``, "cos-all-limited.1.2", "cos-all-limited.1.2"},
+		{"mixed extension keeps all", `<xs:schema ` + xsdNS + `>
+			<xs:complexType name="b" mixed="true"><xs:all><xs:element name="a"/></xs:all></xs:complexType>
+			<xs:element name="r"><xs:complexType mixed="true"><xs:complexContent><xs:extension base="b"/>
+			</xs:complexContent></xs:complexType></xs:element></xs:schema>`, `<r>t<a/></r>`, "cos-all-limited.1.2", "ok"},
+		{"mixed extension with empty sequence", `<xs:schema ` + xsdNS + `>
+			<xs:complexType name="b" mixed="true"><xs:all><xs:element name="a"/></xs:all></xs:complexType>
+			<xs:element name="r"><xs:complexType><xs:complexContent mixed="true"><xs:extension base="b"><xs:sequence/></xs:extension>
+			</xs:complexContent></xs:complexType></xs:element></xs:schema>`, `<r>t<a/></r>`, "cos-all-limited.1.2", "ok"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := versionOutcome(t, Version10, c.schema, c.doc); got != c.want10 {
+				t.Errorf("Version10: got %s, want %s", got, c.want10)
+			}
+			if got := versionOutcome(t, Version11, c.schema, c.doc); got != c.want11 {
+				t.Errorf("Version11: got %s, want %s", got, c.want11)
+			}
+		})
+	}
+}

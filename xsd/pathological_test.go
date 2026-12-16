@@ -17,7 +17,7 @@ import (
 // symboli wieloznacznych, encje wewnętrzne. Każdy przypadek mierzy dwa rozmiary (n i 2n) i sprawdza, że czas rośnie
 // liniowo: iloraz czasów nie przekracza progu (2 to wzrost liniowy, 4 kwadratowy). Przypadki ponad limitem kończą
 // się błędem ErrLimit w ograniczonym czasie, nie paniką. Modele zawartości z setkami tysięcy powtórzeń bada też
-// internal/schema TestPathological. REQ: DET-001, DET-002, SAFE-003
+// internal/schema TestPathological. REQ: DET-001, DET-002, SAFE-003, VER-016
 func TestPathological(t *testing.T) {
 	const ratioLimit = 3.2
 	type row struct {
@@ -27,11 +27,12 @@ func TestPathological(t *testing.T) {
 		tSmall time.Duration
 	}
 	var rows []row
+	var cfg Config // wersja rekomendacji dla przypadku (Version11: grupa all z XSD 1.1)
 	linear := func(name string, n int, build func(n int) (schema, doc string)) {
 		t.Helper()
 		measure := func(n int) time.Duration {
 			schema, doc := build(n)
-			set, err := Compile(fstest.MapFS{"s.xsd": {Data: []byte(schema)}}, "s.xsd")
+			set, err := cfg.Compile(fstest.MapFS{"s.xsd": {Data: []byte(schema)}}, "s.xsd")
 			if err != nil {
 				t.Fatalf("%s: %v", name, err)
 			}
@@ -179,6 +180,24 @@ func TestPathological(t *testing.T) {
 
 	var b strings.Builder
 	fmt.Fprintf(&b, "%-48s %8s %10s %6s\n", "case", "n", "t(n)", "t(2n)/t(n)")
+	// XSD 1.1 (VER-016): grupa all z licznościami bez ograniczenia i symbolem wieloznacznym; każde dziecko to stała
+	// liczba sprawdzeń, niezależnie od liczby wcześniejszych dzieci.
+	cfg = Config{Version: Version11}
+	linear("XSD 1.1 all group with unbounded particles and a wildcard", 50000, func(n int) (string, string) {
+		var d strings.Builder
+		d.WriteString("<r>")
+		names := []string{"a", "b", "c", "d", "x"}
+		for i := 0; i < n; i++ {
+			d.WriteString("<" + names[i%len(names)] + "/>")
+		}
+		d.WriteString("</r>")
+		return xs + `<xs:element name="r"><xs:complexType><xs:all>
+			<xs:element name="a" maxOccurs="unbounded"/><xs:element name="b" maxOccurs="unbounded"/>
+			<xs:element name="c" minOccurs="0" maxOccurs="unbounded"/><xs:element name="d" maxOccurs="unbounded"/>
+			<xs:any namespace="##local" processContents="skip" maxOccurs="unbounded"/>
+			</xs:all></xs:complexType></xs:element></xs:schema>`, d.String()
+	})
+	cfg = Config{}
 	for _, r := range rows {
 		fmt.Fprintf(&b, "%-48s %8d %10v %6.2f\n", r.name, r.n, r.tSmall.Round(10*time.Microsecond), r.ratio)
 	}
