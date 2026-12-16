@@ -317,15 +317,16 @@ func (s *Set) Validate(r io.Reader) ([]Error, error) {
 }
 
 // ValidateDocument works like Validate; name is the path of the document in the schema's fsys, against which
-// relative xsi:schemaLocation hints are resolved (with Config.SchemaLocationHints). Without hints name is used
-// only in messages and may be empty.
+// relative xsi:schemaLocation hints are resolved (with Config.SchemaLocationHints). In XSD 1.1 mode name is also
+// the document's base URI for fn:base-uri in assertions and type alternatives. Otherwise name may be empty.
 func (s *Set) ValidateDocument(r io.Reader, name string) ([]Error, error) {
 	d := s.cfg.Document
 	opts := validate.Options{MaxErrors: s.cfg.MaxErrors, MaxIdentityEntries: s.cfg.MaxIdentityEntries,
 		MaxTextSize: d.MaxTextSize, Reader: xmlreader.Limits{MaxDepth: d.MaxDepth, MaxNameLength: d.MaxNameLength,
 			MaxAttributes: d.MaxAttributes, MaxTextSize: d.MaxTextSize, MaxEntityExpansion: d.MaxEntityExpansion,
 			MaxEntityDepth: d.MaxEntityDepth, MaxDTDSize: d.MaxDTDSize, MaxNamespaces: d.MaxNamespaces}, Names: s.cfg.names(),
-		AssertionNodes: d.MaxAssertionNodes, AssertionText: d.MaxAssertionText, XPathSteps: d.MaxXPathSteps}
+		AssertionNodes: d.MaxAssertionNodes, AssertionText: d.MaxAssertionText, XPathSteps: d.MaxXPathSteps,
+		BaseURI: name}
 	if f := s.cfg.OnValue; f != nil {
 		opts.OnValue = func(ev validate.ValueEvent) {
 			f(TypedValue{Path: ev.Path, Name: ev.Name, Attribute: ev.Attribute, Type: ev.Type, Builtin: ev.Builtin,

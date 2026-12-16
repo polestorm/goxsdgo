@@ -15,6 +15,11 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
 
 ## Unreleased
 
+- **Class 1.** XSD 1.1 mode, stage 11.4, step 5 (ADR 0016): `fn:base-uri` in assertions and type alternatives
+  returns the document name given to `Set.ValidateDocument`, adjusted by `xml:base`. The XPath interface changes
+  accordingly: `xpath.Engine.NewTree` takes `xpath.TreeOptions` (limits and the base URI); the package has not been
+  released yet. XSD 1.0 mode is unchanged. The W3C suite in 1.1 mode: 41,376 of 41,661 (+1). VER-026.
+
 - **Class 0.** XSD 1.1 mode, stage 11.4, step 4 (ADR 0016): fuzzers `FuzzCompile11` and `FuzzValidate11` in the
   module `xsd11` (seeds with assertions, the assertion facet, type alternatives and `xs:error`) and the benchmark
   `BenchmarkCost11`, which repeats the cost measurement of ADR 0016: on 100,000 elements, a type alternative adds

@@ -309,6 +309,12 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   fuzzerów puszczamy przy wydaniu (11.6): zadanie z `mkjob.sh` buduje pakiety modułu głównego, a `xsd11` to
   osobny moduł z zależnością od goxpath3go, więc wymaga katalogu `vendor/` w tym module. Kod `cvc-type-alternative`
   z planu okazał się zbędny: wybór typu nie ma własnego błędu (błąd testu to fałsz), a `xs:error` ma `xs-error-type`.
+- **11.4, krok 5, zrobione 2026-12-16.** `fn:base-uri`: nazwa dokumentu z `Set.ValidateDocument` jest adresem
+  bazowym dokumentu; walidator liczy adres bazowy każdego elementu przez `xml:base` (tylko ze schematem z XPath)
+  i podaje silnikowi adres rodzica korzenia drzewa (`xpath.TreeOptions.BaseURI`), a `xml:base` wewnątrz drzewa
+  rozwija goxpath3go. Względna nazwa zostaje względna. Zostaje `cta0022`: XSD 1.1 (3.13.4.1, pkt 9–10) wymaga
+  pustej domyślnej kolekcji, a goxpath3go v0.1.0 zgłasza dla `fn:collection()` błąd FODC0002; prośba o opcję
+  wysłana sesji goxpath3go 2026-12-16. Tryb 1.1: 41 376 / 41 661 (+1).
 
 ## Plan etapów 11.3 i 11.4 (2026-12-15)
 

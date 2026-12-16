@@ -49,6 +49,8 @@ type Options struct {
 	// AssertionNodes i AssertionText ograniczają kopie poddrzew dla asercji XSD 1.1 (wszystkie kopie dokumentu
 	// razem), XPathSteps pracę jednej ewaluacji. 0: wartości domyślne (Default*), ujemne: bez limitu.
 	AssertionNodes, AssertionText, XPathSteps int
+	// BaseURI to nazwa dokumentu, od której fn:base-uri liczy adres bazowy (XSD 1.1); pusta: brak.
+	BaseURI string
 	// OnValue, jeśli nie nil, dostaje każdą poprawną wartość typu prostego: treść elementu o typie prostym albo
 	// treści prostej i wartość atrybutu (pytanie 6, ADR 0009). Wywoływana synchronicznie, w kolejności dokumentu.
 	OnValue func(ValueEvent)
@@ -170,6 +172,8 @@ type frame struct {
 	ic   *icFrame
 	// inhMark to długość validator.inh przed atrybutami elementu.
 	inhMark int
+	// base to adres bazowy elementu (z xml:base), tylko ze schematem z XPath.
+	base string
 	// errMark to liczba błędów przed elementem: więcej błędów przy jego końcu znaczy, że element (z poddrzewem)
 	// nie jest poprawny (typy w drzewach asercji XSD 1.1).
 	errMark int
@@ -394,6 +398,9 @@ func (v *validator) start(tok *xmlreader.Token) {
 		v.ns = append(v.ns, nsBinding{b.Prefix, b.URI})
 	}
 	v.stack = append(v.stack, fr)
+	if v.sch.XPath != nil {
+		v.setBase(fr, tok)
+	}
 
 	if v.opts.Hints != nil {
 		if parent == nil || parent.mode != modeSkip {
@@ -637,7 +644,7 @@ func (v *validator) assessDecl(fr *frame, decl *schema.ElementDecl, tok *xmlread
 	typ := decl.Type
 	if decl.TypeTable != nil {
 		// XSD 1.1 (3.3.4.1): typ wybrany z tabeli typów; xsi:type musi go zastępować (3.3.4.2).
-		typ = v.selectType(tok, decl.TypeTable)
+		typ = v.selectType(fr, tok, decl.TypeTable)
 	}
 	if typ == nil {
 		typ = schema.AnyType()

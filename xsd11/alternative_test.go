@@ -90,3 +90,33 @@ func TestTypeAlternativeSchema(t *testing.T) {
 		}
 	}
 }
+
+// TestBaseURI: fn:base-uri w testach alternatyw i w asercjach widzi nazwę dokumentu z ValidateDocument,
+// rozwiniętą przez xml:base przodków i samego elementu (XML Base, 4.2).
+// REQ: VER-026
+func TestBaseURI(t *testing.T) {
+	set := compile(t, `<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+	<xs:element name="r"><xs:complexType><xs:sequence><xs:element name="w" maxOccurs="unbounded">
+		<xs:alternative test="base-uri(.) = @want" type="xs:anyType"/><xs:alternative type="xs:error"/></xs:element>
+	</xs:sequence><xs:anyAttribute processContents="lax"/>
+	<xs:assert test="base-uri(.) = 'dir/doc.xml' or @xml:base"/></xs:complexType></xs:element></xs:schema>`)
+	for _, c := range []struct{ name, doc, want string }{
+		{"dir/doc.xml", `<r><w want="dir/doc.xml"/></r>`, ""},
+		{"dir/doc.xml", `<r><w want="dir/other.xml"/></r>`, "xs-error-type"},
+		{"dir/doc.xml", `<r xmlns:xml="http://www.w3.org/XML/1998/namespace" xml:base="sub/"><w want="dir/sub/x.xml" xml:base="x.xml"/></r>`, ""},
+		{"dir/doc.xml", `<r xml:base="http://example.org/a/"><w want="http://example.org/a/"/></r>`, ""},
+		{"other.xml", `<r><w want="other.xml"/></r>`, "cvc-assertion"},
+	} {
+		errs, err := set.ValidateDocument(strings.NewReader(c.doc), c.name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, e := range errs {
+			got = append(got, e.Code)
+		}
+		if g := strings.Join(got, " "); g != c.want {
+			t.Errorf("%s %s: %q, want %q", c.name, c.doc, g, c.want)
+		}
+	}
+}

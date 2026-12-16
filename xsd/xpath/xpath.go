@@ -23,9 +23,20 @@ type Engine interface {
 	Compile(src string, sc StaticContext) (Expr, error)
 	// NewTree returns an empty tree. The validator adds one element to it, with its attributes and
 	// descendants, in document order, and evaluates expressions with that element as the context item.
-	// maxNodes and maxText limit the tree (elements, attributes and text nodes; bytes of text and attribute
-	// values); exceeding one is an error for which errors.Is(err, ErrLimit) holds.
-	NewTree(maxNodes, maxText int) Tree
+	NewTree(o TreeOptions) Tree
+}
+
+// TreeOptions describe a tree made by Engine.NewTree.
+type TreeOptions struct {
+	// MaxNodes and MaxText limit the tree (elements, attributes and text nodes; bytes of text and attribute
+	// values); zero or a negative value means no limit. Exceeding one is an error for which
+	// errors.Is(err, ErrLimit) holds.
+	MaxNodes, MaxText int
+	// BaseURI is the base URI in effect outside the tree's root element: the validated document's name
+	// adjusted by the xml:base attributes of the root's ancestors. The root's own xml:base and those inside
+	// the tree are in the tree as attributes; fn:base-uri combines them with BaseURI. Empty if the document
+	// has no name.
+	BaseURI string
 }
 
 // StaticContext is the static context of an expression (XML Schema 1.1, part 1, section 3.13.2).

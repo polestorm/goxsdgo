@@ -733,4 +733,4 @@ func (e *fakeEngine) Compile(src string, sc xpath.StaticContext) (xpath.Expr, er
 	return nil, nil
 }
 
-func (*fakeEngine) NewTree(int, int) xpath.Tree { return nil }
+func (*fakeEngine) NewTree(xpath.TreeOptions) xpath.Tree { return nil }

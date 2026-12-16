@@ -47,14 +47,16 @@ func (engine) Compile(src string, sc xpath.StaticContext) (xpath.Expr, error) {
 }
 
 // NewTree returns an empty tree whose root is one element (xpath3.BuildOptions.ElementRoot).
-func (engine) NewTree(maxNodes, maxText int) xpath.Tree {
+func (engine) NewTree(o xpath.TreeOptions) xpath.Tree {
+	maxNodes, maxText := o.MaxNodes, o.MaxText
 	if maxNodes <= 0 {
 		maxNodes = math.MaxInt
 	}
 	if maxText <= 0 {
 		maxText = math.MaxInt
 	}
-	return &tree{b: xpath3.NewBuilder(xpath3.BuildOptions{ElementRoot: true, MaxNodes: maxNodes, MaxText: maxText})}
+	return &tree{b: xpath3.NewBuilder(xpath3.BuildOptions{ElementRoot: true, MaxNodes: maxNodes, MaxText: maxText,
+		URI: o.BaseURI})}
 }
 
 type expr struct {

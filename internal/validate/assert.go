@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
+	"strings"
 
 	"github.com/polestorm/goxmlgo/xmlreader"
 	"github.com/polestorm/goxsdgo/internal/datatypes"
@@ -77,7 +79,7 @@ func (v *validator) treeStart(fr *frame, tok *xmlreader.Token) {
 		return
 	}
 	if own {
-		t := v.sch.XPath.NewTree(v.opts.AssertionNodes, v.opts.AssertionText)
+		t := v.sch.XPath.NewTree(v.treeOptions(fr))
 		treeErr(t.StartElement(tok.Name.Space, tok.Name.Local, tok.Name.Prefix, v.inScope()))
 		v.trees = append(v.trees, assertTree{tree: t, depth: fr.depth})
 	}
@@ -301,11 +303,11 @@ func (v *validator) pushInherited(name schema.QName, prefix, value string) {
 // selectType wybiera typ elementu z tabeli typów (Type Alternative Validation Rules, 3.12.4): testy alternatyw
 // po kolei na drzewie z samym elementem, jego atrybutami i atrybutami dziedziczonymi, których element nie ma;
 // pierwsza prawdziwa wybiera typ, błąd dynamiczny to fałsz, a gdy żadna nie jest prawdziwa, typ domyślny.
-func (v *validator) selectType(tok *xmlreader.Token, tt *schema.TypeTable) schema.Type {
+func (v *validator) selectType(fr *frame, tok *xmlreader.Token, tt *schema.TypeTable) schema.Type {
 	if len(tt.Alternatives) == 0 || v.sch.XPath == nil {
 		return tt.Default.Type
 	}
-	t := v.sch.XPath.NewTree(v.opts.AssertionNodes, v.opts.AssertionText)
+	t := v.sch.XPath.NewTree(v.treeOptions(fr))
 	treeErr(t.StartElement(tok.Name.Space, tok.Name.Local, tok.Name.Prefix, v.inScope()))
 	own := make(map[schema.QName]bool, len(tok.Attrs))
 	for i := range tok.Attrs {
@@ -343,4 +345,48 @@ func (v *validator) selectType(tok *xmlreader.Token, tt *schema.TypeTable) schem
 		}
 	}
 	return tt.Default.Type
+}
+
+// treeOptions daje opcje drzewa z korzeniem w elemencie fr: limity i adres bazowy poza korzeniem (adres
+// bazowy rodzica, xpath.TreeOptions.BaseURI).
+func (v *validator) treeOptions(fr *frame) xpath.TreeOptions {
+	base := v.opts.BaseURI
+	if fr.depth > 0 {
+		base = v.stack[fr.depth-1].base
+	}
+	return xpath.TreeOptions{MaxNodes: v.opts.AssertionNodes, MaxText: v.opts.AssertionText, BaseURI: base}
+}
+
+// setBase ustala adres bazowy elementu fr (XML Base, 4.2): adres rodzica (albo nazwa dokumentu) rozwinięty przez
+// własny xml:base. Liczymy go tylko ze schematem z XPath, bo czyta go wyłącznie fn:base-uri.
+func (v *validator) setBase(fr *frame, tok *xmlreader.Token) {
+	base := v.opts.BaseURI
+	if fr.depth > 0 {
+		base = v.stack[fr.depth-1].base
+	}
+	for i := range tok.Attrs {
+		if a := &tok.Attrs[i]; a.Name.Space == schema.NamespaceXML && a.Name.Local == "base" {
+			base = resolveURI(base, a.Value)
+		}
+	}
+	fr.base = base
+}
+
+// resolveURI rozwija odwołanie ref względem base (RFC 3986, 5.2); gdy któreś nie jest poprawnym URI, zostaje
+// samo odwołanie.
+func resolveURI(base, ref string) string {
+	r, err := url.Parse(ref)
+	if err != nil {
+		return ref
+	}
+	b, err := url.Parse(base)
+	if err != nil || base == "" {
+		return ref
+	}
+	out := b.ResolveReference(r)
+	// Względny adres bazowy (nazwa dokumentu w fs.FS) zostaje względny: ResolveReference dokleja wtedy „/”.
+	if !b.IsAbs() && b.Host == "" && !strings.HasPrefix(base, "/") && !r.IsAbs() && !strings.HasPrefix(ref, "/") {
+		out.Path = strings.TrimPrefix(out.Path, "/")
+	}
+	return out.String()
 }
