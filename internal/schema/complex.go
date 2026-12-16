@@ -328,6 +328,9 @@ func isAll(p *Particle) bool {
 // złożony (nil dla typu prostego), restriction mówi, czy to restrykcja.
 func (l *loader) buildAttributes(der *node, ct *ComplexType, base *ComplexType, restriction bool) {
 	uses, prohibited, local, groupWilds := l.attributeUses(der, Scope{Parent: ct})
+	if der.doc.xsd11 {
+		uses, groupWilds = l.defaultAttributeGroup(der, uses, groupWilds)
+	}
 	complete := l.completeWildcard(der, local, groupWilds)
 	own := map[QName]bool{}
 	for _, u := range uses {
@@ -362,6 +365,40 @@ func (l *loader) buildAttributes(der *node, ct *ComplexType, base *ComplexType, 
 		}
 		ct.AttributeWildcard = &Wildcard{Namespaces: u, Process: complete.Process, Pos: complete.Pos}
 	}
+}
+
+// defaultAttributeGroup dokleja grupę atrybutów z defaultAttributes elementu schema (XSD 1.1, 3.4.2.4 i 3.4.2.5):
+// typ złożony bez defaultAttributesApply="false" dostaje ją tak, jakby miał na końcu <attributeGroup ref="…"/>.
+// Użycia już obecne (ta sama grupa podana wprost) nie są powtarzane, bo {attribute uses} to zbiór.
+func (l *loader) defaultAttributeGroup(der *node, uses []*AttributeUse, wilds []*Wildcard) ([]*AttributeUse, []*Wildcard) {
+	df := der.doc.defaultAttributes
+	if df == nil {
+		return uses, wilds
+	}
+	ctn := der
+	for ctn != nil && !ctn.is("complexType") {
+		ctn = ctn.parent
+	}
+	if ctn == nil {
+		return uses, wilds
+	}
+	if apply, ok := boolAttr(ctn, "defaultAttributesApply"); ok && !apply {
+		return uses, wilds
+	}
+	if df.state == stateBuilding {
+		return uses, wilds
+	}
+	l.ensure(df)
+	ag := df.comp.(*AttributeGroup)
+	for _, u := range ag.Uses {
+		if !slices.Contains(uses, u) {
+			uses = append(uses, u)
+		}
+	}
+	if ag.Wildcard != nil && !slices.Contains(wilds, ag.Wildcard) {
+		wilds = append(wilds, ag.Wildcard)
+	}
+	return uses, wilds
 }
 
 // attributeUses buduje użycia atrybutów z dzieci attribute i attributeGroup elementu der. Zwraca użycia, nazwy

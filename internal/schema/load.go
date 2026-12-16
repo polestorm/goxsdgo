@@ -109,9 +109,12 @@ type document struct {
 	imports     map[string]bool
 	importsNoNS bool
 	// included to dokumenty włączone przez include (bezpośrednio i pośrednio) — redefine szuka w nich komponentów.
-	included                   []*document
-	elementQualified           bool
-	attributeQualified         bool
+	included           []*document
+	elementQualified   bool
+	attributeQualified bool
+	// defaultAttributes to grupa atrybutów z atrybutu defaultAttributes elementu schema (XSD 1.1, 3.4.2.4);
+	// rozwiązana raz w build.
+	defaultAttributes          *def
 	blockDefault, finalDefault DerivationSet
 }
 

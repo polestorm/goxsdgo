@@ -78,6 +78,9 @@ func (l *loader) build() {
 			}
 		}
 		walk(d.root)
+		if v, ok := d.root.attr("defaultAttributes"); ok && d.xsd11 {
+			d.defaultAttributes = l.resolve(d.root, "defaultAttributes", v, kindAttributeGroup)
+		}
 	}
 	for _, df := range all {
 		l.ensure(df)

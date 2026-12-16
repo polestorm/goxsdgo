@@ -489,3 +489,42 @@ func TestVersion11OpenContent(t *testing.T) {
 		})
 	}
 }
+
+// TestVersion11DefaultAttributes sprawdza defaultAttributes i defaultAttributesApply (XSD 1.1, część 1, 3.4.2.4
+// i 3.4.2.5): grupa atrybutów wskazana w elemencie schema dochodzi do każdego typu złożonego dokumentu, chyba że
+// typ ma defaultAttributesApply="false". W trybie 1.0 oba atrybuty są błędem schematu.
+// REQ: VER-018
+func TestVersion11DefaultAttributes(t *testing.T) {
+	head := `<xs:schema ` + xsdNS + ` xmlns:t="urn:t" targetNamespace="urn:t" defaultAttributes="t:g">
+		<xs:attributeGroup name="g"><xs:attribute name="d" type="xs:int"/><xs:anyAttribute namespace="urn:o" processContents="skip"/></xs:attributeGroup>`
+	cases := []struct {
+		name, schema, doc, want10, want11 string
+	}{
+		{"applies", head + `<xs:element name="r"><xs:complexType/></xs:element></xs:schema>`,
+			`<t:r xmlns:t="urn:t" d="1"/>`, "sfs-attribute", "ok"},
+		{"typed", head + `<xs:element name="r"><xs:complexType/></xs:element></xs:schema>`,
+			`<t:r xmlns:t="urn:t" d="x"/>`, "sfs-attribute", "cvc-datatype-valid.1.2.1"},
+		{"wildcard", head + `<xs:element name="r"><xs:complexType/></xs:element></xs:schema>`,
+			`<t:r xmlns:t="urn:t" xmlns:o="urn:o" o:x="1"/>`, "sfs-attribute", "ok"},
+		{"apply false", head + `<xs:element name="r"><xs:complexType defaultAttributesApply="false"/></xs:element></xs:schema>`,
+			`<t:r xmlns:t="urn:t" d="1"/>`, "sfs-attribute", "cvc-complex-type.3.2.1"},
+		{"simple content", head + `<xs:element name="r"><xs:complexType><xs:simpleContent><xs:extension base="xs:string"/>
+			</xs:simpleContent></xs:complexType></xs:element></xs:schema>`, `<t:r xmlns:t="urn:t" d="1">a</t:r>`, "sfs-attribute", "ok"},
+		{"explicit reference too", head + `<xs:element name="r"><xs:complexType><xs:attributeGroup ref="t:g"/></xs:complexType>
+			</xs:element></xs:schema>`, `<t:r xmlns:t="urn:t" d="1"/>`, "sfs-attribute", "ok"},
+		{"undefined group", `<xs:schema ` + xsdNS + ` xmlns:t="urn:t" targetNamespace="urn:t" defaultAttributes="t:none">
+			<xs:element name="r"/></xs:schema>`, ``, "sfs-attribute", "src-resolve"},
+		{"attribute on other element", `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:complexType defaultAttributesApply="true"/>
+			</xs:element></xs:schema>`, ``, "sfs-attribute", "ok"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := versionOutcome(t, Version10, c.schema, c.doc); got != c.want10 {
+				t.Errorf("Version10: got %s, want %s", got, c.want10)
+			}
+			if got := versionOutcome(t, Version11, c.schema, c.doc); got != c.want11 {
+				t.Errorf("Version11: got %s, want %s", got, c.want11)
+			}
+		})
+	}
+}

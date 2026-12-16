@@ -1,6 +1,6 @@
 # W3C XML Schema test suite, XSD 1.1 mode (TestW3CSuite11, go test ./xsd -update; ADR 0016).
 # A case stops passing only with an explanation in the commit message.
-# in scope 41661, passing 40793
+# in scope 41661, passing 40838
 # mode: failing
 All/all201/all201.xsd
 All/all206/all206.xsd
@@ -435,33 +435,14 @@ MS-SimpleType2006-07-15/ste110/ste110
 MS-SimpleType2006-07-15/ste110/ste110.i
 Open/open022/open022.v1.xml
 Open/open022/open022.xsd
-Open/open035/open035.n1.xml
-Open/open035/open035.n2.xml
-Open/open035/open035.v1.xml
-Open/open035/open035.xsd
 Open/open043/open043.n1.xml
 Open/open043/open043.n2.xml
 Open/open043/open043.v1.xml
 Open/open043/open043.xsd
-Open/open044/open044.n1.xml
-Open/open044/open044.n2.xml
-Open/open044/open044.v1.xml
-Open/open044/open044.xsd
 Open/open045/open045.n1.xml
 Open/open045/open045.n2.xml
 Open/open045/open045.v1.xml
 Open/open045/open045.xsd
-Open/open201/open201.v1.xml
-Open/open201/open201.v2.xml
-Open/open201/open201.xsd
-Open/open202/open202.n1.xml
-Open/open202/open202.v1.xml
-Open/open202/open202.xsd
-Open/open203/open203.xsd
-Open/open204/open204.xsd
-Open/open205/open205.n1.xml
-Open/open205/open205.v1.xml
-Open/open205/open205.xsd
 Override/over001/over001.n01.xml
 Override/over001/over001.n02.xml
 Override/over001/over001.v01.xml
@@ -830,37 +811,11 @@ constraintsOnAttribute/s3_2_3v01/s3_2_3v01i
 constraintsOnAttribute/s3_2_3v01/s3_2_3v01s
 constraintsOnAttribute/s3_2_3v04/s3_2_3v04i
 constraintsOnAttribute/s3_2_3v04/s3_2_3v04s
-defaultAttributesApply/s3_4_2_4ii01/s3_4_2_4ii01i
-defaultAttributesApply/s3_4_2_4ii01/s3_4_2_4ii01s
-defaultAttributesApply/s3_4_2_4ii02/s3_4_2_4ii02i
-defaultAttributesApply/s3_4_2_4ii02/s3_4_2_4ii02s
-defaultAttributesApply/s3_4_2_4ii03/s3_4_2_4ii03i
-defaultAttributesApply/s3_4_2_4ii03/s3_4_2_4ii03s
-defaultAttributesApply/s3_4_2_4ii05/s3_4_2_4ii05i
-defaultAttributesApply/s3_4_2_4ii05/s3_4_2_4ii05s
-defaultAttributesApply/s3_4_2_4ii06/s3_4_2_4ii06i
-defaultAttributesApply/s3_4_2_4ii06/s3_4_2_4ii06s
-defaultAttributesApply/s3_4_2_4ii07/s3_4_2_4ii07i
-defaultAttributesApply/s3_4_2_4ii07/s3_4_2_4ii07s
 defaultAttributesApply/s3_4_2_4ii08/s3_4_2_4ii08i
 defaultAttributesApply/s3_4_2_4ii08/s3_4_2_4ii08s
-defaultAttributesApply/s3_4_2_4ii09/s3_4_2_4ii09i
-defaultAttributesApply/s3_4_2_4ii09/s3_4_2_4ii09s
 defaultAttributesApply/s3_4_2_4ii10/s3_4_2_4ii10i
 defaultAttributesApply/s3_4_2_4ii10/s3_4_2_4ii10s
-defaultAttributesApply/s3_4_2_4ii11/s3_4_2_4ii11i
-defaultAttributesApply/s3_4_2_4ii11/s3_4_2_4ii11s
-defaultAttributesApply/s3_4_2_4si01/s3_4_2_4si01s
-defaultAttributesApply/s3_4_2_4si02/s3_4_2_4si02s
 defaultAttributesApply/s3_4_2_4si03/s3_4_2_4si03s
-defaultAttributesApply/s3_4_2_4v01/s3_4_2_4v01i
-defaultAttributesApply/s3_4_2_4v01/s3_4_2_4v01s
-defaultAttributesApply/s3_4_2_4v02/s3_4_2_4v02i
-defaultAttributesApply/s3_4_2_4v02/s3_4_2_4v02s
-defaultAttributesApply/s3_4_2_4v03/s3_4_2_4v03i
-defaultAttributesApply/s3_4_2_4v03/s3_4_2_4v03s
-defaultAttributesApply/s3_4_2_4v13/s3_4_2_4v13i
-defaultAttributesApply/s3_4_2_4v13/s3_4_2_4v13s
 substitution-groups/sg-abstract-edc/schemaTest
 substitution-groups/sg-abstract-upa/schemaTest
 substitution-groups/sg-abstract-upa2/schemaTest

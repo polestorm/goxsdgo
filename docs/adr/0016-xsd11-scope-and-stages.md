@@ -232,6 +232,11 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   oczekuje; przyjmujemy go. Własny kod `src-ct-open-content` dla punktów 3 i 4 Complex Type Definition
   Representation OK (`src-ct.3` i `src-ct.4` znaczą w 1.0 co innego). Tryb 1.1: 40 793 / 41 661 (+176). Zostały
   open022 i complex018 (restrykcja semantyczna, 11.5) i open043 (`xs:override`).
+- **11.3, krok 4, zrobione 2026-12-16.** `defaultAttributes` i `defaultAttributesApply` (3.4.2.4, 3.4.2.5): grupę
+  rozwiązujemy raz na dokument schematu i doklejamy jej użycia i symbol wieloznaczny do typów złożonych tego
+  dokumentu (bez powtórzeń, gdy typ wskazuje grupę także wprost). Tryb 1.1: 40 838 / 41 661 (+45). s3_4_2_4si03
+  (IBM, 2010) oczekuje błędu cyklu grup atrybutów; XSD 1.1 cykl dopuszcza (G.1, nasz krok 11.2), więc przypadek
+  zostaje niezaliczony jako błąd zestawu.
 
 ## Plan etapów 11.3 i 11.4 (2026-12-15)
 

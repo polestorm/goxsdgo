@@ -15,6 +15,11 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
 
 ## Unreleased
 
+- **Class 2.** XSD 1.1 mode, stage 11.3, step 4 (ADR 0016): `defaultAttributes` on `xs:schema` and
+  `defaultAttributesApply` on `xs:complexType`. The named attribute group is added to every complex type of the
+  schema document, as if referenced last, unless the type sets `defaultAttributesApply="false"`. XSD 1.0 mode is
+  unchanged. The W3C suite in 1.1 mode: 40,838 of 41,661 (+45). VER-002, VER-018.
+
 - **Class 2.** XSD 1.1 mode, stage 11.3, step 3 (ADR 0016): open content. `xs:openContent` (modes `interleave`,
   `suffix`, `none`) and `xs:defaultOpenContent` (with `appliesToEmpty`): an element the content model cannot take at
   that point is attributed to the open content wildcard, anywhere (`interleave`) or only after the model
