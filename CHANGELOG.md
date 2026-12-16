@@ -15,6 +15,12 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
 
 ## Unreleased
 
+- **Class 0.** XSD 1.1 mode, stage 11.4, step 4 (ADR 0016): fuzzers `FuzzCompile11` and `FuzzValidate11` in the
+  module `xsd11` (seeds with assertions, the assertion facet, type alternatives and `xs:error`) and the benchmark
+  `BenchmarkCost11`, which repeats the cost measurement of ADR 0016: on 100,000 elements, a type alternative adds
+  about a quarter to the validation time and an assertion multiplies it by about 2.3. Tests only. VER-023,
+  VER-025, VER-026.
+
 - **Class 2.** XSD 1.1 mode, stage 11.4, step 3 (ADR 0016): type alternatives (`xs:alternative`, conditional type
   assignment) and the built-in type `xs:error`. An element's type is chosen by its declaration's type table before
   `xsi:type` is considered; the tests see the element with its own and its inherited attributes, and a dynamic

@@ -108,6 +108,27 @@ narzutu; resztę daje zapis poddrzewa po naszej stronie (węzły, wartości typo
 nazw), który w próbie nie był optymalizowany. Schematy MF nie mają konstrukcji 1.1, więc walidacji JPK to nie
 dotyczy: bez `Config.XSD11` ścieżka jest taka jak dziś.
 
+## Pomiar 2026-12-16 (powtórzenie kosztu na kodzie etapu 11.4)
+
+Kod goxsdgo `502e244` (krok 3 etapu 11.4), moduł `xsd11` na goxpath3go v0.1.0, Go 1.26.6, Apple M4 (darwin/arm64),
+zasilacz, obciążenie ok. 3,9–4,4 (inne sesje). Kod próby z 2026-12-15 nie trafił do repozytorium, więc dokument
+i schematy odtwarza z opisu wyżej `BenchmarkCost11` w module `xsd11` (`xsd11/cost_test.go`): 100 000 elementów
+`item` z atrybutami `a`, `b`, `c` i trzema dziećmi `x` (400 001 elementów), ale 7 394 574 B zamiast 8,3 MB (inne
+wartości atrybutów). Alternatywa: `@c = 'odd'` na deklaracji `item`; asercja na typie `item` jak w próbie. Polecenie:
+`go -C xsd11 test -run '^$' -bench BenchmarkCost11 -benchtime 1x -count 7 .`, mediana z 7 przebiegów:
+
+| Schemat | mediana | względem bez 1.1 | próba 2026-12-15 | przebiegi (ms) |
+|---|---|---|---|---|
+| bez konstrukcji 1.1 | 222,5 ms | 1 | 256 ms (1) | 228,4 223,4 221,9 221,2 223,8 222,5 221,5 |
+| `xs:alternative` na `item` | 279,9 ms | 1,26 | 335 ms (1,31) | 280,8 280,4 280,3 279,6 279,2 279,3 279,9 |
+| `xs:assert` na typie `item` | 520,6 ms | 2,34 | 585 ms (2,29) | 518,5 519,6 520,6 518,8 531,7 521,4 525,2 |
+| oba | 578,2 ms | 2,60 | 653 ms (2,55) | 578,2 577,4 578,8 578,2 578,6 577,3 577,2 |
+
+Proporcje są jak w próbie: alternatywa kosztuje ok. jednej czwartej, asercja na każdym z 100 000 elementów
+wydłuża walidację ok. 2,3 raza. Zapisu poddrzewa po naszej stronie nie ma już (drzewo budujemy wprost
+w `Builder` silnika podczas czytania), a koszt asercji jest podobny, więc większość narzutu to budowa drzewa
+i ocena w goxpath3go. Podziału na budowę i ocenę ten pomiar nie robi.
+
 ## Decyzja
 
 1. **Tryb wersji, domyślnie 1.0.** `Config.Version` (`Version10` domyślnie, `Version11`); w trybie 1.0
@@ -282,6 +303,12 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   wyrażenie i typ. Odłożone: `fn:base-uri` w testach (`cta0021`, `cta0022`), bo walidator nie zna adresu
   dokumentu; wymaga opcji walidacji z adresem i rozszerzenia `xpath.Engine.NewTree`. Tryb 1.1:
   41 375 / 41 661 (+171).
+- **11.4, krok 4, zrobione 2026-12-16.** Fuzzery `FuzzCompile11` i `FuzzValidate11` w module `xsd11` (niezmienniki
+  jak w rdzeniu, mniejsze limity asercji, ziarna wpisane w kod i do 300 przypadków W3C 1.1 z asercjami albo
+  alternatywami) oraz powtórzenie pomiaru kosztu (sekcja „Pomiar 2026-12-16”). Kampanię fuzzingu tych
+  fuzzerów puszczamy przy wydaniu (11.6): zadanie z `mkjob.sh` buduje pakiety modułu głównego, a `xsd11` to
+  osobny moduł z zależnością od goxpath3go, więc wymaga katalogu `vendor/` w tym module. Kod `cvc-type-alternative`
+  z planu okazał się zbędny: wybór typu nie ma własnego błędu (błąd testu to fałsz), a `xs:error` ma `xs-error-type`.
 
 ## Plan etapów 11.3 i 11.4 (2026-12-15)
 
