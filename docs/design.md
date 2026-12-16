@@ -7,7 +7,8 @@ w [CHANGELOG.md](../CHANGELOG.md).
 ## Przeznaczenie i granice
 
 goxsdgo kompiluje schematy XML Schema 1.0 (Second Edition, części 1 i 2) i waliduje według nich dokumenty XML,
-strumieniowo. **Nie robi**: XSD 1.1, walidacji według DTD, XSLT, XPath poza ograniczeniami tożsamości,
+strumieniowo; tryb XSD 1.1 jest włączany jawnie i w budowie (ADR 0016), a XPath asercji i alternatyw jest w osobnym
+module `xsd11` za interfejsem `xsd/xpath`. **Nie robi**: walidacji według DTD, XSLT, XPath w rdzeniu,
 generowania typów Go, reguł semantycznych spoza schematu (te są po stronie odbiorcy), tłumaczenia komunikatów
 (odbiorca tłumaczy po kodzie błędu).
 

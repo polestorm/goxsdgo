@@ -9,6 +9,7 @@ package schema
 
 import (
 	"github.com/polestorm/goxsdgo/internal/datatypes"
+	"github.com/polestorm/goxsdgo/xsd/xpath"
 )
 
 // Przestrzenie nazw o szczególnym znaczeniu.
@@ -113,7 +114,9 @@ type ComplexType struct {
 	// Model to skompilowany model zawartości (etap 4), gdy Content to ContentEmpty, ContentElementOnly albo
 	// ContentMixed; nil dla treści prostej i dla schematu z błędami.
 	Model *ContentModel
-	Pos   Position
+	// Assertions to {assertions} (XSD 1.1, 3.4.1): asercje typu bazowego, potem własne.
+	Assertions []*Assertion
+	Pos        Position
 }
 
 func (t *ComplexType) TypeName() QName { return t.Name }
@@ -331,6 +334,8 @@ type Schema struct {
 	Documents []DocumentInfo
 	// XSD11: schemat skompilowany w trybie XSD 1.1 (ADR 0016).
 	XSD11 bool
+	// XPath to silnik z Config.XPath (tylko w trybie 1.1); walidator buduje nim drzewa asercji.
+	XPath xpath.Engine
 }
 
 // DocumentInfo opisuje jeden wczytany dokument schematu: nazwę (ścieżka w fs.FS albo adres dokumentu

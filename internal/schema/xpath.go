@@ -113,7 +113,9 @@ func parseXPath(src string, field bool, n *node, l *loader) (*XPath, string) {
 		}
 		return ""
 	}
-	nameTest := func() (NameTest, string) {
+	// nameTest czyta test nazwy; elem: test elementu, w którym nazwa bez prefiksu należy w XSD 1.1 do przestrzeni
+	// z xpathDefaultNamespace (3.11.2, 3.13.2), a w 1.0 do żadnej.
+	nameTest := func(elem bool) (NameTest, string) {
 		if peek() != "name" {
 			return NameTest{}, "name test expected"
 		}
@@ -126,6 +128,9 @@ func parseXPath(src string, field bool, n *node, l *loader) (*XPath, string) {
 		if !has {
 			if !validNCName(t, n.doc.names) {
 				return NameTest{}, t + " is not a valid name"
+			}
+			if elem && n.doc.xsd11 {
+				return NameTest{Space: l.xpathDefaultNamespace(n), Local: t}, ""
 			}
 			return NameTest{Local: t}, ""
 		}
@@ -157,13 +162,13 @@ func parseXPath(src string, field bool, n *node, l *loader) (*XPath, string) {
 				p.Steps = append(p.Steps, XPathStep{Self: true})
 			case "child":
 				pos++
-				nt, msg := nameTest()
+				nt, msg := nameTest(true)
 				if msg != "" {
 					return x, msg
 				}
 				p.Steps = append(p.Steps, XPathStep{Name: nt})
 			case "name":
-				nt, msg := nameTest()
+				nt, msg := nameTest(true)
 				if msg != "" {
 					return x, msg
 				}
@@ -173,7 +178,7 @@ func parseXPath(src string, field bool, n *node, l *loader) (*XPath, string) {
 					return x, "a selector cannot select attributes"
 				}
 				pos++
-				nt, msg := nameTest()
+				nt, msg := nameTest(false)
 				if msg != "" {
 					return x, msg
 				}

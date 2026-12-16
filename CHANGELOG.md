@@ -15,6 +15,19 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
 
 ## Unreleased
 
+- **Class 2.** XSD 1.1 mode, stage 11.4, step 1 (ADR 0016): assertions on complex types (`xs:assert`). The core
+  module still has no XPath engine: the new package `xsd/xpath` is the interface, and the new module
+  `github.com/polestorm/goxsdgo/xsd11` implements it on goxpath3go v0.1.0; a caller passes
+  `xsd.Config{Version: xsd.Version11, XPath: xsd11.XPath()}`. Without an engine, a schema with `xs:assert`,
+  `xs:assertion` or `xs:alternative` fails with the new code `xsd11-xpath-engine`. An assertion is evaluated at
+  the end of its element on a copy of the element's subtree with the types from validation; new codes
+  `as-props-correct.2` (the test is not valid XPath 2.0) and `cvc-assertion` (not satisfied). New
+  `DocumentLimits` fields `MaxAssertionNodes`, `MaxAssertionText` and `MaxXPathSteps` bound the copies and the
+  evaluation (`ErrLimit`). `xpathDefaultNamespace` on `xs:schema`, `xs:assert`, `xs:selector` and `xs:field`.
+  The 1.1 ratchet is now written by the test of the `xsd11` module; the core test skips the cases that need an
+  engine and only checks it. XSD 1.0 mode is unchanged. The W3C suite in 1.1 mode: 41,115 of 41,661 (+210).
+  VER-001, VER-002, VER-023, VER-024.
+
 - **Class 0.** The W3C suite runner moves from the tests of `xsd` to `internal/w3crun`, so that the coming module
   `xsd11` (ADR 0016, stage 11.4) can run the same suite with an XPath engine. A run that cannot decide some cases
   (the core without an engine) only checks the ratchet and does not rewrite it. Results unchanged. VER-001, VAL-021.

@@ -66,6 +66,9 @@ func (l *loader) buildComplexType(n *node, ct *ComplexType) {
 		ct.Base, ct.Derivation = anyType, DerivationRestriction
 		l.buildComplexContent(n, ct, anyType, mixedType)
 	}
+	if n.doc.xsd11 {
+		l.buildComplexAssertions(n, ct)
+	}
 }
 
 // complexBase rozwiązuje atrybut base elementu restriction albo extension i buduje typ bazowy.

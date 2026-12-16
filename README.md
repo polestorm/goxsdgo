@@ -111,6 +111,7 @@ Its requirements, conformance results, fuzzing and the comparison with `encoding
 
 - Feature complete for XSD 1.0; the API may still change before 1.0. Requires Go 1.26 or newer (goxsdgo v0.5.0 and earlier: Go 1.22).
 - Acceptance criteria met, except agreement with libxml2 on the W3C schema tests (K3: same verdict in 96.8%, target 99.5%; in 519 of the 528 differences the W3C suite expects the verdict of goxsdgo, so matching libxml2 would mean breaking the recommendation, and the other 9 are documented deviations; [docs/differences.md](docs/differences.md)): [docs/evidence.md](docs/evidence.md). Fuzzing (K5) of v0.7.1: six coverage-guided fuzzers, 24 core-hours each (144 core-hours in total), longest wall-clock run 14 h 24 min, without failure, 2026-12-15 ([docs/test-log.md](docs/test-log.md)).
+- XSD 1.1 is an opt-in mode in progress (`Config.Version = Version11`, [ADR 0016](docs/adr/0016-xsd11-scope-and-stages.md)): 41,115 of 41,661 in-scope W3C cases on `main`. Assertions need an XPath engine, which lives in the separate module `github.com/polestorm/goxsdgo/xsd11` (on goxpath3go), so programs that validate by XSD 1.0 do not carry it.
 - **Known defect in v0.1.0–v0.7.0**: the quantifier `{0,}` in a `pattern` matches only the empty string; fixed in v0.7.1 (KI-17 in [docs/known-issues.md](docs/known-issues.md)).
 
 ## Testing
@@ -154,8 +155,8 @@ without Go. The comparison with other validators: [docs/methodology.md](docs/met
 - **deterministic and linear**: the same input gives the same errors in the same order; `pattern` facets run
   in linear time.
 
-Not in scope: XSD 1.1 (assertions, conditional types), DTD validation, XSLT, XPath beyond what identity
-constraints need, generating Go types from schemas.
+Not in scope: DTD validation, XSLT, generating Go types from schemas. XSD 1.1 is an opt-in mode in progress;
+its XPath (assertions, conditional types) is in the separate module `xsd11`, never in the core.
 
 ## License
 

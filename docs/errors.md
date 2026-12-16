@@ -16,12 +16,13 @@ i może się zmieniać, a do tłumaczenia służy kod i parametry.
 - **Źródło**: `goxsdgo` — kod emituje walidator; `goxmlgo` — kod czytnika XML `github.com/polestorm/goxmlgo/xmlreader`
   (ADR 0014), przekazany przez walidator bez zmian; jego opis i reguła są też w `docs/errors.md` goxmlgo.
 
-Kodów: 255 (schema 161, document 81, limit 13); własnych 45; z odpowiednikiem libxml2 242.
+Kodów: 258 (schema 163, document 82, limit 13); własnych 46; z odpowiednikiem libxml2 245.
 
 ## Błędy dokumentu
 
 | Kod | Źródło | Reguła | Parametry | libxml2 | Opis |
 |---|---|---|---|---|---|
+| `cvc-assertion` | goxsdgo | [XSD 1.1/1 3.13.4.1](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#cvc-assertion) | Path, Name, Value | 1841 (assigned like cvc-complex-type.2.1 (Version11 only; libxml2 has no XSD 1.1)) | The element does not satisfy an assertion of its type: the test is false or its evaluation failed; Value is the test (XSD 1.1 mode only). |
 | `cvc-attribute.1` | goxsdgo | [XSD 1 3.2.4](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cvc-attribute) | Path, Name | 1878 (observed 14/14) | No global attribute declaration where a strict wildcard requires one. |
 | `cvc-attribute.4` | goxsdgo | [XSD 1 3.2.4](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cvc-attribute) | Path, Name, Value | 1874 (observed 5/5) | The attribute value does not match the fixed value of its declaration. |
 | `cvc-au` | goxsdgo | [XSD 1 3.5.4](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cvc-au) | Path, Name, Value | 1874 (observed 48/48) | The attribute value does not match the fixed value of its attribute use. |
@@ -112,6 +113,7 @@ Kodów: 255 (schema 161, document 81, limit 13); własnych 45; z odpowiednikiem 
 | `a-props-correct.3` | goxsdgo | [XSD 1 3.2.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#a-props-correct) | Document | 3090 (observed 7/7) | An attribute of type ID has a default or fixed value. |
 | `ag-props-correct.2` | goxsdgo | [XSD 1 3.6.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#ag-props-correct) | Document | 3087 (observed 7/7) | An attribute is declared twice in an attribute group. |
 | `ag-props-correct.3` | goxsdgo | [XSD 1 3.6.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#ag-props-correct) | Document | 3087 (observed 1/1) | An attribute group has more than one attribute of type ID. |
+| `as-props-correct.2` | goxsdgo | [XSD 1.1/1 3.13.6.1](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#as-props-correct) | Document | 3037 (assigned like c-selector-xpath (Version11 only; libxml2 has no XSD 1.1)) | The test of xs:assert or xs:assertion is not a valid XPath 2.0 expression in its static context (XPath Valid; XSD 1.1 mode only). |
 | `attribute-inheritable` | goxsdgo | [XSD 1.1/1 3.4.6.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#derivation-ok-restriction), własny | Document | 1789 (assigned like derivation-ok-restriction.2.1.2 (Version11 only; libxml2 has no XSD 1.1)) | An attribute use in a restriction (or in a redefined attribute group) has a different inheritable value than the use in the base (clause 3 with clause 5.3 of subsumption; XSD 1.1 mode only). |
 | `au-props-correct.2` | goxsdgo | [XSD 1 3.5.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#au-props-correct) | Document | 1824 (assigned like a-props-correct.2) | An attribute use changes the fixed value of its declaration. |
 | `c-fields-xpaths` | goxsdgo | [XSD 1 3.11.6](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#c-fields-xpaths) | Document | 3037 (observed 26/26) | A field XPath is not in the restricted XPath subset. |
@@ -269,6 +271,7 @@ Kodów: 255 (schema 161, document 81, limit 13); własnych 45; z odpowiednikiem 
 | `totalDigits-valid-restriction` | goxsdgo | [XSD 2 4.3.11.4](https://www.w3.org/TR/2004/REC-xmlschema-2-20041028/#totalDigits-valid-restriction) | Document | 1717 (observed 1/1) | totalDigits is greater than in the base type. |
 | `w-props-correct` | goxsdgo | [XSD 1.1/1 3.10.6.1](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#w-props-correct) | Document | 3035 (assigned like sfs-attribute (Version11 only; libxml2 has no XSD 1.1)) | A name in notQName is in a namespace the wildcard does not allow (XSD 1.1 mode only). |
 | `whiteSpace-valid-restriction` | goxsdgo | [XSD 2 4.3.6.4](https://www.w3.org/TR/2004/REC-xmlschema-2-20041028/#whiteSpace-valid-restriction) | Document | 1717 (observed 7/7) | whiteSpace is weaker than in the base type. |
+| `xsd11-xpath-engine` | goxsdgo | [XSD 1.1/1 3.13.6.1](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#as-props-correct), własny | Document | 3037 (assigned like c-selector-xpath (Version11 only; libxml2 has no XSD 1.1)) | The schema has xs:assert, xs:assertion or xs:alternative and Config.XPath is nil; the engine is in the module github.com/polestorm/goxsdgo/xsd11 (XSD 1.1 mode only). |
 
 ## Limity i konstrukcje nieobsługiwane
 

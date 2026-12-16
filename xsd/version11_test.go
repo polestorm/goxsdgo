@@ -2,6 +2,7 @@ package xsd
 
 import (
 	"errors"
+	"github.com/polestorm/goxsdgo/xsd/xpath"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -133,8 +134,8 @@ func TestVersion11Rules(t *testing.T) {
 // REQ: VER-002
 func TestVersion11Unsupported(t *testing.T) {
 	schemas := map[string]string{
-		"assert": `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:complexType>
-			<xs:assert test="true()"/></xs:complexType></xs:element></xs:schema>`,
+		"assertion": `<xs:schema ` + xsdNS + `><xs:element name="r"><xs:simpleType><xs:restriction base="xs:int">
+			<xs:assertion test="true()"/></xs:restriction></xs:simpleType></xs:element></xs:schema>`,
 		"xs:error": `<xs:schema ` + xsdNS + `><xs:element name="r" type="xs:error"/></xs:schema>`,
 		"vc": `<xs:schema ` + xsdNS + ` xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" vc:minVersion="1.1">
 			<xs:element name="r"/></xs:schema>`,
@@ -687,3 +688,42 @@ func TestVersion11SubstitutionGroups(t *testing.T) {
 		})
 	}
 }
+
+// TestVersion11XPathEngine: rdzeń nie ma silnika XPath; xs:assert bez Config.XPath to błąd schematu
+// xsd11-xpath-engine, a błąd statyczny wyrażenia zgłoszony przez silnik to as-props-correct.2. Kontekst
+// statyczny dostaje przestrzenie nazw w zasięgu, xpathDefaultNamespace i $value.
+// REQ: VER-023, VER-024
+func TestVersion11XPathEngine(t *testing.T) {
+	s := `<xs:schema ` + xsdNS + ` xmlns:p="urn:p" targetNamespace="urn:t" xpathDefaultNamespace="##targetNamespace">
+		<xs:element name="r"><xs:complexType><xs:assert test="bad"/><xs:assert test="ok" xpathDefaultNamespace="##local"/></xs:complexType></xs:element></xs:schema>`
+	if got := versionOutcome(t, Version11, s, ""); got != "xsd11-xpath-engine" {
+		t.Errorf("without an engine: %s, want xsd11-xpath-engine", got)
+	}
+	eng := &fakeEngine{}
+	_, err := Config{Version: Version11, XPath: eng}.Compile(fstest.MapFS{"s.xsd": {Data: []byte(s)}}, "s.xsd")
+	var se *SchemaError
+	if !errors.As(err, &se) || len(se.Errors) != 1 || se.Errors[0].Code != "as-props-correct.2" {
+		t.Fatalf("static error: %v, want one as-props-correct.2", err)
+	}
+	if len(eng.contexts) != 2 {
+		t.Fatalf("compiled %d expressions, want 2", len(eng.contexts))
+	}
+	c0, c1 := eng.contexts[0], eng.contexts[1]
+	if c0.Namespaces["p"] != "urn:p" || c0.Namespaces["xs"] != "http://www.w3.org/2001/XMLSchema" || !c0.Value ||
+		c0.DefaultElementNamespace != "urn:t" || c1.DefaultElementNamespace != "" {
+		t.Errorf("static contexts %+v, %+v", c0, c1)
+	}
+}
+
+// fakeEngine kompiluje każde wyrażenie oprócz "bad" i zapisuje konteksty statyczne.
+type fakeEngine struct{ contexts []xpath.StaticContext }
+
+func (e *fakeEngine) Compile(src string, sc xpath.StaticContext) (xpath.Expr, error) {
+	e.contexts = append(e.contexts, sc)
+	if src == "bad" {
+		return nil, errors.New("syntax error")
+	}
+	return nil, nil
+}
+
+func (*fakeEngine) NewTree(int, int) xpath.Tree { return nil }

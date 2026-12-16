@@ -10,13 +10,13 @@ const NamespaceVC = "http://www.w3.org/2007/XMLSchema-versioning"
 
 // unsupported11Elements to elementy XSD 1.1 bez implementacji w trybie 1.1.
 var unsupported11Elements = map[string]bool{
-	"assert": true, "assertion": true, "alternative": true, "override": true,
+	"assertion": true, "alternative": true, "override": true,
 }
 
 // unsupported11Attrs to atrybuty bez przestrzeni nazw na elementach XSD, które wprowadza XSD 1.1, z elementami,
 // na których je wprowadza ("" znaczy: na każdym).
 var unsupported11Attrs = map[string]string{
-	"xpathDefaultNamespace": "",
+	"xpathDefaultNamespace": "alternative",
 }
 
 // unsupported11Types to typy wbudowane XSD 1.1 bez implementacji: xs:error (część 1, 3.16.7.3, etap 11.4).

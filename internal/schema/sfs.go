@@ -50,6 +50,7 @@ const (
 	akNotQNameA       // notQName na anyAttribute (XSD 1.1): qnameListA
 	akOpenMode        // mode openContent (XSD 1.1): none | interleave | suffix
 	akDefaultOpenMode // mode defaultOpenContent (XSD 1.1): interleave | suffix
+	akXPathDefaultNS  // xpathDefaultNamespace (XSD 1.1): anyURI | ##defaultNamespace | ##targetNamespace | ##local
 )
 
 type sfsContext struct {
@@ -153,22 +154,27 @@ const facetNames11 = "(minExclusive|minInclusive|maxExclusive|maxInclusive|total
 
 // sfs11Overrides to konteksty, które XSD 1.1 zmienia albo dodaje.
 var sfs11Overrides = map[string]*sfsContext{
-	"simpleRestriction": {content: "annotation?(simpleType?" + facetNames11 + "*)?(attribute|attributeGroup)*anyAttribute?", attrs: attrs("base", akQName), required: []string{"base"}},
+	"simpleRestriction": {content: "annotation?(simpleType?" + facetNames11 + "*)?(attribute|attributeGroup)*anyAttribute?assert*", attrs: attrs("base", akQName), required: []string{"base"}},
 	"stRestriction":     {content: "annotation?simpleType?" + facetNames11 + "*", attrs: attrs("base", akQName)},
 	"explicitTimezone":  {content: "annotation?", attrs: attrs("value", akTimezone, "fixed", akBoolean), required: []string{"value"}},
 	// openContent i defaultOpenContent (XSD 1.1, 3.4.2 i 3.4.2.3.3; dodatek A).
 	"schema": {content: "(include|import|redefine|annotation)*(defaultOpenContent(annotation)*)?((simpleType|complexType|group|attributeGroup|element|attribute|notation)annotation*)*",
 		attrs: attrs("targetNamespace", akAnyURI, "version", akToken, "finalDefault", akFullDerivationSet,
 			"blockDefault", akBlockSet, "attributeFormDefault", akForm, "elementFormDefault", akForm,
-			"defaultAttributes", akQName)},
-	"topComplexType": {content: "annotation?(simpleContent|complexContent|(openContent?(group|all|choice|sequence)?(attribute|attributeGroup)*anyAttribute?))",
+			"defaultAttributes", akQName, "xpathDefaultNamespace", akXPathDefaultNS)},
+	"topComplexType": {content: "annotation?(simpleContent|complexContent|(openContent?(group|all|choice|sequence)?(attribute|attributeGroup)*anyAttribute?assert*))",
 		attrs: attrs("name", akNCName, "mixed", akBoolean, "abstract", akBoolean, "final", akDerivationSet, "block", akDerivationSet,
 			"defaultAttributesApply", akBoolean),
 		required: []string{"name"}},
-	"localComplexType": {content: "annotation?(simpleContent|complexContent|(openContent?(group|all|choice|sequence)?(attribute|attributeGroup)*anyAttribute?))",
+	"localComplexType": {content: "annotation?(simpleContent|complexContent|(openContent?(group|all|choice|sequence)?(attribute|attributeGroup)*anyAttribute?assert*))",
 		attrs: attrs("mixed", akBoolean, "defaultAttributesApply", akBoolean)},
-	"complexRestriction": {content: "annotation?openContent?(group|all|choice|sequence)?(attribute|attributeGroup)*anyAttribute?", attrs: attrs("base", akQName), required: []string{"base"}},
-	"complexExtension":   {content: "annotation?openContent?(group|all|choice|sequence)?(attribute|attributeGroup)*anyAttribute?", attrs: attrs("base", akQName), required: []string{"base"}},
+	"complexRestriction": {content: "annotation?openContent?(group|all|choice|sequence)?(attribute|attributeGroup)*anyAttribute?assert*", attrs: attrs("base", akQName), required: []string{"base"}},
+	"complexExtension":   {content: "annotation?openContent?(group|all|choice|sequence)?(attribute|attributeGroup)*anyAttribute?assert*", attrs: attrs("base", akQName), required: []string{"base"}},
+	"simpleExtension":    {content: "annotation?(attribute|attributeGroup)*anyAttribute?assert*", attrs: attrs("base", akQName), required: []string{"base"}},
+	// Asercje (XSD 1.1, 3.13.2).
+	"assert":             {content: "annotation?", attrs: attrs("test", akString, "xpathDefaultNamespace", akXPathDefaultNS), required: []string{"test"}},
+	"selector":           {content: "annotation?", attrs: attrs("xpath", akToken, "xpathDefaultNamespace", akXPathDefaultNS), required: []string{"xpath"}},
+	"field":              {content: "annotation?", attrs: attrs("xpath", akToken, "xpathDefaultNamespace", akXPathDefaultNS), required: []string{"xpath"}},
 	"openContent":        {content: "annotation?any?", attrs: attrs("mode", akOpenMode)},
 	"defaultOpenContent": {content: "annotation?any", attrs: attrs("mode", akDefaultOpenMode, "appliesToEmpty", akBoolean)},
 	// xs:any w otwartej treści ma w schemacie dla schematów typ xs:wildcard (bez notQName), ale opis składni (3.4.2)
@@ -209,7 +215,7 @@ var childNames = []string{"include", "import", "redefine", "annotation", "simple
 	"simpleContent", "complexContent", "all", "choice", "sequence", "anyAttribute", "restriction", "extension",
 	"any", "selector", "field", "list", "union", "minExclusive", "minInclusive", "maxExclusive", "maxInclusive",
 	"totalDigits", "fractionDigits", "length", "minLength", "maxLength", "enumeration", "whiteSpace", "pattern",
-	"explicitTimezone", "openContent", "defaultOpenContent"}
+	"explicitTimezone", "openContent", "defaultOpenContent", "assert", "assertion", "alternative"}
 
 var (
 	childLetter map[string]rune
@@ -357,7 +363,7 @@ func contextOf(n *node) string {
 		return "numFacet"
 	case "enumeration":
 		return "noFixedFacet"
-	case "explicitTimezone", "openContent", "defaultOpenContent":
+	case "explicitTimezone", "openContent", "defaultOpenContent", "assert", "assertion", "alternative":
 		if n.doc.xsd11 {
 			return n.local
 		}
@@ -515,6 +521,12 @@ func checkAttrValue(kind attrKind, v string, n *node) string {
 			}
 		}
 	case akAnyURI:
+		return builtin("anyURI")
+	case akXPathDefaultNS:
+		switch v {
+		case "##defaultNamespace", "##targetNamespace", "##local":
+			return ""
+		}
 		return builtin("anyURI")
 	case akToken:
 		return builtin("token")

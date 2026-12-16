@@ -18,6 +18,7 @@ var compat = map[string]compatEntry{
 	"a-props-correct.3":                            {3090, "observed 7/7"},
 	"ag-props-correct.2":                           {3087, "observed 7/7"},
 	"ag-props-correct.3":                           {3087, "observed 1/1"},
+	"as-props-correct.2":                           {3037, "assigned like c-selector-xpath (Version11 only; libxml2 has no XSD 1.1)"},
 	"attribute-inheritable":                        {1789, "assigned like derivation-ok-restriction.2.1.2 (Version11 only; libxml2 has no XSD 1.1)"},
 	"au-props-correct.2":                           {1824, "assigned like a-props-correct.2"},
 	"c-fields-xpaths":                              {3037, "observed 26/26"},
@@ -51,6 +52,7 @@ var compat = map[string]compatEntry{
 	"ct-props-correct.3":                           {3009, "observed 2/2"},
 	"ct-props-correct.4":                           {3087, "observed 5/5"},
 	"ct-props-correct.5":                           {3087, "observed 1/1"},
+	"cvc-assertion":                                {1841, "assigned like cvc-complex-type.2.1 (Version11 only; libxml2 has no XSD 1.1)"},
 	"cvc-attribute.1":                              {1878, "observed 14/14"},
 	"cvc-attribute.4":                              {1874, "observed 5/5"},
 	"cvc-au":                                       {1874, "observed 48/48"},
@@ -256,4 +258,5 @@ var compat = map[string]compatEntry{
 	"xml-no-root":                                  {4, "observed 2/2"},
 	"xml-reserved-pi-target":                       {64, "observed 2/2"},
 	"xml-syntax":                                   {41, "observed 2/4"},
+	"xsd11-xpath-engine":                           {3037, "assigned like c-selector-xpath (Version11 only; libxml2 has no XSD 1.1)"},
 }

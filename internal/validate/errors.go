@@ -22,13 +22,15 @@ const (
 	CodeEltFixedMixed  = "cvc-elt.5.2.2.2.1"
 	CodeEltFixedValue  = "cvc-elt.5.2.2.2.2"
 
-	CodeTypeAbstract     = "cvc-type.2"     // typ abstrakcyjny
-	CodeTypeSimpleAttrs  = "cvc-type.3.1.1" // element o typie prostym ma atrybuty
-	CodeTypeSimpleChild  = "cvc-type.3.1.2" // element o typie prostym ma elementy dzieci
-	CodeComplexEmpty     = "cvc-complex-type.2.1"
-	CodeComplexSimple    = "cvc-complex-type.2.2"
-	CodeComplexText      = "cvc-complex-type.2.3"
-	CodeComplexContent   = "cvc-complex-type.2.4"
+	CodeTypeAbstract    = "cvc-type.2"     // typ abstrakcyjny
+	CodeTypeSimpleAttrs = "cvc-type.3.1.1" // element o typie prostym ma atrybuty
+	CodeTypeSimpleChild = "cvc-type.3.1.2" // element o typie prostym ma elementy dzieci
+	CodeComplexEmpty    = "cvc-complex-type.2.1"
+	CodeComplexSimple   = "cvc-complex-type.2.2"
+	CodeComplexText     = "cvc-complex-type.2.3"
+	CodeComplexContent  = "cvc-complex-type.2.4"
+	// CodeAssertion: element nie spełnia asercji swojego typu (XSD 1.1, Assertion Satisfied, 3.13.4.1).
+	CodeAssertion        = "cvc-assertion"
 	CodeComplexAttr      = "cvc-complex-type.3.2.1" // atrybut niezadeklarowany i bez symbolu wieloznacznego
 	CodeComplexAttrWild  = "cvc-complex-type.3.2.2" // atrybut spoza przestrzeni symbolu wieloznacznego
 	CodeComplexRequired  = "cvc-complex-type.4"

@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/polestorm/goxmlgo/xmlchars"
+	"github.com/polestorm/goxsdgo/xsd/xpath"
 )
 
 // Config ustawia wczytywanie schematu. Wartość zerowa to ustawienia domyślne: bez sieci, dokumenty tylko z fs.FS.
@@ -34,6 +35,9 @@ type Config struct {
 	// XSD11 włącza tryb XSD 1.1 (ADR 0016): reguły 1.1 tam, gdzie różnią się od 1.0; konstrukcje 1.1 bez
 	// implementacji dają CodeUnsupported11.
 	XSD11 bool
+	// XPath to silnik wyrażeń asercji i alternatyw typów (XSD 1.1, ADR 0016); nil: schemat z nimi jest błędny
+	// (CodeXPathEngine).
+	XPath xpath.Engine
 }
 
 // Ref to odwołanie do dokumentu schematu, które Load przekazuje Config.Resolve.
@@ -214,6 +218,9 @@ func Load(fsys fs.FS, cfg Config, names ...string) (*Schema, error) {
 		return nil, l.errs
 	}
 	l.sch.XSD11 = l.cfg.XSD11
+	if l.cfg.XSD11 {
+		l.sch.XPath = l.cfg.XPath
+	}
 	return l.sch, nil
 }
 

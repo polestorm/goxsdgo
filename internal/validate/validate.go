@@ -45,6 +45,9 @@ type Options struct {
 	Hints HintLoader
 	// Reader to limity czytnika.
 	Reader xmlreader.Limits
+	// AssertionNodes i AssertionText ograniczają kopie poddrzew dla asercji XSD 1.1 (wszystkie kopie dokumentu
+	// razem), XPathSteps pracę jednej ewaluacji. 0: wartości domyślne (Default*), ujemne: bez limitu.
+	AssertionNodes, AssertionText, XPathSteps int
 	// OnValue, jeśli nie nil, dostaje każdą poprawną wartość typu prostego: treść elementu o typie prostym albo
 	// treści prostej i wartość atrybutu (pytanie 6, ADR 0009). Wywoływana synchronicznie, w kolejności dokumentu.
 	OnValue func(ValueEvent)
@@ -102,6 +105,9 @@ func Validate(sch *schema.Schema, r io.Reader, opts Options) ([]Error, error) {
 	v.ctx.Namespaces = v
 	v.ctx.Names = opts.Names
 	v.ctx.XSD11 = sch.XSD11
+	if sch.XPath != nil {
+		v.assertLimits()
+	}
 	err := v.run()
 	return v.errs, err
 }
@@ -154,10 +160,15 @@ type frame struct {
 	// value to wartość elementu o treści prostej (dla pól ograniczeń tożsamości), valueOK: wartość jest poprawna.
 	value   datatypes.Value
 	valueOK bool
+	// lexical to napis, z którego powstała value (tekst albo wartość domyślna), do drzew asercji.
+	lexical string
 
 	// node to identyfikator elementu dla ograniczeń tożsamości.
 	node int
 	ic   *icFrame
+	// errMark to liczba błędów przed elementem: więcej błędów przy jego końcu znaczy, że element (z poddrzewem)
+	// nie jest poprawny (typy w drzewach asercji XSD 1.1).
+	errMark int
 }
 
 type nsBinding struct{ prefix, uri string }
@@ -194,6 +205,10 @@ type validator struct {
 	seenNS map[string]bool
 	// seenHints: wskazówki już przetworzone; powtórzenie tej samej wskazówki niczego nie dodaje do schematu.
 	seenHints map[Hint]bool
+	// trees to drzewa asercji XSD 1.1 otwartych elementów (assert.go), treeNodes i treeText rozmiar wszystkich
+	// kopii (węzły i bajty).
+	trees                []assertTree
+	treeNodes, treeBytes int
 	// rootNS: przestrzeń nazw elementu głównego. Komunikaty podają nazwy z tej przestrzeni bez niej
 	// („KodFormularza” zamiast „{http://crd.gov.pl/…}KodFormularza”), a nazwy z innych w postaci
 	// {przestrzeń}nazwa (ADR 0009). Pól Name i Expected to nie dotyczy.
@@ -212,6 +227,11 @@ type typedAttr struct {
 	ok    bool
 	// simple: atrybut ma typ prosty (ma deklarację); bez niej pole nie ma typu prostego.
 	simple bool
+	// st to typ prosty atrybutu (nil bez deklaracji); defaulted: atrybut z wartości domyślnej, lexical: jej
+	// zapis w schemacie.
+	st        *schema.SimpleType
+	defaulted bool
+	lexical   string
 }
 
 // LookupPrefix spełnia datatypes.NamespaceResolver dla przestrzeni nazw bieżącego elementu.
@@ -267,10 +287,16 @@ func (v *validator) run() (err error) {
 		switch tok.Kind {
 		case xmlreader.KindStartElement:
 			v.start(&tok)
+			if v.sch.XPath != nil {
+				v.treeStart(v.stack[len(v.stack)-1], &tok)
+			}
 		case xmlreader.KindEndElement:
 			v.end(&tok)
 		case xmlreader.KindText:
 			v.text(&tok)
+			if len(v.trees) > 0 {
+				v.treeText(&tok)
+			}
 		}
 	}
 }
@@ -347,6 +373,7 @@ func (v *validator) start(tok *xmlreader.Token) {
 	fr := v.newFrame()
 	fr.name, fr.line, fr.col, fr.nsMark, fr.depth, fr.index = name, tok.EndLine, tok.EndColumn, len(v.ns), len(v.stack), 1
 	fr.startLine, fr.startCol, fr.selfClosing = tok.Line, tok.Column, tok.SelfClosing
+	fr.errMark = len(v.errs)
 	v.nodes++
 	fr.node = v.nodes
 	if parent != nil {
@@ -757,7 +784,7 @@ func (v *validator) attributes(fr *frame, tok *xmlreader.Token) {
 		}
 		// Atrybut z wartości domyślnej (3.4.5) jest widoczny dla pól ograniczeń tożsamości.
 		if vc := u.EffectiveValue(); vc != nil && vc.Value != nil {
-			v.attrs = append(v.attrs, typedAttr{name: u.Decl.Name, value: vc.Value, ok: true, simple: true})
+			v.attrs = append(v.attrs, typedAttr{name: u.Decl.Name, value: vc.Value, ok: true, simple: true, st: u.Decl.Type, defaulted: true, lexical: vc.Lexical})
 			// Wartość domyślna należy do tabeli ID/IDREF tak samo jak podana (3.15.5 liczy atrybuty PSVI).
 			v.specialValues(u.Decl.Type, vc.Value, fr.node, fr.line, fr.col, lazyPath{v: v, fr: fr, attr: u.Decl.Name.Local}, u.Decl.Name.Local)
 		}
@@ -788,7 +815,7 @@ func (v *validator) attributeUses(ct *schema.ComplexType) map[schema.QName]int {
 // attribute sprawdza wartość atrybutu według deklaracji (Attribute Locally Valid, 3.2.4) i użycia (3.5.4).
 func (v *validator) attribute(a *xmlreader.Attr, d *schema.AttributeDecl, u *schema.AttributeUse, path lazyPath) {
 	q := qnameOf(a.Name)
-	ta := typedAttr{name: q, simple: true}
+	ta := typedAttr{name: q, simple: true, st: d.Type}
 	if d.Type == nil {
 		v.attrs = append(v.attrs, ta)
 		return
@@ -1097,6 +1124,9 @@ func (v *validator) end(tok *xmlreader.Token) {
 	if fr.mode != modeSkip {
 		v.finishElement(fr)
 	}
+	if len(v.trees) > 0 {
+		v.treeEnd(fr)
+	}
 	v.identityEnd(fr)
 	v.stack = v.stack[:len(v.stack)-1]
 	v.ns = v.ns[:fr.nsMark]
@@ -1143,7 +1173,7 @@ func (v *validator) finishElement(fr *frame) {
 			}
 			v.report(e)
 		} else {
-			fr.value, fr.valueOK = val, true
+			fr.value, fr.valueOK, fr.lexical = val, true, lexical
 			if decl != nil && decl.Value != nil && decl.Value.Fixed && !useDefault && !v.matchesFixed(fr.st, val, decl) {
 				v.report(Error{Code: CodeEltFixedValue, Line: fr.line, Column: fr.col, Path: v.pathOf(fr), Name: fr.name.Local,
 					Value: abbreviate(text), Message: fmt.Sprintf("element %s must have the fixed value %q", fr.name, decl.Value.Lexical)})

@@ -252,6 +252,19 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   zastępuje pojedynczą głowę, grupy podstawienia liczymy z domknięcia grafu przynależności, a `substitutable` nie
   liczy już łańcucha sam (wołający go zna), żeby długi łańcuch nie dał czasu sześciennego. Tryb 1.1: 40 905 / 41 661
   (+34; cały etap 11.3: +647 od 40 258).
+- **11.4, krok 1, zrobione 2026-12-16.** Kroki planu niżej (interfejs, schemat, walidacja, moduł, testy) robimy
+  przekrojowo, konstrukcja po konstrukcji, bo tylko z silnikiem da się zmierzyć wynik: najpierw `xs:assert`, potem
+  faseta `assertion`, alternatywy z `xs:error`. Interfejs to pakiet `xsd/xpath` (liść bez zależności, wzorem
+  `database/sql/driver`), a nie typ w `xsd`, żeby `internal/schema` i `internal/validate` mogły go używać bez
+  cyklu importów. Drzewo asercji budujemy na bieżąco, nie z bufora zdarzeń: każdy otwarty element z asercjami ma
+  własne drzewo, a typ elementu dostaje ono przy jego końcu (`EndElement(NodeType)`), bo dopiero wtedy znamy
+  wartość i ważność. Zagnieżdżone elementy z asercjami kopiują ten sam węzeł do kilku drzew, więc limit
+  `MaxAssertionNodes` liczy wszystkie kopie razem (praca liniowa razy limit). Domyślne limity: 1 000 000 kopii
+  węzłów, 16 MiB tekstu i 20 000 000 kroków jednej oceny (domyślne goxpath3go zamiast 1 000 000 z pkt 4, bo
+  asercja na korzeniu dużego dokumentu dotyka każdego z miliona węzłów; sekwencja i napis z domyślnych
+  goxpath3go). Wartości `dateTime` i `time` idą do silnika w postaci z dokumentu, bo `internal/datatypes`
+  sprowadza je do UTC, a XDM zachowuje strefę. Tryb 1.1: 41 115 / 41 661 (+210); pozostałe przypadki `Assert`
+  czekają na fasetę `assertion`, alternatywy albo `xs:error`.
 
 ## Plan etapów 11.3 i 11.4 (2026-12-15)
 

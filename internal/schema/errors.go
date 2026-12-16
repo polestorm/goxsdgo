@@ -55,6 +55,12 @@ const (
 	CodeWildcardUnion       = "cos-aw-union"
 	CodeWildcardRepr        = "src-wildcard"
 	CodeOpenContentAny      = "src-ct-open-content"
+	// CodeXPathEngine: schemat XSD 1.1 z asercją albo alternatywą typów bez silnika XPath (Config.XPath).
+	CodeXPathEngine = "xsd11-xpath-engine"
+	// CodeAssertionProps i CodeTypeAlternativeProps: Assertion Properties Correct (3.13.6.1) i Type Alternative
+	// Properties Correct (3.12.6); punkt 2 to wyrażenie niezgodne z XPath Valid.
+	CodeAssertionProps       = "as-props-correct"
+	CodeTypeAlternativeProps = "ta-props-correct"
 	// CodeInheritable to własny kod dla XSD 1.1: użycie atrybutu w restrykcji (albo w redefinicji grupy
 	// atrybutów) ma inne {inheritable} niż użycie bazy (Derivation Valid (Restriction, Complex) punkt 3
 	// z subsumpcją domyślnych wiązań, 3.4.6.3, punkt 5.3); numeracja 1.0 pozostałych punktów nie ma odpowiednika.

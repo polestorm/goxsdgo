@@ -15,6 +15,7 @@ import (
 	"github.com/polestorm/goxmlgo/xmlreader"
 	"github.com/polestorm/goxsdgo/internal/schema"
 	"github.com/polestorm/goxsdgo/internal/validate"
+	"github.com/polestorm/goxsdgo/xsd/xpath"
 )
 
 // DocumentLimits are the limits for reading a validated document (Config.Document). They guard against hostile
@@ -28,15 +29,25 @@ type DocumentLimits struct {
 	MaxEntityDepth     int // nesting of entity references
 	MaxDTDSize         int // length of the DOCTYPE declaration with its internal subset, in bytes
 	MaxNamespaces      int // namespace declarations in scope at one time, those of all open elements together
+
+	// XML Schema 1.1 assertions (Version11 with Config.XPath). An assertion is evaluated on a copy of its
+	// element's subtree, kept in memory until the end of the element; these limits bound that copy and the
+	// evaluation.
+	MaxAssertionNodes int // nodes copied for assertions, all copies of one document together (an element in N nested asserted elements counts N times)
+	MaxAssertionText  int // text and attribute values copied for assertions, all copies together, in bytes
+	MaxXPathSteps     int // work of one evaluation of an assertion or a type alternative's test, in the engine's steps
 }
 
 // DefaultDocumentLimits returns the default document limits: depth 512, name 16 KiB, 4096 attributes,
-// text 16 MiB, entity expansion 4 MiB, entity nesting 32, DOCTYPE 1 MiB, 256 namespace declarations in scope.
+// text 16 MiB, entity expansion 4 MiB, entity nesting 32, DOCTYPE 1 MiB, 256 namespace declarations in scope;
+// for XML Schema 1.1 assertions 1,000,000 copied nodes, 16 MiB of copied text and 20,000,000 steps of one
+// evaluation.
 func DefaultDocumentLimits() DocumentLimits {
 	l := xmlreader.DefaultLimits()
 	return DocumentLimits{MaxDepth: l.MaxDepth, MaxNameLength: l.MaxNameLength, MaxAttributes: l.MaxAttributes,
 		MaxTextSize: l.MaxTextSize, MaxEntityExpansion: l.MaxEntityExpansion, MaxEntityDepth: l.MaxEntityDepth,
-		MaxDTDSize: l.MaxDTDSize, MaxNamespaces: l.MaxNamespaces}
+		MaxDTDSize: l.MaxDTDSize, MaxNamespaces: l.MaxNamespaces, MaxAssertionNodes: validate.DefaultAssertionNodes,
+		MaxAssertionText: validate.DefaultAssertionText, MaxXPathSteps: validate.DefaultXPathSteps}
 }
 
 // ErrLimit reports that validation exceeded a library limit (depth, text size, number of ID and identity-constraint
@@ -110,6 +121,13 @@ type Config struct {
 	// NameRules says: XSD 1.1 Part 2 (1.3) bases them on XML 1.0 Fifth Edition (or XML 1.1, which this library
 	// does not offer).
 	Version Version
+
+	// XPath is the XPath engine for the assertions and type alternatives of XML Schema 1.1; the module
+	// github.com/polestorm/goxsdgo/xsd11 provides one (xsd11.XPath()). It is used only in Version11. Without
+	// it, a schema with xs:assert, xs:assertion or xs:alternative fails Compile with the code
+	// xsd11-xpath-engine: the core module has no XPath engine, so that XML Schema 1.0 programs do not carry one
+	// (ADR 0016).
+	XPath xpath.Engine
 }
 
 // Version is a version of XML Schema (ADR 0016).
@@ -192,7 +210,7 @@ func (c Config) Compile(fsys fs.FS, names ...string) (*Set, error) {
 
 func (c Config) schemaConfig() schema.Config {
 	sc := schema.Config{Locations: c.Locations, Namespaces: c.Namespaces, MaxDocuments: c.MaxDocuments,
-		MaxDepth: c.MaxDepth, NameRules: c.names(), XSD11: c.Version == Version11}
+		MaxDepth: c.MaxDepth, NameRules: c.names(), XSD11: c.Version == Version11, XPath: c.XPath}
 	if f := c.Resolve; f != nil {
 		sc.Resolve = func(r schema.Ref) (io.ReadCloser, error) {
 			return f(SchemaRef{Location: r.Location, Namespace: r.Namespace, Kind: r.Kind, From: r.From})
@@ -306,7 +324,8 @@ func (s *Set) ValidateDocument(r io.Reader, name string) ([]Error, error) {
 	opts := validate.Options{MaxErrors: s.cfg.MaxErrors, MaxIdentityEntries: s.cfg.MaxIdentityEntries,
 		MaxTextSize: d.MaxTextSize, Reader: xmlreader.Limits{MaxDepth: d.MaxDepth, MaxNameLength: d.MaxNameLength,
 			MaxAttributes: d.MaxAttributes, MaxTextSize: d.MaxTextSize, MaxEntityExpansion: d.MaxEntityExpansion,
-			MaxEntityDepth: d.MaxEntityDepth, MaxDTDSize: d.MaxDTDSize, MaxNamespaces: d.MaxNamespaces}, Names: s.cfg.names()}
+			MaxEntityDepth: d.MaxEntityDepth, MaxDTDSize: d.MaxDTDSize, MaxNamespaces: d.MaxNamespaces}, Names: s.cfg.names(),
+		AssertionNodes: d.MaxAssertionNodes, AssertionText: d.MaxAssertionText, XPathSteps: d.MaxXPathSteps}
 	if f := s.cfg.OnValue; f != nil {
 		opts.OnValue = func(ev validate.ValueEvent) {
 			f(TypedValue{Path: ev.Path, Name: ev.Name, Attribute: ev.Attribute, Type: ev.Type, Builtin: ev.Builtin,

@@ -63,9 +63,13 @@ func coreCompile(cfg Config, obs *codeObserver) w3crun.CompileFunc {
 		cfg.SchemaLocationHints = true
 		set, err := cfg.Compile(fsys, docs...)
 		obs.schemaErr(err)
+		var se *SchemaError
 		switch {
 		case errors.Is(err, errors.ErrUnsupported):
 			return nil, ""
+		case errors.As(err, &se) && cfg.XPath == nil && hasCode(se.Errors, "xsd11-xpath-engine"):
+			// Przypadek z asercją albo alternatywą rozstrzyga test modułu xsd11 (z silnikiem XPath), nie rdzeń.
+			return nil, w3crun.Excluded
 		case err != nil:
 			return nil, w3c.Invalid
 		}
@@ -90,4 +94,13 @@ func (s w3cSchema) Validate(fsys fs.FS, instance string) w3c.Validity {
 		return w3c.Invalid
 	}
 	return w3c.Valid
+}
+
+func hasCode(errs []Error, code string) bool {
+	for _, e := range errs {
+		if e.Code == code {
+			return true
+		}
+	}
+	return false
 }

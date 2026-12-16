@@ -52,6 +52,15 @@ jobs:
       - run: go test ./...
       - name: fetch tool
         run: go -C tools/fetch vet ./... && go -C tools/fetch test ./...
+      # ADR 0016: silnik XPath dla XSD 1.1 jest w osobnym module xsd11 (goxpath3go); rdzeń go nie importuje
+      - name: no XPath engine in the core module
+        if: matrix.os == 'ubuntu-latest'
+        run: "! go list -deps ./... | grep -q goxpath3go"
+      - name: dependencies of the xsd11 module
+        if: matrix.os == 'ubuntu-latest'
+        run: test "$(go -C xsd11 list -m all | sed 1d | cut -d' ' -f1 | sort | tr '\n' ' ')" = "github.com/polestorm/goregexgo github.com/polestorm/goxmlgo github.com/polestorm/goxpath3go github.com/polestorm/goxsdgo "
+      - name: xsd11 module (XSD 1.1 with the XPath engine, writes the 1.1 ratchet)
+        run: go -C xsd11 vet ./... && go -C xsd11 test ./...
 
   # wersja narzędzia w Pythonie (tools/fetch/fetch.py) dla osób bez Go, m.in. na Windows
   fetch-python:
