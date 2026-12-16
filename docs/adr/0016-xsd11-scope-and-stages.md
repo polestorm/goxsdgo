@@ -206,6 +206,98 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   we wskazówkach `xsi:schemaLocation` w przypadkach IBM ID. Test zestawu rozróżnia teraz wielkość liter na każdym
   systemie, a ID w treści korzenia nie wiąże w 1.1 żadnego elementu (3.17.5.2). Wynik: 40 258 / 41 661.
 
+## Plan etapów 11.3 i 11.4 (2026-12-15)
+
+Podstawa: kod `8bd9e8a`, tryb 1.1 40 258 / 41 661, 1 403 przypadki niezaliczone. Podział według pierwszej
+konstrukcji zgłoszonej jako `unsupported-xsd11`. Schemat z konstrukcją XPath gdziekolwiek liczy się do 11.4,
+a z `xs:override` albo `vc:` do 11.5:
+
+- 11.3: 532;
+- 11.4: 513;
+- 11.5: 124;
+- 240 bez nieobsługiwanej konstrukcji, czyli reguły zmienione w 1.1. Z nich ok. 90 to `xs:all` (11.3), ok. 25
+  `ref` w ograniczeniach tożsamości (11.3), ok. 10 kilka głów grupy podstawienia (11.3) i ok. 20 restrykcja cząstek
+  (11.5). 19 przypadków MS-Regex nie przechodzi także w 1.0 (zapadka 1.0), a XmlVersions i XML11Support dotyczą
+  XML 1.1, którego nie obsługujemy.
+
+### 11.3: bez XPath, kroki w kolejności zysku
+
+Każdy krok to osobna zmiana. Do każdej należą:
+- wymagania VER-015 i dalsze z testem 1.0 wobec 1.1;
+- nowe kody w `xsd/codes.go`, `xsd/compat.go` i `catalog.json` modułu komunikatów;
+- zapadka 1.1 w górę, a 1.0 i zrzut `TestDumpErrors` bez zmian;
+- pomiar `BenchmarkValidateJPK` na przemian z HEAD.
+
+1. **`notQName` i `notNamespace`** (część 1, 3.10): `##defined`, `##definedSibling`, nazwy wykluczone
+   w składniku wieloznacznika, nowe reguły sumy i przecięcia (`cos-aw-union`, `cos-aw-intersect`) oraz podzbioru
+   (`cos-ns-subset`), także dla wieloznaczników atrybutów. Ok. 270 przypadków.
+2. **`xs:all` w 1.1** (3.8): `maxOccurs` cząstek większe od 1, wieloznaczniki w `xs:all`, `xs:group` do grupy
+   `all`, rozszerzenie `all` przez `all`. Dopasowanie liczy wystąpienia każdej cząstki osobno, w czasie liniowym
+   jak dziś (`TestPathological` dostaje przypadek `all` z dużymi licznościami). Ok. 90 przypadków + część z kroku 3.
+3. **`xs:openContent` i `xs:defaultOpenContent`** (3.4.2.3): tryby `interleave` i `suffix`, `appliesToEmpty`,
+   `mode="none"`, dziedziczenie przy rozszerzeniu i ograniczeniu. Ok. 180 przypadków.
+4. **`defaultAttributes` i `defaultAttributesApply`** (3.4.2): grupa atrybutów doklejana do typów złożonych.
+   Ok. 55 przypadków.
+5. **Lokalny `targetNamespace`** na elemencie i atrybucie (3.3.2, 3.2.2, tylko wewnątrz ograniczenia typu
+   złożonego). Ok. 36 przypadków.
+6. **Atrybuty `inheritable`** (3.2): składnia, właściwość składnika i zgodność przy ograniczeniu. Samo
+   dziedziczenie jest widoczne tylko w alternatywach typów, więc przypadki z `xs:alternative` przechodzą
+   dopiero w 11.4, a drzewo atrybutów dziedziczonych buduje walidator już tutaj. Ok. 56 przypadków, część w 11.4.
+7. **`ref` na `xs:key`, `xs:unique`, `xs:keyref`** (3.11.2) i **lista głów `substitutionGroup`** (3.3.2,
+   3.3.6). Ok. 35 przypadków.
+
+Szacunek: 20–30 h, ok. +600 przypadków (część zależy od 11.4). Otwarte rozstrzygnięcia wpisujemy w trakcie do
+„Stanu etapów”.
+
+### 11.4: interfejs XPath i moduł `xsd11`
+
+Warunki startu:
+- podpisany tag goxpath3go v0.1.0: **spełniony**, tag na `255b986` z 2026-12-16 (raport sesji XPATH3: podpis ED25519,
+  CI 6/6, fuzzing wydania 24 h rdzenia na FuzzEvaluate i FuzzCompile). API bez zmian względem próby na `1defa11`
+  (między nimi tylko komentarze). Domyślne limity goxpath3go to 20 000 000 kroków, 1 000 000 elementów sekwencji
+  i 16 MiB; wartości 1 000 000 / 10 000 / 1 MiB z pkt 4 decyzji to zalecenie dla asercji, które ustawiamy sami
+  przez `EvalOptions`. `BuildOptions.ElementRoot`: `StartElement` dostaje wszystkie przestrzenie nazw w zasięgu,
+  a element korzenia asercji zostaje bez typu;
+- goxsdgo w rdzeniu na goxmlgo v0.6.0, bo tej wersji wymaga goxpath3go. Podbicie to osobny commit według
+  procedury z `CLAUDE.md`: `TestDumpErrors` przed i po, zapadki, pomiar szybkości, `CHANGELOG.md` i wymagania
+  delegowane.
+
+Kroki:
+
+1. **Interfejs w rdzeniu** (`xsd.XPathEngine` i `Config.XPath`):
+   - kompilacja wyrażenia z kontekstem statycznym XSD: przestrzenie nazw, `xpathDefaultNamespace`, język
+     (podzbiór CTA albo pełny XPath 2.0);
+   - budowa drzewa elementu z typami i wartościami typowanymi;
+   - ocena do wartości logicznej z limitami;
+   - rozróżnienie błędu statycznego, błędu dynamicznego i przekroczenia limitu.
+   Bez silnika schemat z `xs:assert`, `xs:assertion` albo `xs:alternative` kończy się kodem `xsd11-xpath-engine`.
+2. **Schemat**:
+   - `xs:assert` (także dziedziczone z typu bazowego), faseta `assertion` i `xs:alternative` z tabelą typów;
+   - `xs:error` jako typ i usunięcie go z `unsupported11Types`;
+   - `xpathDefaultNamespace` na `xs:schema`, `xs:assert`, `xs:alternative` i w ograniczeniach tożsamości;
+   - „Element Declarations Consistent” z tabelami typów.
+3. **Walidacja**:
+   - alternatywa wybiera typ przed `xsi:type` na drzewie elementu i jego atrybutów, z atrybutami dziedziczonymi
+     z kroku 6 etapu 11.3;
+   - poddrzewo elementu z asercjami jest buforowane z limitem: nowe pola `DocumentLimits` na liczbę węzłów
+     i bajty, przekroczenie daje `ErrLimit`;
+   - faseta `assertion` dla wartości prostych;
+   - kody `cvc-assertion`, `cvc-type-alternative`, `cvc-assertions-valid` i reguły `xs:error`.
+4. **Moduł `xsd11/`** z własnym `go.mod`:
+   - implementacja interfejsu na goxpath3go;
+   - `replace` na rdzeń tylko w CI i testach lokalnych;
+   - w CI `go list -m all` osobno dla obu modułów oraz test rozmiaru: program na samym rdzeniu nie zawiera
+     pakietów goxpath3go, a jego rozmiar trafia do `docs/testing.md`.
+5. **Testy**:
+   - `TestW3CSuite11` z silnikiem musi być w module `xsd11`: test rdzenia nie może go importować, bo `go.mod`
+     rdzenia wymagałby wtedy goxpath3go (ADR 0014);
+   - test rdzenia zostaje bez silnika i liczy przypadki z XPath jako nieobsługiwane;
+   - zapadka 1.1 jest jedna, zapisywana przez test modułu `xsd11`;
+   - ziarna `FuzzCompile` i `FuzzValidate` z asercjami i alternatywami w module `xsd11`;
+   - powtórzenie pomiaru kosztu z sekcji „Pomiar 2026-12-15” tym samym dokumentem syntetycznym.
+
+Szacunek: 25–35 h, ok. +470 przypadków (próba dała +361 na bazie `bb91169`; reszta dochodzi z etapu 11.3).
+
 ## Konsekwencje
 
 - Kod biblioteki rośnie znacząco (szacunek: 3–5 tys. wierszy bez XPath, który zostaje w goxpath3go).
