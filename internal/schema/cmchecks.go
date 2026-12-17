@@ -128,6 +128,24 @@ func (l *loader) checkGroupRedefine(df *def) {
 	}
 	r := &Particle{MinOccurs: 1, MaxOccurs: 1, Term: gd.Group, Pos: gd.Pos}
 	b := &Particle{MinOccurs: 1, MaxOccurs: 1, Term: orig.Group, Pos: orig.Pos}
+	if l.cfg.XSD11 {
+		// XSD 1.1, 4.2.4, punkt 6.2.2: grupa po redefinicji przyjmuje podzbiór ciągów elementów oryginału
+		// (relacja na językach, jak 3.4.6.4 punkt 1); po limicie stanów reguły cząstek z XSD 1.0 (ADR 0016).
+		model := func(p *Particle) *ContentModel {
+			m := compileModel(p, l.subst)
+			m.elementWins = true
+			m.setWildcardContext(l.sch.Elements)
+			return m
+		}
+		res := l.semanticRestricts(model(r), model(b), false)
+		switch {
+		case res.ok:
+			return
+		case !res.undecided:
+			l.errorf(CodeRedefine+".6.2.2", df.node.pos(), "the redefined group %s does not accept a subset of the element sequences of the original: %s", df.name, res.why)
+			return
+		}
+	}
 	l.rs.why = ""
 	if !l.rs.validRestriction(r, b) {
 		l.errorf(CodeRedefine+".6.2.2", df.node.pos(), "the redefined group %s is not a valid restriction of the original: %s", df.name, l.rs.why)

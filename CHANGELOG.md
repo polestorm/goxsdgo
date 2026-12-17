@@ -15,6 +15,14 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
 
 ## Unreleased
 
+- **Class 2.** XSD 1.1 mode, stage 11.6, step 6 (ADR 0016). A model group redefined in `xs:redefine` without a
+  reference to itself must accept a subset of the element sequences of the original group (part 1, 4.2.4,
+  clause 6.2.2), checked on languages as for semantic restriction, without comparing bindings. Before, 1.1 mode
+  applied the XSD 1.0 particle rules, so an `all` group redefined with the same elements in another order was
+  rejected. XSD 1.0 mode is unchanged. particlesZ033_g is listed in `docs/differences.md`: the suite expects
+  the 1.0 Unique Particle Attribution error, which 1.1 does not have. The W3C suite in 1.1 mode: 41,613 of
+  41,661 (+1). VER-040.
+
 - **Class 2.** XSD 1.1 mode, stage 11.6, step 5 (ADR 0016). (1) `mixed` on `complexType` and on `complexContent`
   must agree (`src-ct.5`). (2) `notQName="##defined"` on an attribute wildcard no longer excludes the built-in
   `xml:` attributes. (3) Identity constraints ignore skipped nodes (part 1, 3.11.4). (4) Element Declarations

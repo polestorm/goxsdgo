@@ -34,8 +34,9 @@ const otherLocal = "\x00other"
 // otherSpace to przestrzeń nazw zastępcza spoza wszystkich wymienionych w modelach.
 const otherSpace = "\x00other-namespace"
 
-// semanticRestricts sprawdza, czy model r (typu restrykcji) ·restricts· model b (bazy).
-func (l *loader) semanticRestricts(r, b *ContentModel) semResult {
+// semanticRestricts sprawdza, czy model r (typu restrykcji) ·restricts· model b (bazy). Przy bindings=false
+// sprawdza tylko punkt 1 (podzbiór ciągów), jak src-redefine.6.2.2 w XSD 1.1.
+func (l *loader) semanticRestricts(r, b *ContentModel, bindings bool) semResult {
 	alpha := l.semanticAlphabet(r, b)
 	type state struct {
 		r, b   *Matcher
@@ -97,8 +98,10 @@ func (l *loader) semanticRestricts(r, b *ContentModel) semResult {
 				}
 				continue
 			}
-			if why := l.subsumes(l.binding(mb, name), l.binding(mr, name)); why != "" && complete(nr) {
-				return semResult{why: "in " + witness(i, name) + ", " + why}
+			if bindings {
+				if why := l.subsumes(l.binding(mb, name), l.binding(mr, name)); why != "" && complete(nr) {
+					return semResult{why: "in " + witness(i, name) + ", " + why}
+				}
 			}
 			k := semKey(nr, nb)
 			if seen[k] {

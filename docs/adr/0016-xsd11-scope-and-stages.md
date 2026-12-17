@@ -395,6 +395,13 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   deklaracji globalnych dla symboli `strict` i `lax` ani dla `##defined`. Teraz mapy są wypełniane przed
   kontrolami. Tryb 1.0 bez zmian (zrzut identyczny), bo w 1.0 kontrole końcowe tych map nie czytają. Tryb 1.1:
   41 612 / 41 661 (+12); grupa Wild przechodzi w całości.
+- **11.6, krok 6, zrobione 2026-12-17.** src-redefine.6.2.2 w 1.1: redefinicja grupy bez odwołania do siebie
+  przyjmuje podzbiór ciągów elementów oryginału (4.2.4), sprawdzany przeszukiwaniem par stanów z kroku 3 etapu
+  11.5 bez porównania wiązań (tekst punktu wymaga tylko podzbioru ciągów); po limicie stanów reguły cząstek
+  z 1.0 (schL5). VER-040. particlesZ033_g przeanalizowany: zestaw oczekuje błędu UPA z 1.0 (element `m1` przed
+  `xs:any`), którego w 1.1 nie ma (3.8.6.4); wpis w `docs/differences.md`. Tryb 1.1: 41 613 / 41 661 (+1).
+  Wszystkie przypadki, które przechodzą w 1.0, a nie przechodzą w 1.1, są teraz opisane albo czekają na
+  goxpath3go v0.2.0 (cta0022).
 
 ## Plan etapów 11.3 i 11.4 (2026-12-15)
 

@@ -330,7 +330,7 @@ func (l *loader) checkSemanticRestrictions() {
 		if ct.Model == nil || base.Model == nil {
 			continue
 		}
-		res := l.semanticRestricts(ct.Model, base.Model)
+		res := l.semanticRestricts(ct.Model, base.Model, true)
 		switch {
 		case res.undecided:
 			l.checkParticleRestriction(ct, base)

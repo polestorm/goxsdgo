@@ -1116,3 +1116,38 @@ func TestRules11Step5(t *testing.T) {
 		})
 	}
 }
+
+// TestRedefineGroup11 sprawdza src-redefine.6.2.2 w trybie 1.1: grupa po redefinicji przyjmuje podzbiór ciągów
+// elementów oryginału (relacja na językach), a nie restrykcję według reguł cząstek z XSD 1.0 (schL5).
+// REQ: VER-040
+func TestRedefineGroup11(t *testing.T) {
+	const old = `<xs:schema ` + xsdNS + `><xs:group name="g"><xs:all>
+		<xs:element name="a" type="xs:string"/><xs:element name="b" type="xs:string"/><xs:element name="c" type="xs:string"/>
+		</xs:all></xs:group></xs:schema>`
+	cases := []struct{ name, group, want11, want10 string }{
+		{"all in another order (schL5)", `<xs:all><xs:element name="c" type="xs:string"/><xs:element name="a" type="xs:string"/>
+			<xs:element name="b" type="xs:string"/></xs:all>`, "ok", "src-redefine.6.2.2"},
+		{"sequence of the same elements", `<xs:sequence><xs:element name="b" type="xs:string"/><xs:element name="a" type="xs:string"/>
+			<xs:element name="c" type="xs:string"/></xs:sequence>`, "ok", "ok"},
+		{"missing required element", `<xs:all><xs:element name="a" type="xs:string"/><xs:element name="b" type="xs:string"/></xs:all>`,
+			"src-redefine.6.2.2", "src-redefine.6.2.2"},
+		{"new element", `<xs:all><xs:element name="a" type="xs:string"/><xs:element name="b" type="xs:string"/>
+			<xs:element name="c" type="xs:string"/><xs:element name="d" type="xs:string" minOccurs="0"/></xs:all>`,
+			"src-redefine.6.2.2", "src-redefine.6.2.2"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			docs := map[string]string{
+				"old.xsd": old,
+				"new.xsd": `<xs:schema ` + xsdNS + `><xs:redefine schemaLocation="old.xsd"><xs:group name="g">` + c.group +
+					`</xs:group></xs:redefine></xs:schema>`,
+			}
+			if got, _ := overrideOutcome(t, Version11, docs, ""); got != c.want11 {
+				t.Errorf("Version11: got %s, want %s", got, c.want11)
+			}
+			if got, _ := overrideOutcome(t, Version10, docs, ""); got != c.want10 {
+				t.Errorf("Version10: got %s, want %s", got, c.want10)
+			}
+		})
+	}
+}
