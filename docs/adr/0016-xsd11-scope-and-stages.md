@@ -402,6 +402,13 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   `xs:any`), którego w 1.1 nie ma (3.8.6.4); wpis w `docs/differences.md`. Tryb 1.1: 41 613 / 41 661 (+1).
   Wszystkie przypadki, które przechodzą w 1.0, a nie przechodzą w 1.1, są teraz opisane albo czekają na
   goxpath3go v0.2.0 (cta0022).
+- **11.6, kampania fuzzingu na `6d09d6c`, 2026-12-17.** Oba fuzzery 1.1 (pgx2, 9 procesów każdy) zatrzymały
+  się na wejściu przekraczającym 10 s: cykl `override` → `include` z dzieckiem override bez nazwy. Dziecko bez
+  nazwy nigdy nie było zastępowane (punkt 4 dodatku F.2 porównuje rodzaj i nazwę), więc każdy obieg cyklu
+  dopisywał jego kopię, podpis zestawu się zmieniał i pamięć wczytanych dokumentów nie łapała powtórzenia;
+  przy dwóch elementach override wzrost wykładniczy do limitu głębokości. Poprawka: dziecko identyczne
+  (ten sam podpis) z dzieckiem O też jest zastąpione; kopia identyczna nie zmienia zbioru komponentów.
+  Kampanię trzeba powtórzyć na kodzie końcowym (K5).
 
 ## Plan etapów 11.3 i 11.4 (2026-12-15)
 

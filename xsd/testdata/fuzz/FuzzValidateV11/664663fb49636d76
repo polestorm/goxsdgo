@@ -1,0 +1,4 @@
+go test fuzz v1
+[]byte("<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:vc=\"http:MLSchema-versioning\"><xs:override schemaLocation=\"s.xsd\"><xs:simpleType namo=\"鬀\"></xs:simpleType></xs:override>//www.w3.org/2007/XMLSchema-versioning\"><xs:override schemaLocation=\"o.xsd\"><xs:simpleType name=\"\"></xs:simpleType></xs:override><A vc:minVersion=\".1\"/></xs:schema>")
+[]byte("<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\"><xs:include schemaLocation=\"s.xsd\"/>ZZZ</xs:schema>")
+[]byte("<xs:schem")

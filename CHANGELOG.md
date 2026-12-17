@@ -15,6 +15,13 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
 
 ## Unreleased
 
+- **Class 1.** XSD 1.1 mode: compiling a schema in which `xs:override` closes a cycle with `xs:include` (a
+  document overrides a document that includes it back) and an override has a child without a name took
+  minutes, because every pass of the cycle added a copy of that child to the transformed documents. A child
+  identical to a child of the overriding element now counts as replaced, so the schema is rejected at once
+  (`sfs-attribute-required`). Found by `FuzzCompileV11` and `FuzzValidateV11` on pgx2
+  ([docs/test-log.md](docs/test-log.md)). XSD 1.0 mode is unchanged. VER-029.
+
 - **Class 2.** XSD 1.1 mode, stage 11.6, step 6 (ADR 0016). A model group redefined in `xs:redefine` without a
   reference to itself must accept a subset of the element sequences of the original group (part 1, 4.2.4,
   clause 6.2.2), checked on languages as for semantic restriction, without comparing bindings. Before, 1.1 mode

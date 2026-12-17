@@ -147,14 +147,26 @@ func applyOverride(root *node, o *overrideSet) {
 					e2.kids = append(e2.kids, copyNode(e1, e2))
 				}
 			case e2.is("override"):
-				// Dzieci E2 niezastąpione przez O, potem dzieci O (punkt 4).
+				// Dzieci E2 niezastąpione przez O, potem dzieci O (punkt 4). Dziecko identyczne z dzieckiem O
+				// (ten sam podpis) też uznajemy za zastąpione: kopia nie zmienia zbioru komponentów, a dziecko
+				// bez nazwy (schemat błędny) inaczej przybywałoby w każdym obiegu cyklu include–override
+				// i zmieniało podpis, więc pamięć wczytanych dokumentów by go nie złapała (wzrost wykładniczy
+				// do limitu głębokości; fuzzing FuzzCompileV11, FuzzValidateV11).
+				osigs := make(map[string]bool, len(o.kids))
+				for _, e1 := range o.kids {
+					var b strings.Builder
+					signature(&b, e1, true)
+					osigs[b.String()] = true
+				}
 				var merged []*node
 				for _, c := range e2.kids {
 					if c.space == NamespaceXSD && c.local == "annotation" {
 						merged = append(merged, c)
 						continue
 					}
-					replaced := false
+					var b strings.Builder
+					signature(&b, c, true)
+					replaced := osigs[b.String()]
 					for _, e1 := range o.kids {
 						if sameComponent(e1, c) {
 							replaced = true

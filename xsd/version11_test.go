@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 )
 
 // versionOutcome kompiluje schemat w danej wersji i, gdy się skompiluje, waliduje doc. Zwraca "ok", kod
@@ -1149,5 +1150,28 @@ func TestRedefineGroup11(t *testing.T) {
 				t.Errorf("Version10: got %s, want %s", got, c.want10)
 			}
 		})
+	}
+}
+
+// TestOverrideCycleUnnamed sprawdza, że cykl include–override z dzieckiem override bez nazwy (schemat błędny)
+// kończy się od razu błędem, a nie wykładniczym wzrostem przekształconych dokumentów (fuzzing FuzzCompileV11
+// i FuzzValidateV11 na pgx2, 2026-12-17: ponad 10 s na wejście).
+// REQ: VER-029
+func TestOverrideCycleUnnamed(t *testing.T) {
+	ov := `<xs:override schemaLocation="old.xsd"><xs:simpleType><xs:restriction base="xs:boolean"/></xs:simpleType></xs:override>`
+	docs := map[string]string{
+		"old.xsd": `<xs:schema ` + xsdNS + `><xs:include schemaLocation="new.xsd"/></xs:schema>`,
+		"new.xsd": `<xs:schema ` + xsdNS + `>` + ov + ov + ov + ov + `</xs:schema>`,
+	}
+	start := time.Now()
+	got, se := overrideOutcome(t, Version11, docs, "")
+	if d := time.Since(start); d > 5*time.Second {
+		t.Errorf("compile took %v", d)
+	}
+	if got != "sfs-attribute-required" {
+		t.Errorf("got %s, want sfs-attribute-required", got)
+	}
+	if se != nil && len(se.Errors) > 4 {
+		t.Errorf("%d errors, want one per nameless simpleType: %v", len(se.Errors), se)
 	}
 }

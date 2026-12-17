@@ -6,6 +6,25 @@ corrected. Earlier history (v0.1.0–v0.7.0, every campaign since 2026-11-25) is
 and 10 slower cores) only the 10 fast cores count, so with P > 10 processes in a campaign a fuzzer gets
 wall-clock time × its processes × 10/P.
 
+## Unreleased (XSD 1.1 mode, stage 11.6)
+
+### Fuzzing
+
+Campaign `goxsdgo-6d09d6c` (commit `6d09d6c`, the first commit with the 1.1 core fuzzers) on pgx2 (linux/arm64,
+GB10), started 2026-12-17 09:33 CET, two fuzzers at once, 9 processes each (18 in total), planned 24 core-hours
+per fuzzer, test binaries built with `-fuzz=Fuzz` (every log starts with "gathering baseline coverage"). Both
+fuzzers stopped early on a failing input.
+
+| Fuzzer | Package | Wall clock | Processes | Core-hours | Executions | New inputs | Result |
+|---|---|---|---|---|---|---|---|
+| `FuzzValidateV11` | `xsd` | 50 min 16 s | 9 | 4.2 | 249,904,047 | 1,447 | failure: input over 10 s (`664663fb49636d76`) |
+| `FuzzCompileV11` | `xsd` | 1 h 20 min 34 s | 9 | 6.7 | 284,036,500 | 1,651 | failure: input over 10 s (`31c072e303de0247`) |
+
+Both inputs are one bug: an `xs:override` cycle (a document overrides one that includes it back) with a nameless
+child of `xs:override` made the transformed documents grow exponentially up to the depth limit (minutes per
+schema). Fixed in the commit that adds this entry; both inputs are kept as seeds in `xsd/testdata/fuzz` and
+`TestOverrideCycleUnnamed` covers the case. The campaign has to be repeated on the final code.
+
 ## v0.7.1 — 2026-12-15
 
 Library code of `6eccbbd` (v0.7.0 with the fix of KI-17); the tag is on the commit that adds this entry and changes
