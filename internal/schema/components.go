@@ -76,6 +76,11 @@ type SimpleType struct {
 	// Assertions to wartość fasety assertions (XSD 1.1, część 2, 4.3.13): asercje bazy, potem własne.
 	Assertions []*Assertion
 	Pos        Position
+	// members11 to bezpośrednie {member type definitions} unii w trybie 1.1 (bez spłaszczenia, część 1, 3.16.1),
+	// a unionFacets mówi, że unia ma niepuste {facets} (powstała przez restrykcję z fasetami). Oba potrzebne do
+	// Type Derivation OK (Simple) 2.2.4 w 1.1; w trybie 1.0 members11 jest nil.
+	members11   []*SimpleType
+	unionFacets bool
 }
 
 func (t *SimpleType) TypeName() QName { return t.Name }

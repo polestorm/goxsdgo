@@ -15,6 +15,13 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
 
 ## Unreleased
 
+- **Class 2.** XSD 1.1 mode, stage 11.6, step 3 (ADR 0016): two simple type rules of XSD 1.1. A member of a union
+  counts as derived from the union only if neither the union nor any union between them has facets (part 1,
+  3.16.6.3, clause 2.2.4). So `xsi:type` can no longer select a member of a union restricted by a pattern or an
+  enumeration. A list of `xs:NOTATION` or a union with an `xs:NOTATION` member, without an enumeration, is now
+  rejected in a declaration with `enumeration-required-notation` (part 2, 3.3.19). XSD 1.0 mode is unchanged.
+  The W3C suite in 1.1 mode: 41,591 of 41,661 (+11). VER-032, VER-033.
+
 - **Class 2.** XSD 1.1 mode, stage 11.6, step 2 (ADR 0016): the locally declared type (part 1, 3.4.4.1). In 1.1 mode
   the type of a child element or attribute must be the type that the parent's type, or one of its base types,
   declares for that name, or be derived from it. This matters for children and attributes matched by a wildcard

@@ -369,6 +369,13 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   które dostają deklarację globalną innego typu (wild061 i podobne). Mapy liczy kompilacja po sprawdzeniach typów
   (`internal/schema/localtype.go`), walidacja tylko je czyta. Kod `cvc-complex-type.5` (w 1.0 istnieją tylko 5.1
   i 5.2). VER-031. Tryb 1.1: 41 580 / 41 661 (+11: dziesięć przypadków Wild i s3_8_6v01), tryb 1.0 bez zmian.
+- **11.6, krok 3, zrobione 2026-12-17.** Dwie reguły typów prostych 1.1. (1) Type Derivation OK (Simple) 2.2.4
+  (3.16.6.3): przez członkostwo w unii wyprowadza się tylko wtedy, gdy unia i unie pośrednie nie mają faset.
+  W 1.1 {member type definitions} nie jest spłaszczone, więc typ prosty w trybie 1.1 trzyma bezpośrednie
+  składowe obok spłaszczonych (z których korzysta walidacja wartości) i znacznik faset unii. VER-032.
+  (2) NOTATION bez wyliczenia jako typ elementów listy albo składowa unii użytej w deklaracji daje
+  `enumeration-required-notation` (część 2, 3.3.19). VER-033. Tryb 1.1: 41 591 / 41 661 (+11: simple012–016,
+  simple092–093, stZ073b), tryb 1.0 bez zmian.
 
 ## Plan etapów 11.3 i 11.4 (2026-12-15)
 

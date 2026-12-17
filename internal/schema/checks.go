@@ -58,7 +58,7 @@ func (l *loader) checkAttributeDecl(a *AttributeDecl) {
 	if a.Name.Space == NamespaceXSI {
 		l.errorf(CodeNoXSI, a.Pos, "attributes in the XML Schema instance namespace cannot be declared")
 	}
-	if a.Type.DT.NeedsNotationEnumeration() {
+	if l.bareNotation(a.Type) {
 		l.errorf(datatypes.CodeNotationEnumeration, a.Pos, "an attribute cannot use NOTATION directly; derive a type with enumeration")
 	}
 	if a.Value != nil {
@@ -99,12 +99,36 @@ func (l *loader) checkAttributeUse(u *AttributeUse) {
 	}
 }
 
+// bareNotation mówi, czy typ waliduje wartości samym NOTATION, bez wyliczenia (część 2, 3.3.19, enumeration
+// facet value required for NOTATION). W XSD 1.1 dotyczy to też typu elementów listy i składowych unii
+// (simple092, simple093); w 1.0 tylko typu atomowego.
+func (l *loader) bareNotation(st *SimpleType) bool {
+	if st == nil {
+		return false
+	}
+	if st.DT.NeedsNotationEnumeration() {
+		return true
+	}
+	if !l.cfg.XSD11 {
+		return false
+	}
+	if st.Item != nil && st.Item.DT.NeedsNotationEnumeration() {
+		return true
+	}
+	for _, m := range st.Members {
+		if m.DT.NeedsNotationEnumeration() {
+			return true
+		}
+	}
+	return false
+}
+
 // checkElement sprawdza Element Declaration Properties Correct (3.3.6) i NOTATION.
 func (l *loader) checkElement(n *node, e *ElementDecl) {
 	if e.TypeTable != nil {
 		l.checkTypeTable(e)
 	}
-	if st, ok := e.Type.(*SimpleType); ok && st.DT.NeedsNotationEnumeration() {
+	if st, ok := e.Type.(*SimpleType); ok && l.bareNotation(st) {
 		l.errorf(datatypes.CodeNotationEnumeration, e.Pos, "an element cannot use NOTATION directly; derive a type with enumeration")
 	}
 	if e.Value != nil {
@@ -475,6 +499,19 @@ func derivedOKSimple(d *SimpleType, b Type, subset DerivationSet) bool {
 	}
 	if v := d.DT.Variety(); (v == datatypes.List || v == datatypes.Union) && b == Type(anySimple) {
 		return true
+	}
+	if bs, ok := b.(*SimpleType); ok && bs.DT.Variety() == datatypes.Union && bs.members11 != nil {
+		// XSD 1.1 (część 1, 3.16.6.3, 2.2.4): składowa przechodniego członkostwa, a {facets} unii B i unii
+		// pośrednich są puste. Unię pośrednią z fasetami odrzuca rekurencja przez ten sam warunek.
+		if bs.unionFacets {
+			return false
+		}
+		for _, m := range bs.members11 {
+			if derivedOKSimple(d, m, subset) {
+				return true
+			}
+		}
+		return false
 	}
 	if bs, ok := b.(*SimpleType); ok && bs.DT.Variety() == datatypes.Union {
 		for _, m := range bs.Members {

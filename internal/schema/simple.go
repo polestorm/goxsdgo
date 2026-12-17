@@ -91,6 +91,10 @@ func (l *loader) buildSimpleRestriction(k *node, st *SimpleType) {
 		return
 	}
 	st.DT, st.Base, st.Item, st.Members = dt, base, base.Item, base.Members
+	st.members11, st.unionFacets = base.members11, base.unionFacets
+	if base.members11 != nil && hasFacetChild(k) {
+		st.unionFacets = true
+	}
 	if k.doc.xsd11 {
 		l.buildAssertionFacet(k, st, base)
 	}
@@ -199,6 +203,22 @@ func (l *loader) buildUnion(k *node, st *SimpleType) {
 		return
 	}
 	st.DT, st.Base, st.Members = dt, anySimple, flat
+	if l.cfg.XSD11 {
+		st.members11 = members
+	}
+}
+
+// hasFacetChild mówi, czy restrykcja ma fasetę (także asercję): {facets} wyniku nie jest wtedy pusty.
+func hasFacetChild(k *node) bool {
+	for _, c := range k.kids {
+		if c.space != NamespaceXSD {
+			continue
+		}
+		if _, ok := datatypes.FacetByName(c.local); ok || c.local == "assertion" {
+			return true
+		}
+	}
+	return false
 }
 
 // dtContext zwraca kontekst typów danych dla wartości zapisanych w elemencie n dokumentu schematu.

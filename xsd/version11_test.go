@@ -974,3 +974,57 @@ func TestLocallyDeclaredType(t *testing.T) {
 		})
 	}
 }
+
+// TestUnionDerivation11 sprawdza Type Derivation OK (Simple) 2.2.4 w XSD 1.1 (część 1, 3.16.6.3): składowa unii
+// jest z niej „wyprowadzona” tylko wtedy, gdy unia i unie pośrednie nie mają faset. W 1.0 wystarczy członkostwo.
+// REQ: VER-032
+func TestUnionDerivation11(t *testing.T) {
+	const schema = `<xs:schema ` + xsdNS + `>
+		<xs:simpleType name="u"><xs:union memberTypes="xs:int xs:date"/></xs:simpleType>
+		<xs:simpleType name="ur"><xs:restriction base="u"><xs:pattern value="[0-9]+"/></xs:restriction></xs:simpleType>
+		<xs:simpleType name="uu"><xs:union memberTypes="u xs:boolean"/></xs:simpleType>
+		<xs:simpleType name="uur"><xs:union memberTypes="ur xs:boolean"/></xs:simpleType>
+		<xs:element name="a" type="u"/><xs:element name="b" type="ur"/><xs:element name="c" type="uu"/><xs:element name="d" type="uur"/>
+		</xs:schema>`
+	const xsi = ` xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:int"`
+	cases := []struct{ name, doc, want11, want10 string }{
+		{"member of a plain union", `<a` + xsi + `>1</a>`, "ok", "ok"},
+		{"member of a restricted union", `<b` + xsi + `>1</b>`, "cvc-elt.4.3", "ok"},
+		{"member of a nested union", `<c` + xsi + `>1</c>`, "ok", "ok"},
+		{"member through a restricted union", `<d` + xsi + `>1</d>`, "cvc-elt.4.3", "ok"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := versionOutcome(t, Version11, schema, c.doc); got != c.want11 {
+				t.Errorf("Version11: got %s, want %s", got, c.want11)
+			}
+			if got := versionOutcome(t, Version10, schema, c.doc); got != c.want10 {
+				t.Errorf("Version10: got %s, want %s", got, c.want10)
+			}
+		})
+	}
+}
+
+// TestNotationListUnion11 sprawdza, że w XSD 1.1 NOTATION bez wyliczenia nie może być typem elementów listy ani
+// składową unii użytej przez deklarację (część 2, 3.3.19).
+// REQ: VER-033
+func TestNotationListUnion11(t *testing.T) {
+	schema := func(st string) string {
+		return `<xs:schema ` + xsdNS + `><xs:notation name="jpeg" public="image/jpeg"/>` + st + `<xs:attribute name="a" type="t"/></xs:schema>`
+	}
+	cases := []struct{ name, schema, want11, want10 string }{
+		{"list of NOTATION", schema(`<xs:simpleType name="t"><xs:list itemType="xs:NOTATION"/></xs:simpleType>`), "enumeration-required-notation", "ok"},
+		{"union with NOTATION", schema(`<xs:simpleType name="t"><xs:union memberTypes="xs:QName xs:NOTATION"/></xs:simpleType>`), "enumeration-required-notation", "ok"},
+		{"list of an enumerated NOTATION", schema(`<xs:simpleType name="t"><xs:list><xs:simpleType><xs:restriction base="xs:NOTATION"><xs:enumeration value="jpeg"/></xs:restriction></xs:simpleType></xs:list></xs:simpleType>`), "ok", "ok"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := versionOutcome(t, Version11, c.schema, ""); got != c.want11 {
+				t.Errorf("Version11: got %s, want %s", got, c.want11)
+			}
+			if got := versionOutcome(t, Version10, c.schema, ""); got != c.want10 {
+				t.Errorf("Version10: got %s, want %s", got, c.want10)
+			}
+		})
+	}
+}
