@@ -47,6 +47,10 @@ func (l *loader) buildComplexType(n *node, ct *ComplexType) {
 		}
 		mixed := mixedType
 		if v, ok := boolAttr(cc, "mixed"); ok {
+			if _, both := n.attr("mixed"); both && v != mixedType && n.doc.xsd11 {
+				// XSD 1.1, src-ct.5 (3.4.3): mixed na complexType i complexContent musi mieć tę samą wartość.
+				l.errorf(CodeComplexTypeRep+".5", cc.attrPos("mixed"), "mixed on complexContent (%t) differs from mixed on complexType (%t)", v, mixedType)
+			}
 			mixed = v
 		}
 		base := l.complexBase(der, ct)

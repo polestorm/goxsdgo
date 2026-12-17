@@ -786,7 +786,8 @@ func (v *validator) attributes(fr *frame, tok *xmlreader.Token) {
 					Message: fmt.Sprintf("attribute %s is not allowed on element %s: its namespace is not allowed by the attribute wildcard", q, fr.name)})
 				continue
 			}
-			if w.Namespaces.HasDisallowed() && (!w.Namespaces.AllowsName(q) || w.Namespaces.NotDefined && v.sch.LookupAttribute(q) != nil) {
+			if w.Namespaces.HasDisallowed() && (!w.Namespaces.AllowsName(q) || w.Namespaces.NotDefined && v.sch.Attributes[q] != nil) {
+				// ##defined to deklaracje schematu (3.10.4.2); wbudowane atrybuty xml: (ADR 0006) do nich nie należą (wild054).
 				v.report(Error{Code: CodeComplexAttrWild, Line: a.Line, Column: a.Column, Path: path.String(), Name: q.Local, Namespace: q.Space,
 					Message: fmt.Sprintf("attribute %s is not allowed on element %s: the attribute wildcard excludes its name", q, fr.name)})
 				continue

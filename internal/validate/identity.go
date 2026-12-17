@@ -109,6 +109,11 @@ func (v *validator) identityStart(fr *frame, tok *xmlreader.Token) {
 	if len(v.ics.scopes) == 0 {
 		return
 	}
+	if v.sch.XSD11 && fr.mode == modeSkip {
+		// XSD 1.1 (3.11.4, punkty 1 i 3): węzły pominięte nie należą do zbioru celów, a pole może je wskazać
+		// bez skutku (wild101, wild103, wild104). W 1.0 pole wskazujące element pominięty jest błędem.
+		return
+	}
 	// Selektory: czy bieżący element jest celem któregoś zakresu.
 	for _, s := range v.ics.scopes {
 		if matchesAny(s.ic.Selector, v.stack[s.depth+1:depth+1], false) {

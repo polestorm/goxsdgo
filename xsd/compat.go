@@ -188,6 +188,7 @@ var compat = map[string]compatEntry{
 	"src-ct.2.2":                                   {3076, "observed 1/1"},
 	"src-ct-open-content":                          {3035, "assigned like sfs-attribute (Version11 only; libxml2 has no XSD 1.1)"},
 	"src-ct.4":                                     {3087, "assigned like ct-props-correct.4"},
+	"src-ct.5":                                     {3076, "assigned like src-ct.1 (Version11 only; libxml2 has no XSD 1.1)"},
 	"src-element.1":                                {3038, "observed 6/6"},
 	"src-element.2.1":                              {3039, "observed 5/6"},
 	"src-element.2.2":                              {3040, "observed 11/13"},

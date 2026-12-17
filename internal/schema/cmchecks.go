@@ -31,10 +31,13 @@ func (l *loader) checkContentModel(ct *ComplexType) {
 func (l *loader) checkEDC(ct *ComplexType) {
 	seen := map[QName]*ElementDecl{}
 	reported := map[QName]bool{}
+	var order []QName
+	var wilds []*Wildcard
 	visit := func(e *ElementDecl) {
 		prev, ok := seen[e.Name]
 		if !ok {
 			seen[e.Name] = e
+			order = append(order, e.Name)
 			return
 		}
 		if prev == e || reported[e.Name] {
@@ -68,9 +71,45 @@ func (l *loader) checkEDC(ct *ComplexType) {
 			for _, k := range t.Particles {
 				walk(k, depth+1)
 			}
+		case *Wildcard:
+			if t.Process != ProcessSkip {
+				wilds = append(wilds, t)
+			}
 		}
 	}
 	walk(ct.Particle, 0)
+	if !l.cfg.XSD11 {
+		return
+	}
+	// XSD 1.1 (3.8.6.3, drugi akapit): gdy symbol strict albo lax (także z otwartej treści) pasuje do nazwy Q
+	// deklaracji z modelu i istnieje globalna deklaracja G o tej nazwie, tabele typów deklaracji Q i G są
+	// równoważne (wild078, wild079, wild081). Kolejność nazw z modelu, więc komunikat jest powtarzalny.
+	if oc := ct.OpenContent; oc != nil && oc.Wildcard != nil && oc.Wildcard.Process != ProcessSkip {
+		wilds = append(wilds, oc.Wildcard)
+	}
+	if len(wilds) == 0 {
+		return
+	}
+	for _, q := range order {
+		e := seen[q]
+		g := l.sch.Elements[q]
+		if reported[q] || g == nil || g == e {
+			continue
+		}
+		matched := false
+		for _, w := range wilds {
+			// ##defined wyklucza Q, bo G istnieje; ##definedSibling traktujemy tak samo (Q jest w modelu).
+			if w.Namespaces.Allows(q.Space) && w.Namespaces.AllowsName(q) && !w.Namespaces.NotDefined && !w.Namespaces.NotSibling {
+				matched = true
+				break
+			}
+		}
+		if matched && !equivalentTables(e.TypeTable, g.TypeTable) {
+			reported[q] = true
+			l.errorf(CodeElementConsistent, ct.Pos, "in the content model of %s a wildcard matches the global declaration %s, whose type table is not equivalent to that of the local declaration",
+				typeLabel(ct), q)
+		}
+	}
 }
 
 // checkGroupRedefine sprawdza src-redefine.6.2.2: redefinicja grupy bez odwołania do siebie musi być poprawną

@@ -16,7 +16,7 @@ i może się zmieniać, a do tłumaczenia służy kod i parametry.
 - **Źródło**: `goxsdgo` — kod emituje walidator; `goxmlgo` — kod czytnika XML `github.com/polestorm/goxmlgo/xmlreader`
   (ADR 0014), przekazany przez walidator bez zmian; jego opis i reguła są też w `docs/errors.md` goxmlgo.
 
-Kodów: 269 (schema 171, document 85, limit 13); własnych 47; z odpowiednikiem libxml2 256.
+Kodów: 270 (schema 172, document 85, limit 13); własnych 47; z odpowiednikiem libxml2 257.
 
 ## Błędy dokumentu
 
@@ -225,6 +225,7 @@ Kodów: 269 (schema 171, document 85, limit 13); własnych 47; z odpowiednikiem 
 | `src-ct.2.1` | goxsdgo | [XSD 1 3.4.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-ct) | Document | 3076 (observed 8/8) | Simple content with a base type that has neither simple content nor emptiable mixed content. |
 | `src-ct.2.2` | goxsdgo | [XSD 1 3.4.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-ct) | Document | 3076 (observed 1/1) | Restricting mixed content to simple content without a simpleType child. |
 | `src-ct.4` | goxsdgo | [XSD 1 3.4.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-ct) | Document | 3087 (assigned like ct-props-correct.4) | Two attribute uses for the same attribute in a complex type. |
+| `src-ct.5` | goxsdgo | [XSD 1.1/1 3.4.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-ct) | Document | 3076 (assigned like src-ct.1 (Version11 only; libxml2 has no XSD 1.1)) | The mixed attribute on complexContent differs from the one on complexType (Version11 only). |
 | `src-element.1` | goxsdgo | [XSD 1 3.3.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-element) | Document | 3038 (observed 6/6) | xs:element has both default and fixed. |
 | `src-element.2.1` | goxsdgo | [XSD 1 3.3.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-element) | Document | 3039 (observed 5/6) | A local xs:element has both or neither of name and ref. |
 | `src-element.2.2` | goxsdgo | [XSD 1 3.3.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-element) | Document | 3040 (observed 11/13) | xs:element with ref has attributes or children that are not allowed. |

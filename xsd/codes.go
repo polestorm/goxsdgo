@@ -443,6 +443,8 @@ var catalog = []CodeInfo{
 		Summary: "Restricting mixed content to simple content without a simpleType child."},
 	{Code: "src-ct.4", Kind: KindSchema, Spec: "XSD 1", Section: "3.4.3", URL: "https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-ct", Own: false, Params: []string{"Document"},
 		Summary: "Two attribute uses for the same attribute in a complex type."},
+	{Code: "src-ct.5", Kind: KindSchema, Spec: "XSD 1.1/1", Section: "3.4.3", URL: "https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-ct", Own: false, Params: []string{"Document"},
+		Summary: "The mixed attribute on complexContent differs from the one on complexType (Version11 only)."},
 	{Code: "src-element.1", Kind: KindSchema, Spec: "XSD 1", Section: "3.3.3", URL: "https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-element", Own: false, Params: []string{"Document"},
 		Summary: "xs:element has both default and fixed."},
 	{Code: "src-element.2.1", Kind: KindSchema, Spec: "XSD 1", Section: "3.3.3", URL: "https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-element", Own: false, Params: []string{"Document"},

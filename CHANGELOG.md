@@ -15,6 +15,15 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
 
 ## Unreleased
 
+- **Class 2.** XSD 1.1 mode, stage 11.6, step 5 (ADR 0016). (1) `mixed` on `complexType` and on `complexContent`
+  must agree (`src-ct.5`). (2) `notQName="##defined"` on an attribute wildcard no longer excludes the built-in
+  `xml:` attributes. (3) Identity constraints ignore skipped nodes (part 1, 3.11.4). (4) Element Declarations
+  Consistent also compares the type table of a global declaration that a strict or lax wildcard of the model
+  matches. Also fixed: the final schema checks did not see global element declarations, so in 1.1 mode the
+  semantic restriction check (stage 11.5) treated strict and lax wildcards of the base as if no global
+  declaration existed; a restriction that is not valid because of that binding is now rejected. XSD 1.0 mode is
+  unchanged. The W3C suite in 1.1 mode: 41,612 of 41,661 (+12). VER-030, VER-036, VER-037, VER-038, VER-039.
+
 - **Class 2.** XSD 1.1 mode, stage 11.6, step 4 (ADR 0016). (1) A union restricted by facets keeps its facets
   when it is a member of another union. (2) In identity constraints, a list with one item equals that item
   (part 2, 2.2.3). (3) Substitution groups include abstract declarations (part 1, 3.3.6.2), so they take part in

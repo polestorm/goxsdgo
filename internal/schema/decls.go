@@ -92,7 +92,8 @@ func (l *loader) build() {
 	for i := 0; i < len(l.checks); i++ {
 		l.checks[i]()
 	}
-	l.finalChecks()
+	// Mapy komponentów globalnych wypełniamy przed kontrolami końcowymi: model zawartości (##defined),
+	// restrykcja według znaczenia i EDC z symbolami wieloznacznymi szukają w nich deklaracji globalnych.
 	for k := defKind(0); k < kindCount; k++ {
 		for q, df := range l.index[k] {
 			switch k {
@@ -113,6 +114,7 @@ func (l *loader) build() {
 			}
 		}
 	}
+	l.finalChecks()
 }
 
 // drain buduje odłożone typy anonimowe.

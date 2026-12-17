@@ -910,6 +910,9 @@ func TestSemanticRestriction(t *testing.T) {
 			`<xs:sequence><xs:element name="x" type="xs:string"/></xs:sequence>`), bad, bad},
 		{"nillable widened", restr(`<xs:sequence><xs:element name="x"/></xs:sequence>`,
 			`<xs:sequence><xs:element name="x" nillable="true"/></xs:sequence>`), bad, bad},
+		// Wiązanie symbolu lax to deklaracja globalna g (xs:int); lokalne g typu xs:string jej nie podlega.
+		{"local element against the global binding of a lax wildcard", restr(`<xs:sequence><xs:any processContents="lax" namespace="##local"/></xs:sequence>`,
+			`<xs:sequence><xs:element name="g" type="xs:string"/></xs:sequence>`), bad, "ok"},
 		{"global element through a lax wildcard", restr(`<xs:sequence><xs:any processContents="lax" namespace="##local"/></xs:sequence>`,
 			`<xs:sequence><xs:element ref="g"/></xs:sequence>`), "ok", "ok"},
 		{"unbounded all counts (all237)", restr(`<xs:all><xs:any namespace="urn:a urn:b" minOccurs="5" maxOccurs="unbounded"/><xs:any namespace="urn:c" minOccurs="0" maxOccurs="2"/></xs:all>`,
@@ -1061,6 +1064,51 @@ func TestRules11Step4(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			if got := versionOutcome(t, Version11, c.schema, c.doc); got != c.want11 {
 				t.Errorf("Version11: got %s, want %s", got, c.want11)
+			}
+			if got := versionOutcome(t, Version10, c.schema, c.doc); got != c.want10 {
+				t.Errorf("Version10: got %s, want %s", got, c.want10)
+			}
+		})
+	}
+}
+
+// TestRules11Step5 sprawdza reguły z etapu 11.6, krok 5: src-ct.5, ##defined bez wbudowanych atrybutów xml:,
+// ograniczenia tożsamości przy treści pominiętej i EDC z symbolem wieloznacznym.
+// REQ: VER-036, VER-037, VER-038, VER-039
+func TestRules11Step5(t *testing.T) {
+	cases := []struct{ name, schema, doc, want11, want10 string }{
+		{"mixed differs (complex002)", `<xs:schema ` + xsdNS + `><xs:complexType name="b" mixed="true"><xs:sequence/></xs:complexType>
+			<xs:complexType name="t" mixed="true"><xs:complexContent mixed="false"><xs:extension base="xs:anyType"/></xs:complexContent></xs:complexType></xs:schema>`,
+			"", "src-ct.5", "ok"},
+		{"mixed agrees", `<xs:schema ` + xsdNS + `><xs:complexType name="t" mixed="true"><xs:complexContent mixed="1"><xs:extension base="xs:anyType"/></xs:complexContent></xs:complexType></xs:schema>`,
+			"", "ok", "ok"},
+		{"##defined and xml:lang (wild054)", `<xs:schema ` + xsdNS + `><xs:element name="z"><xs:complexType><xs:sequence/>
+			<xs:anyAttribute notQName="##defined" processContents="skip"/></xs:complexType></xs:element><xs:attribute name="d" type="xs:date"/></xs:schema>`,
+			`<z xml:lang="de"/>`, "ok", "unsupported:other"},
+		{"##defined excludes a declared attribute", `<xs:schema ` + xsdNS + `><xs:element name="z"><xs:complexType><xs:sequence/>
+			<xs:anyAttribute notQName="##defined" processContents="skip"/></xs:complexType></xs:element><xs:attribute name="d" type="xs:date"/></xs:schema>`,
+			`<z d="x"/>`, "cvc-complex-type.3.2.2", "unsupported:other"},
+		{"key ignores skipped content (wild101)", `<xs:schema ` + xsdNS + `><xs:element name="d"><xs:complexType><xs:choice maxOccurs="unbounded">
+			<xs:element ref="n"/><xs:element name="w"><xs:complexType><xs:sequence><xs:any processContents="skip" minOccurs="0" maxOccurs="unbounded"/></xs:sequence></xs:complexType></xs:element>
+			</xs:choice></xs:complexType><xs:key name="k"><xs:selector xpath=".//n"/><xs:field xpath="@id"/></xs:key></xs:element>
+			<xs:element name="n"><xs:complexType><xs:attribute name="id" type="xs:string"/></xs:complexType></xs:element></xs:schema>`,
+			`<d><n id="a"/><w><n/></w></d>`, "ok", "cvc-identity-constraint.4.2.1"},
+		{"wildcard matches a global with another type table (wild079)", `<xs:schema ` + xsdNS + `><xs:complexType name="z"><xs:sequence>
+			<xs:element name="a"/><xs:any namespace="##local" processContents="lax"/></xs:sequence></xs:complexType>
+			<xs:element name="a"><xs:alternative type="xs:integer"/></xs:element></xs:schema>`,
+			"", "cos-element-consistent", "unsupported:other"},
+		{"skip wildcard does not count", `<xs:schema ` + xsdNS + `><xs:complexType name="z"><xs:sequence>
+			<xs:element name="a"/><xs:any namespace="##local" processContents="skip"/></xs:sequence></xs:complexType>
+			<xs:element name="a"><xs:alternative type="xs:integer"/></xs:element></xs:schema>`,
+			"", "ok", "unsupported:other"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := versionOutcome(t, Version11, c.schema, c.doc); got != c.want11 {
+				t.Errorf("Version11: got %s, want %s", got, c.want11)
+			}
+			if strings.HasPrefix(c.want10, "unsupported:") {
+				return
 			}
 			if got := versionOutcome(t, Version10, c.schema, c.doc); got != c.want10 {
 				t.Errorf("Version10: got %s, want %s", got, c.want10)

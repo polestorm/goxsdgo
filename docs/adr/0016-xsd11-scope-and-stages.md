@@ -386,6 +386,15 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   (punkt 4 cvc-complex-type; complex009, complex010). Zrzut błędów 1.0 bez zmian, bo schemat 1.0 musi w tym celu
   importować przestrzeń xsi. VAL-008. Przypadek s3_4_2_4si03 (cykl grup atrybutów) zostaje jako różnica w
   `docs/differences.md`: 1.1 cykl dopuszcza. Tryb 1.1: 41 600 / 41 661 (+9).
+- **11.6, krok 5, zrobione 2026-12-17.** (1) src-ct.5: `mixed` na `complexType` i `complexContent` zgodne
+  (complex002). VER-036. (2) `##defined` w symbolu atrybutów nie obejmuje wbudowanych atrybutów `xml:` (wild054).
+  VER-037. (3) Ograniczenia tożsamości w 1.1 pomijają węzły pominięte (3.11.4; wild101, wild103, wild104).
+  VER-038. (4) EDC z symbolem wieloznacznym i deklaracją globalną: tabele typów równoważne (wild078, 079, 081).
+  VER-039. Przy (4) wyszedł błąd kolejności: mapy komponentów globalnych (`Schema.Elements` i inne) wypełniały
+  się dopiero po kontrolach końcowych, więc restrykcja według znaczenia z kroku 3 etapu 11.5 nie widziała
+  deklaracji globalnych dla symboli `strict` i `lax` ani dla `##defined`. Teraz mapy są wypełniane przed
+  kontrolami. Tryb 1.0 bez zmian (zrzut identyczny), bo w 1.0 kontrole końcowe tych map nie czytają. Tryb 1.1:
+  41 612 / 41 661 (+12); grupa Wild przechodzi w całości.
 
 ## Plan etapów 11.3 i 11.4 (2026-12-15)
 
