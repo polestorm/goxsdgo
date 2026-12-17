@@ -356,6 +356,19 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   oczekiwanie z reguł cząstek 1.0, a według 1.1 restrykcja jest poprawna (`docs/differences.md`). Tryb 1.0 bez
   zmian. Wszystkie 170 schematów MF kompiluje się w trybie 1.1 bez błędów, w czasie jak w 1.0 (2,26 s wobec
   2,32 s).
+- **11.6, krok 1, zrobione 2026-12-17.** Fuzzery trybu 1.1 w samym rdzeniu, bez silnika XPath
+  (`FuzzCompileV11`, `FuzzValidateV11` w `xsd/fuzz11_test.go`): dwa dokumenty schematu (s.xsd i o.xsd, żeby
+  include, redefine i override miały cel), ziarna z przypadków W3C 1.1 z konstrukcjami 1.1 poza asercjami
+  i alternatywami. Oprócz zwykłych niezmienników sprawdzają, że tryb 1.1 nigdy nie zgłasza
+  `errors.ErrUnsupported`. Są w pakiecie `xsd`, więc kolejka stacji (`mkjob.sh`) buduje je bez zmian; fuzzery
+  modułu `xsd11` wymagają osobnego `vendor/` i na razie nie biegną na stacjach. Kampania 24 h rdzenia na fuzzer
+  na pgx2 od 2026-12-17 09:33.
+- **11.6, krok 2, zrobione 2026-12-17.** ·locally declared type· (3.4.4.1) i punkt 5 Element Locally Valid
+  (Complex Type) (3.4.4.2): w trybie 1.1 typ dziecka i atrybutu musi dać się podstawić za typ deklaracji o tej
+  nazwie w typie rodzica (i w jego bazach). Ma to znaczenie dla dzieci i atrybutów z symboli wieloznacznych,
+  które dostają deklarację globalną innego typu (wild061 i podobne). Mapy liczy kompilacja po sprawdzeniach typów
+  (`internal/schema/localtype.go`), walidacja tylko je czyta. Kod `cvc-complex-type.5` (w 1.0 istnieją tylko 5.1
+  i 5.2). VER-031. Tryb 1.1: 41 580 / 41 661 (+11: dziesięć przypadków Wild i s3_8_6v01), tryb 1.0 bez zmian.
 
 ## Plan etapów 11.3 i 11.4 (2026-12-15)
 

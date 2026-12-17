@@ -64,6 +64,7 @@ var compat = map[string]compatEntry{
 	"cvc-complex-type.3.2.1":                       {1866, "observed 76/78"},
 	"cvc-complex-type.3.2.2":                       {1867, "observed 76/76"},
 	"cvc-complex-type.4":                           {1868, "observed 17/17"},
+	"cvc-complex-type.5":                           {1852, "assigned like cvc-elt.4.3 (Version11 only; libxml2 has no XSD 1.1)"},
 	"cvc-complex-type.5.1":                         {1869, "assigned by meaning; libxml2 accepts the probe document"},
 	"cvc-complex-type.5.2":                         {1869, "assigned by meaning; libxml2 accepts the probe document"},
 	"cvc-datatype-valid.1.2.1":                     {1824, "observed 731/731"},

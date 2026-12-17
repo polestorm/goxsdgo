@@ -118,7 +118,11 @@ type ComplexType struct {
 	Model *ContentModel
 	// Assertions to {assertions} (XSD 1.1, 3.4.1): asercje typu bazowego, potem własne.
 	Assertions []*Assertion
-	Pos        Position
+	// LocalElementTypes i LocalAttributeTypes to ·locally declared type· elementów i atrybutów (XSD 1.1, 3.4.4.1):
+	// typ deklaracji o tej nazwie z modelu typu albo z jego baz; liczone tylko w trybie 1.1.
+	LocalElementTypes   map[QName]Type
+	LocalAttributeTypes map[QName]*SimpleType
+	Pos                 Position
 }
 
 func (t *ComplexType) TypeName() QName { return t.Name }

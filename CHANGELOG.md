@@ -15,6 +15,15 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
 
 ## Unreleased
 
+- **Class 2.** XSD 1.1 mode, stage 11.6, step 2 (ADR 0016): the locally declared type (part 1, 3.4.4.1). In 1.1 mode
+  the type of a child element or attribute must be the type that the parent's type, or one of its base types,
+  declares for that name, or be derived from it. This matters for children and attributes matched by a wildcard
+  whose global declaration has another type. The new code is `cvc-complex-type.5`. XSD 1.0 mode is unchanged. The
+  W3C suite in 1.1 mode: 41,580 of 41,661 (+11). VER-031.
+
+- **Class 0.** XSD 1.1 mode, stage 11.6, step 1 (ADR 0016): the fuzzers `FuzzCompileV11` and `FuzzValidateV11` run
+  1.1 mode in package `xsd` without an XPath engine, on two schema documents. Tests only.
+
 - **Class 2.** XSD 1.1 mode, stage 11.5, step 3 (ADR 0016): a complex type restriction with element content is
   checked by its meaning (part 1, 3.4.6.4). Every sequence of children valid for the restriction must be valid for
   the base, and the base's binding of each child must subsume the restriction's. The particle mapping rules of

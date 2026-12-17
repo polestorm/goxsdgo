@@ -31,6 +31,9 @@ const (
 	CodeComplexContent  = "cvc-complex-type.2.4"
 	// CodeAssertion: element nie spełnia asercji swojego typu (XSD 1.1, Assertion Satisfied, 3.13.4.1).
 	CodeAssertion = "cvc-assertion"
+	// CodeLocalType: XSD 1.1, Element Locally Valid (Complex Type) punkt 5 (3.4.4.2): typ dziecka albo atrybutu
+	// nie daje się podstawić za jego ·locally declared type· w typie rodzica.
+	CodeLocalType = "cvc-complex-type.5"
 	// CodeErrorType: element albo atrybut, którego typem jest xs:error (XSD 1.1, 3.16.7.3), zwykle wybrany przez
 	// alternatywę typu; własny kod.
 	CodeErrorType        = "xs-error-type"

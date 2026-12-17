@@ -16,7 +16,7 @@ i może się zmieniać, a do tłumaczenia służy kod i parametry.
 - **Źródło**: `goxsdgo` — kod emituje walidator; `goxmlgo` — kod czytnika XML `github.com/polestorm/goxmlgo/xmlreader`
   (ADR 0014), przekazany przez walidator bez zmian; jego opis i reguła są też w `docs/errors.md` goxmlgo.
 
-Kodów: 268 (schema 171, document 84, limit 13); własnych 47; z odpowiednikiem libxml2 255.
+Kodów: 269 (schema 171, document 85, limit 13); własnych 47; z odpowiednikiem libxml2 256.
 
 ## Błędy dokumentu
 
@@ -34,6 +34,7 @@ Kodów: 268 (schema 171, document 84, limit 13); własnych 47; z odpowiednikiem 
 | `cvc-complex-type.3.2.1` | goxsdgo | [XSD 1 3.4.4](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cvc-complex-type) | Path, Name | 1866 (observed 76/78) | An attribute that is not declared and not allowed by an attribute wildcard. |
 | `cvc-complex-type.3.2.2` | goxsdgo | [XSD 1 3.4.4](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cvc-complex-type) | Path, Name | 1867 (observed 76/76) | An attribute whose namespace the attribute wildcard does not allow. |
 | `cvc-complex-type.4` | goxsdgo | [XSD 1 3.4.4](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cvc-complex-type) | Path, Name | 1868 (observed 17/17) | A required attribute is missing. |
+| `cvc-complex-type.5` | goxsdgo | [XSD 1.1/1 3.4.4.2](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#cvc-complex-type) | Path, Name | 1852 (assigned like cvc-elt.4.3 (Version11 only; libxml2 has no XSD 1.1)) | The type of a child or attribute is not substitutable for the type the parent's type declares for that name (Version11 only). |
 | `cvc-complex-type.5.1` | goxsdgo | [XSD 1 3.4.4](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cvc-complex-type) | Path, Name | 1869 (assigned by meaning; libxml2 accepts the probe document) | More than one attribute of type ID through the attribute wildcard. |
 | `cvc-complex-type.5.2` | goxsdgo | [XSD 1 3.4.4](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cvc-complex-type) | Path, Name | 1869 (assigned by meaning; libxml2 accepts the probe document) | An attribute of type ID through the wildcard on a type that already declares one. |
 | `cvc-datatype-valid.1.2.1` | goxsdgo | [XSD 2 4.1.4](https://www.w3.org/TR/2004/REC-xmlschema-2-20041028/#cvc-datatype-valid) | Path, Name, Value, Type | 1824 (observed 731/731) | The value is not in the lexical space of the type. |

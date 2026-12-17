@@ -938,3 +938,39 @@ func TestSemanticRestriction(t *testing.T) {
 		})
 	}
 }
+
+// TestLocallyDeclaredType sprawdza punkt 5 Element Locally Valid (Complex Type) w XSD 1.1 (3.4.4.2): typ dziecka
+// albo atrybutu z symbolu wieloznacznego musi dać się podstawić za ·locally declared type· tej nazwy.
+// REQ: VER-031
+func TestLocallyDeclaredType(t *testing.T) {
+	const schema = `<xs:schema ` + xsdNS + ` xmlns:a="urn:a" targetNamespace="urn:a">
+		<xs:complexType name="base"><xs:sequence><xs:element name="e" type="xs:decimal" minOccurs="0" form="qualified"/>
+			<xs:any namespace="##targetNamespace" processContents="strict" minOccurs="0" maxOccurs="unbounded"/></xs:sequence>
+			<xs:attribute name="at" type="xs:decimal" form="qualified"/><xs:anyAttribute namespace="##targetNamespace" processContents="lax"/></xs:complexType>
+		<xs:complexType name="ext"><xs:complexContent><xs:extension base="a:base"/></xs:complexContent></xs:complexType>
+		<xs:complexType name="noat"><xs:complexContent><xs:restriction base="a:base"><xs:sequence><xs:element name="e" type="xs:decimal" minOccurs="0" form="qualified"/>
+			<xs:any namespace="##targetNamespace" processContents="strict" minOccurs="0" maxOccurs="unbounded"/></xs:sequence>
+			<xs:attribute name="at" use="prohibited" form="qualified"/><xs:anyAttribute namespace="##targetNamespace" processContents="lax"/></xs:restriction></xs:complexContent></xs:complexType>
+		<xs:element name="doc" type="a:base"/><xs:element name="sub" type="a:ext"/><xs:element name="r" type="a:noat"/>
+		<xs:element name="e" type="xs:string"/><xs:element name="i" type="xs:int"/><xs:element name="f" type="xs:string"/>
+		<xs:attribute name="at" type="xs:string"/>
+		</xs:schema>`
+	cases := []struct {
+		name, doc, want11 string
+	}{
+		{"declared type", `<a:doc xmlns:a="urn:a"><a:e>1.5</a:e></a:doc>`, "ok"},
+		{"other names through the wildcard", `<a:doc xmlns:a="urn:a"><a:f>x</a:f><a:i>2</a:i></a:doc>`, "ok"},
+		{"wildcard child with another type (wild061)", `<a:doc xmlns:a="urn:a"><a:e>1</a:e><a:e>2</a:e></a:doc>`, "cvc-complex-type.5"},
+		{"xsi:type checked first against the global declaration", `<a:doc xmlns:a="urn:a" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema"><a:e>1</a:e><a:e xsi:type="xs:int">2</a:e></a:doc>`, "cvc-elt.4.3"},
+		{"inherited through the base", `<a:sub xmlns:a="urn:a"><a:e>1</a:e><a:e>2</a:e></a:sub>`, "cvc-complex-type.5"},
+		{"declared attribute", `<a:doc xmlns:a="urn:a" a:at="1.5"/>`, "ok"},
+		{"wildcard attribute with another type", `<a:r xmlns:a="urn:a" a:at="x"/>`, "cvc-complex-type.5"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := versionOutcome(t, Version11, schema, c.doc); got != c.want11 {
+				t.Errorf("Version11: got %s, want %s", got, c.want11)
+			}
+		})
+	}
+}

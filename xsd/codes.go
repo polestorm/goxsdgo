@@ -177,6 +177,8 @@ var catalog = []CodeInfo{
 		Summary: "An attribute whose namespace the attribute wildcard does not allow."},
 	{Code: "cvc-complex-type.4", Kind: KindDocument, Spec: "XSD 1", Section: "3.4.4", URL: "https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cvc-complex-type", Own: false, Params: []string{"Path", "Name"},
 		Summary: "A required attribute is missing."},
+	{Code: "cvc-complex-type.5", Kind: KindDocument, Spec: "XSD 1.1/1", Section: "3.4.4.2", URL: "https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#cvc-complex-type", Own: false, Params: []string{"Path", "Name"},
+		Summary: "The type of a child or attribute is not substitutable for the type the parent's type declares for that name (Version11 only)."},
 	{Code: "cvc-complex-type.5.1", Kind: KindDocument, Spec: "XSD 1", Section: "3.4.4", URL: "https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cvc-complex-type", Own: false, Params: []string{"Path", "Name"},
 		Summary: "More than one attribute of type ID through the attribute wildcard."},
 	{Code: "cvc-complex-type.5.2", Kind: KindDocument, Spec: "XSD 1", Section: "3.4.4", URL: "https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#cvc-complex-type", Own: false, Params: []string{"Path", "Name"},

@@ -24,6 +24,9 @@ func (l *loader) finalChecks() {
 		l.checkContentModel(ct)
 	}
 	l.checkSemanticRestrictions()
+	if l.cfg.XSD11 {
+		l.computeLocalTypes()
+	}
 	for _, df := range l.groupRedefs {
 		l.checkGroupRedefine(df)
 	}

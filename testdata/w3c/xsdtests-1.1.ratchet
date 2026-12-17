@@ -1,13 +1,12 @@
 # W3C XML Schema test suite, XSD 1.1 mode (TestW3CSuite11 in the module xsd11, go test ./... -update there; ADR 0016).
 # A case stops passing only with an explanation in the commit message.
-# in scope 41661, passing 41569
+# in scope 41661, passing 41580
 # mode: failing
 CTA/cta0022/cta0022.v01
 Complex/complex002/complex002.xsd
 Complex/complex009/complex009.v1.xml
 Complex/complex009/complex009.v2.xml
 Complex/complex010/complex010.v1.xml
-EDCWildcard/s3_8_6v01/s3_8_6v01i
 Id/id022/id022.v01.xml
 MS-Additional2006-07-15/addB159/addB159.i
 MS-Additional2006-07-15/addB161/addB161.i
@@ -65,16 +64,6 @@ Simple/simple016/simple016.n01.xml
 Simple/simple092/simple092.xsd
 Simple/simple093/simple093.xsd
 Wild/wild054/wild054.v1.xml
-Wild/wild061/wild061.n1.xml
-Wild/wild062/wild062.n1.xml
-Wild/wild062/wild062.n2.xml
-Wild/wild062/wild062.n3.xml
-Wild/wild063/wild063.n2.xml
-Wild/wild064/wild064.n1.xml
-Wild/wild067/wild067.n1.xml
-Wild/wild068/wild068.n1.xml
-Wild/wild075/wild075.n1.xml
-Wild/wild076/wild076.n1.xml
 Wild/wild078/wild078.bad.xsd
 Wild/wild079/wild079.bad.xsd
 Wild/wild081/wild081.bad.xsd

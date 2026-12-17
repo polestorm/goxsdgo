@@ -457,8 +457,22 @@ func (v *validator) start(tok *xmlreader.Token) {
 			fr.laxChildren = true
 		}
 	}
+	if v.sch.XSD11 && parent != nil && parent.ct != nil {
+		v.checkLocalType(fr, parent.ct.LocalElementTypes[name], fr.typ, "element "+name.String(), parent.name)
+	}
 	v.attributes(fr, tok)
 	v.identityStart(fr, tok)
+}
+
+// checkLocalType sprawdza punkt 5 Element Locally Valid (Complex Type) (XSD 1.1, 3.4.4.2): typ elementu albo
+// atrybutu jest ·locally declared type· albo daje się za niego podstawić bez ograniczeń. Ma znaczenie dla dzieci
+// i atrybutów z symboli wieloznacznych, którym deklarację globalną daje nazwa.
+func (v *validator) checkLocalType(fr *frame, ldt, typ schema.Type, what string, owner schema.QName) {
+	if ldt == nil || typ == nil || typ == ldt || schema.IsErrorType(typ) || schema.TypeDerivationOK(typ, ldt, 0) {
+		return
+	}
+	v.errorAt(fr, CodeLocalType, "the type %s of %s is not derived from %s, the type declared for it in the content of %s",
+		typeLabel(typ), what, typeLabel(ldt), owner)
 }
 
 // childDecl ustala deklarację dziecka z modelu zawartości rodzica (cvc-complex-type.2.4) i sposób oceny.
@@ -789,6 +803,14 @@ func (v *validator) attributes(fr *frame, tok *xmlreader.Token) {
 				if hasIDUse(fr.ct) {
 					v.report(Error{Code: CodeComplexWildIDUse, Line: a.Line, Column: a.Column, Path: path.String(), Name: q.Local, Namespace: q.Space,
 						Message: fmt.Sprintf("attribute %s of type ID matches the wildcard of %s, which already declares an ID attribute", q, fr.name)})
+				}
+			}
+			if v.sch.XSD11 {
+				if ldt := fr.ct.LocalAttributeTypes[q]; ldt != nil && d.Type != nil && schema.Type(d.Type) != schema.Type(ldt) &&
+					!schema.TypeDerivationOK(d.Type, ldt, 0) {
+					v.report(Error{Code: CodeLocalType, Line: a.Line, Column: a.Column, Path: path.String(), Name: q.Local, Namespace: q.Space,
+						Message: fmt.Sprintf("the type %s of attribute %s is not derived from %s, the type declared for it in the type of %s",
+							typeLabel(d.Type), q, typeLabel(ldt), fr.name)})
 				}
 			}
 			v.attribute(a, d, nil, path)
