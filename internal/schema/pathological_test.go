@@ -79,7 +79,7 @@ func TestPathological(t *testing.T) {
 				decls = append(decls, m)
 				in = append(in, m.Name)
 			}
-			subst := substitutionGroups(decls)
+			subst := substitutionGroups(decls, false)
 			return compileModel(&Particle{MinOccurs: 0, MaxOccurs: Unbounded, Term: head}, subst), append(in, in...)
 		}},
 	}

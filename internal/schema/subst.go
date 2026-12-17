@@ -4,8 +4,9 @@ package schema
 
 // substitutionGroups liczy dla każdej globalnej deklaracji elementu jej ·substitution group·: zbiór deklaracji,
 // które mogą stanąć w miejscu głowy. Kolejność jest powtarzalna: głowa (jeśli nie jest abstrakcyjna), potem
-// członkowie w kolejności budowy deklaracji.
-func substitutionGroups(decls []*ElementDecl) map[*ElementDecl][]*ElementDecl {
+// członkowie w kolejności budowy deklaracji. W XSD 1.1 (3.3.6.2) grupa obejmuje też deklaracje abstrakcyjne:
+// konkurują w UPA i EDC (sg-abstract-upa, sg-abstract-edc), a element z taką deklaracją odrzuca cvc-elt.2.
+func substitutionGroups(decls []*ElementDecl, xsd11 bool) map[*ElementDecl][]*ElementDecl {
 	// P (potential substitution group): domknięcie ze względu na {substitution group affiliation}.
 	members := map[*ElementDecl][]*ElementDecl{}
 	for _, e := range decls {
@@ -24,11 +25,11 @@ func substitutionGroups(decls []*ElementDecl) map[*ElementDecl][]*ElementDecl {
 			continue
 		}
 		var group []*ElementDecl
-		if !head.Abstract {
+		if !head.Abstract || xsd11 {
 			group = append(group, head)
 		}
 		for _, m := range members[head] {
-			if !m.Abstract && substitutable(m, head, head.Block) {
+			if (!m.Abstract || xsd11) && substitutable(m, head, head.Block) {
 				group = append(group, m)
 			}
 		}

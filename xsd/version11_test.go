@@ -1028,3 +1028,43 @@ func TestNotationListUnion11(t *testing.T) {
 		})
 	}
 }
+
+// TestRules11Step4 sprawdza reguły z etapu 11.6, krok 4: unia z fasetami jako składowa unii, lista o jednym
+// elemencie w kluczu, deklaracje abstrakcyjne w grupie podstawienia i wymagane użycie atrybutu xsi.
+// REQ: VER-032, VER-034, VER-035, VAL-008
+func TestRules11Step4(t *testing.T) {
+	cases := []struct{ name, schema, doc, want11, want10 string }{
+		{"faceted union inside a union", `<xs:schema ` + xsdNS + `>
+			<xs:simpleType name="u1"><xs:union memberTypes="xs:string"/></xs:simpleType>
+			<xs:simpleType name="u2"><xs:restriction base="u1"><xs:pattern value="[0-9][0-9]"/></xs:restriction></xs:simpleType>
+			<xs:simpleType name="u3"><xs:union memberTypes="u2"/></xs:simpleType><xs:element name="r" type="u3"/></xs:schema>`,
+			`<r>122</r>`, "cvc-datatype-valid.1.2.3", "ok"},
+		{"singleton list equals its item", `<xs:schema ` + xsdNS + `><xs:element name="d"><xs:complexType><xs:sequence>
+			<xs:element name="p" maxOccurs="unbounded"><xs:complexType><xs:attribute name="k" type="xs:Name"/><xs:attribute name="r" type="l"/></xs:complexType></xs:element>
+			</xs:sequence></xs:complexType><xs:key name="k"><xs:selector xpath="p"/><xs:field xpath="@k"/></xs:key>
+			<xs:keyref name="r" refer="k"><xs:selector xpath="p"/><xs:field xpath="@r"/></xs:keyref></xs:element>
+			<xs:simpleType name="l"><xs:list itemType="xs:Name"/></xs:simpleType></xs:schema>`,
+			`<d><p k="a"/><p k="b" r="a"/></d>`, "ok", "cvc-identity-constraint.4.3"},
+		{"abstract member competes (sg-abstract-upa)", `<xs:schema ` + xsdNS + `><xs:element name="e" type="xs:string"/>
+			<xs:element name="e1" substitutionGroup="e" abstract="true"/>
+			<xs:complexType name="T"><xs:choice><xs:element ref="e"/><xs:element name="e1" type="xs:string"/></xs:choice></xs:complexType></xs:schema>`,
+			"", "cos-nonambig", "ok"},
+		{"abstract head matches and is rejected", `<xs:schema ` + xsdNS + `><xs:element name="h" type="xs:string" abstract="true"/>
+			<xs:element name="m" substitutionGroup="h"/><xs:element name="r"><xs:complexType><xs:sequence><xs:element ref="h"/></xs:sequence></xs:complexType></xs:element></xs:schema>`,
+			`<r><h>x</h></r>`, "cvc-elt.2", "cvc-complex-type.2.4"},
+		{"required xsi:type use", `<xs:schema ` + xsdNS + ` xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+			<xs:import namespace="http://www.w3.org/2001/XMLSchema-instance"/>
+			<xs:complexType name="B"><xs:sequence/><xs:attribute ref="xsi:type" use="required"/></xs:complexType><xs:element name="r" type="B"/></xs:schema>`,
+			`<r xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="B"/>`, "ok", "ok"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := versionOutcome(t, Version11, c.schema, c.doc); got != c.want11 {
+				t.Errorf("Version11: got %s, want %s", got, c.want11)
+			}
+			if got := versionOutcome(t, Version10, c.schema, c.doc); got != c.want10 {
+				t.Errorf("Version10: got %s, want %s", got, c.want10)
+			}
+		})
+	}
+}

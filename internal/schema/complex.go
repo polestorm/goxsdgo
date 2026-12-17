@@ -148,7 +148,8 @@ func (l *loader) buildSimpleContent(sc *node, ct *ComplexType) {
 			} else if dt, err := datatypes.Restrict(start.DT, specs, dtContext(der)); err != nil {
 				l.datatypeError(err, der)
 			} else {
-				st := &SimpleType{DT: dt, Base: start, Item: start.Item, Members: start.Members, Pos: der.pos()}
+				st := &SimpleType{DT: dt, Base: start, Item: start.Item, Members: start.Members, Pos: der.pos(),
+					members11: start.members11, unionFacets: start.members11 != nil}
 				if der.doc.xsd11 {
 					l.buildAssertionFacet(der, st, start)
 				}

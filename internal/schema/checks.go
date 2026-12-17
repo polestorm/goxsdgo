@@ -11,7 +11,7 @@ import (
 // (cos-element-consistent) i Particle Valid (Restriction) (cos-particle-restrict, w derivation-ok-restriction.5.4.2
 // i src-redefine.6.2.2).
 func (l *loader) finalChecks() {
-	l.subst = substitutionGroups(l.sch.ElementDecls)
+	l.subst = substitutionGroups(l.sch.ElementDecls, l.cfg.XSD11)
 	l.rs = newRestrictor(l.subst)
 	for _, a := range l.attrDecls {
 		l.checkAttributeDecl(a)

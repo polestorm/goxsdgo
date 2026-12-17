@@ -376,6 +376,16 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   (2) NOTATION bez wyliczenia jako typ elementów listy albo składowa unii użytej w deklaracji daje
   `enumeration-required-notation` (część 2, 3.3.19). VER-033. Tryb 1.1: 41 591 / 41 661 (+11: simple012–016,
   simple092–093, stZ073b), tryb 1.0 bez zmian.
+- **11.6, krok 4, zrobione 2026-12-17.** Cztery poprawki znalezione w pozostałych przypadkach. (1) Unia z fasetami
+  jako składowa innej unii nie jest spłaszczana w trybie 1.1, więc jej fasety obowiązują (s3_16_2ii02, ii04).
+  (2) Lista o jednym elemencie jest w kluczach równa swojej wartości (część 2, 2.2.3; id022). VER-034.
+  (3) Grupa podstawienia w 1.1 obejmuje deklaracje abstrakcyjne (3.3.6.2), więc konkurują w UPA i EDC
+  (sg-abstract-upa, upa2, edc); element z deklaracją abstrakcyjną odrzuca teraz `cvc-elt.2` zamiast
+  `cvc-complex-type.2.4`, a lista oczekiwanych elementów w komunikacie ich nie podaje. VER-035. (4) W obu trybach:
+  wymagane użycie atrybutu `xsi:type` albo `xsi:noNamespaceSchemaLocation` spełnia sama obecność atrybutu
+  (punkt 4 cvc-complex-type; complex009, complex010). Zrzut błędów 1.0 bez zmian, bo schemat 1.0 musi w tym celu
+  importować przestrzeń xsi. VAL-008. Przypadek s3_4_2_4si03 (cykl grup atrybutów) zostaje jako różnica w
+  `docs/differences.md`: 1.1 cykl dopuszcza. Tryb 1.1: 41 600 / 41 661 (+9).
 
 ## Plan etapów 11.3 i 11.4 (2026-12-15)
 

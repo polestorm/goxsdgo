@@ -130,7 +130,7 @@ func TestModelSubstitutionGroups(t *testing.T) {
 	m1 := &ElementDecl{Name: QName{Local: "m1"}, Scope: Scope{Global: true}, SubstitutionGroups: []*ElementDecl{head}, Type: head.Type}
 	m2 := &ElementDecl{Name: QName{Local: "m2"}, Scope: Scope{Global: true}, SubstitutionGroups: []*ElementDecl{m1}, Type: head.Type}
 	abs := &ElementDecl{Name: QName{Local: "abs"}, Scope: Scope{Global: true}, SubstitutionGroups: []*ElementDecl{head}, Abstract: true, Type: head.Type}
-	subst := substitutionGroups([]*ElementDecl{head, m1, m2, abs})
+	subst := substitutionGroups([]*ElementDecl{head, m1, m2, abs}, false)
 	names := func(list []*ElementDecl) string {
 		var s []string
 		for _, e := range list {
@@ -151,7 +151,7 @@ func TestModelSubstitutionGroups(t *testing.T) {
 		t.Fatal("abstract member accepted")
 	}
 	head.Block = DerivationSubstitution
-	if got := names(substitutionGroups([]*ElementDecl{head, m1, m2, abs})[head]); got != "h" {
+	if got := names(substitutionGroups([]*ElementDecl{head, m1, m2, abs}, false)[head]); got != "h" {
 		t.Fatalf("blocked substitution group of h: %q", got)
 	}
 }

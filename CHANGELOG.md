@@ -15,6 +15,17 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
 
 ## Unreleased
 
+- **Class 2.** XSD 1.1 mode, stage 11.6, step 4 (ADR 0016). (1) A union restricted by facets keeps its facets
+  when it is a member of another union. (2) In identity constraints, a list with one item equals that item
+  (part 2, 2.2.3). (3) Substitution groups include abstract declarations (part 1, 3.3.6.2), so they take part in
+  Unique Particle Attribution and Element Declarations Consistent. An element with an abstract declaration is now
+  rejected with `cvc-elt.2` instead of `cvc-complex-type.2.4`, and abstract declarations are left out of the
+  expected names in messages. (4) In both modes, an attribute use for `xsi:type` or
+  `xsi:noNamespaceSchemaLocation` with `use="required"` is satisfied when the attribute is present; before, the
+  element was rejected with `cvc-complex-type.4`. In XSD 1.0 such a use needs a schema that imports the XSI
+  namespace; the error dump of the corpora is unchanged. The W3C suite in 1.1 mode: 41,600 of 41,661 (+9).
+  VER-032, VER-034, VER-035, VAL-008.
+
 - **Class 2.** XSD 1.1 mode, stage 11.6, step 3 (ADR 0016): two simple type rules of XSD 1.1. A member of a union
   counts as derived from the union only if neither the union nor any union between them has facets (part 1,
   3.16.6.3, clause 2.2.4). So `xsi:type` can no longer select a member of a union restricted by a pattern or an

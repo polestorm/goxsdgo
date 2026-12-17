@@ -545,6 +545,9 @@ func expectedNames(list []schema.Expectation) []string {
 	for _, e := range list {
 		var s string
 		switch {
+		case e.Element != nil && e.Element.Abstract:
+			// XSD 1.1: deklaracja abstrakcyjna należy do grupy podstawienia, ale w dokumencie stać nie może.
+			continue
 		case e.Element != nil:
 			s = e.Element.Name.String()
 		case e.Wildcard != nil:
@@ -743,6 +746,11 @@ func (v *validator) attributes(fr *frame, tok *xmlreader.Token) {
 		if q.Space == schema.NamespaceXSI {
 			switch q.Local {
 			case "type", "nil", "schemaLocation", "noNamespaceSchemaLocation":
+				// Punkt 3 pomija te atrybuty przy dopasowaniu, ale wymagane użycie atrybutu (punkt 4) spełnia
+				// sama ich obecność (complex009, complex010).
+				if ui, ok := uses[q]; ok {
+					v.present[ui] = true
+				}
 				continue
 			}
 		}
@@ -1116,6 +1124,12 @@ func (v *validator) unionMember(st *schema.SimpleType, x datatypes.Value) *schem
 			continue
 		}
 		if _, err := m.DT.Validate(s, &v.ctx); err == nil {
+			if m.DT.Variety() == datatypes.Union && len(m.Members) > 0 {
+				// XSD 1.1: unia z fasetami zostaje składową (bez spłaszczenia); typ podstawowy to jej składowa.
+				if mm := v.unionMember(m, x); mm != nil {
+					return mm
+				}
+			}
 			return m
 		}
 	}

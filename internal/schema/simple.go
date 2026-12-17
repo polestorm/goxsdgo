@@ -187,7 +187,9 @@ func (l *loader) buildUnion(k *node, st *SimpleType) {
 		if m.Final.Has(DerivationUnion) {
 			l.errorf(CodeSimpleRestricts+".3.3.1.1", k.pos(), "the member type %s has union in its final", typeLabel(m))
 		}
-		if m.DT.Variety() == datatypes.Union {
+		// XSD 1.1 nie spłaszcza unii (3.16.1): unia z fasetami zostaje składową, żeby jej fasety działały
+		// (s3_16_2ii02). Unię bez faset spłaszczamy dalej, bo przyjmuje te same wartości co jej składowe.
+		if m.DT.Variety() == datatypes.Union && !(l.cfg.XSD11 && m.unionFacets) {
 			flat = append(flat, m.Members...)
 			for _, x := range m.Members {
 				dts = append(dts, x.DT)

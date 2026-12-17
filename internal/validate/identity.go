@@ -288,7 +288,7 @@ func (v *validator) closeTarget(t *icTarget) {
 		case !fv.set:
 			qualified = false
 		default:
-			key.WriteString(valueKey(fv.value))
+			key.WriteString(valueKey(fv.value, v.sch.XSD11))
 			key.WriteByte(0x1f)
 			display = append(display, datatypes.Canonical(fv.value))
 		}
@@ -322,12 +322,16 @@ func (v *validator) closeTarget(t *icTarget) {
 }
 
 // valueKey to klucz porównania w przestrzeni wartości: wartości równe dają ten sam napis (rodzaj pierwotny
-// i postać kanoniczna).
-func valueKey(x datatypes.Value) string {
+// i postać kanoniczna). W XSD 1.1 lista o jednym elemencie jest równa jego wartości atomowej (część 2, 2.2.3),
+// więc dostaje jego klucz (id022).
+func valueKey(x datatypes.Value, xsd11 bool) string {
 	if l, ok := x.(datatypes.ListValue); ok {
+		if xsd11 && len(l) == 1 {
+			return valueKey(l[0], xsd11)
+		}
 		parts := make([]string, len(l))
 		for i, it := range l {
-			parts[i] = valueKey(it)
+			parts[i] = valueKey(it, xsd11)
 		}
 		return "L(" + strings.Join(parts, "\x1e") + ")"
 	}
