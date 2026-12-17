@@ -16,7 +16,7 @@ i może się zmieniać, a do tłumaczenia służy kod i parametry.
 - **Źródło**: `goxsdgo` — kod emituje walidator; `goxmlgo` — kod czytnika XML `github.com/polestorm/goxmlgo/xmlreader`
   (ADR 0014), przekazany przez walidator bez zmian; jego opis i reguła są też w `docs/errors.md` goxmlgo.
 
-Kodów: 264 (schema 167, document 84, limit 13); własnych 47; z odpowiednikiem libxml2 251.
+Kodów: 266 (schema 169, document 84, limit 13); własnych 47; z odpowiednikiem libxml2 253.
 
 ## Błędy dokumentu
 
@@ -217,6 +217,8 @@ Kodów: 264 (schema 167, document 84, limit 13); własnych 47; z odpowiednikiem 
 | `src-attribute.6` | goxsdgo | [XSD 1.1/1 3.2.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-attribute) | Document | 3052 (assigned like src-attribute.2 (Version11 only; libxml2 has no XSD 1.1)) | A local attribute declaration with targetNamespace has no name, has form, or names a foreign namespace outside a restriction of a complex type other than xs:anyType (XSD 1.1 mode only). |
 | `src-attribute_group.2` | goxsdgo | [XSD 1 3.6.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-attribute_group) | Document | 3087 (assigned like ag-props-correct.2) | Two attribute uses for the same attribute in an attribute group. |
 | `src-attribute_group.3` | goxsdgo | [XSD 1 3.6.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-attribute_group) | Document | 3073 (observed 4/4) | Circular attribute group reference. |
+| `src-cip.1` | goxsdgo | [XSD 1.1/1 4.2.2](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-cip) | Document | 3035 (assigned like sfs-attribute (Version11 only; libxml2 has no XSD 1.1)) | vc:minVersion or vc:maxVersion is not a valid xs:decimal (XSD 1.1 mode only). |
+| `src-cip.2` | goxsdgo | [XSD 1.1/1 4.2.2](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-cip) | Document | 3035 (assigned like sfs-attribute (Version11 only; libxml2 has no XSD 1.1)) | vc:typeAvailable, vc:typeUnavailable, vc:facetAvailable or vc:facetUnavailable is not a list of xs:QName with bound prefixes (XSD 1.1 mode only). |
 | `src-ct-open-content` | goxsdgo | [XSD 1.1/1 3.4.3](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-ct), własny | Document | 3035 (assigned like sfs-attribute (Version11 only; libxml2 has no XSD 1.1)) | openContent with mode interleave or suffix has no xs:any child, or with mode none has one (clauses 3 and 4; XSD 1.1 mode only). |
 | `src-ct.1` | goxsdgo | [XSD 1 3.4.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-ct) | Document | 3076 (observed 2/2) | Complex content with a simple base type. |
 | `src-ct.2.1` | goxsdgo | [XSD 1 3.4.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-ct) | Document | 3076 (observed 8/8) | Simple content with a base type that has neither simple content nor emptiable mixed content. |

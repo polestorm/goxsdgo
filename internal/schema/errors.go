@@ -61,6 +61,9 @@ const (
 	// Properties Correct (3.12.6); punkt 2 to wyrażenie niezgodne z XPath Valid.
 	CodeAssertionProps       = "as-props-correct"
 	CodeTypeAlternativeProps = "ta-props-correct"
+	// CodeConditionalInclusion: Conditional Inclusion Constraints (4.2.2): .1 vc:minVersion albo vc:maxVersion
+	// nie jest xs:decimal, .2 vc:typeAvailable i pokrewne nie są listą xs:QName.
+	CodeConditionalInclusion = "src-cip"
 	// CodeTypeAlternativeRep: Type Alternative Representation OK (3.12.3).
 	CodeTypeAlternativeRep = "src-ta"
 	// CodeInheritable to własny kod dla XSD 1.1: użycie atrybutu w restrykcji (albo w redefinicji grupy

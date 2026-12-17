@@ -315,6 +315,14 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   rozwija goxpath3go. Względna nazwa zostaje względna. Zostaje `cta0022`: XSD 1.1 (3.13.4.1, pkt 9–10) wymaga
   pustej domyślnej kolekcji, a goxpath3go v0.1.0 zgłasza dla `fn:collection()` błąd FODC0002; prośba o opcję
   wysłana sesji goxpath3go 2026-12-16. Tryb 1.1: 41 376 / 41 661 (+1).
+- **11.5, krok 1, zrobione 2026-12-17.** Warunkowe włączanie (4.2.2, `internal/schema/vc.go`): zaraz po wczytaniu
+  dokumentu schematu tryb 1.1 usuwa elementy z niepasującymi `vc:minVersion`/`vc:maxVersion` (V = 1.1, porównanie
+  na napisie dziesiętnym, bez `math/big`, które dokładało 16,6 KB do programu), `vc:typeAvailable`/`vc:typeUnavailable`
+  (typy wbudowane 1.1 z `xs:error` i `anyType`) i `vc:facetAvailable`/`vc:facetUnavailable`. `xs:assertion` jest
+  aspektem obsługiwanym także bez silnika XPath: inaczej rdzeń bez silnika po cichu usuwałby asercję (vc024) zamiast
+  zgłosić `xsd11-xpath-engine`. Złe wartości to `src-cip.1` i `src-cip.2`; element z błędną wartością zostaje. Atrybuty
+  na elementach pominiętego przodka nie są sprawdzane. VER-028. Tryb 1.1: 41 446 / 41 661 (+70: wszystkie przypadki
+  VC i ConditionalInclusion), tryb 1.0 bez zmian.
 
 ## Plan etapów 11.3 i 11.4 (2026-12-15)
 

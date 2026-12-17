@@ -15,6 +15,13 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
 
 ## Unreleased
 
+- **Class 2.** XSD 1.1 mode, stage 11.5, step 1 (ADR 0016): conditional inclusion (part 1, 4.2.2). Before a schema
+  document is used, elements whose `vc:minVersion`, `vc:maxVersion`, `vc:typeAvailable`, `vc:typeUnavailable`,
+  `vc:facetAvailable` or `vc:facetUnavailable` do not match an XSD 1.1 processor are removed with their
+  descendants. A value that is not a decimal or not a list of QNames is a schema error (`src-cip.1`, `src-cip.2`).
+  Until now, `vc:` attributes made compilation fail with `unsupported-xsd11`. XSD 1.0 mode is unchanged: there,
+  `vc:` attributes are foreign attributes. The W3C suite in 1.1 mode: 41,446 of 41,661 (+70). VER-002, VER-028.
+
 - **Class 1.** XSD 1.1 mode, stage 11.4, step 5 (ADR 0016): `fn:base-uri` in assertions and type alternatives
   returns the document name given to `Set.ValidateDocument`, adjusted by `xml:base`. The XPath interface changes
   accordingly: `xpath.Engine.NewTree` takes `xpath.TreeOptions` (limits and the base URI); the package has not been

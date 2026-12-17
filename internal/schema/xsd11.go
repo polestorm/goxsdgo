@@ -37,9 +37,6 @@ func (l *loader) check11(n *node) {
 		}
 		for _, a := range n.attrs {
 			switch {
-			case a.space == NamespaceVC:
-				l.unsupported11(n, "vc:"+a.local)
-				return
 			case a.space != "":
 			default:
 				if on, ok := unsupported11Attrs[a.local]; ok && (on == "" || n.is(on)) {

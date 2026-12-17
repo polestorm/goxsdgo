@@ -135,8 +135,6 @@ func TestVersion11Rules(t *testing.T) {
 func TestVersion11Unsupported(t *testing.T) {
 	schemas := map[string]string{
 		"override": `<xs:schema ` + xsdNS + `><xs:override schemaLocation="o.xsd"/><xs:element name="r"/></xs:schema>`,
-		"vc": `<xs:schema ` + xsdNS + ` xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" vc:minVersion="1.1">
-			<xs:element name="r"/></xs:schema>`,
 		"in documentation": `<xs:schema ` + xsdNS + `><xs:annotation><xs:appinfo><xs:assert test="1"/></xs:appinfo></xs:annotation>
 			<xs:element name="r"/></xs:schema>`,
 	}
@@ -734,3 +732,48 @@ func (e *fakeEngine) Compile(src string, sc xpath.StaticContext) (xpath.Expr, er
 }
 
 func (*fakeEngine) NewTree(xpath.TreeOptions) xpath.Tree { return nil }
+
+// TestConditionalInclusion sprawdza warunkowe włączanie (4.2.2): elementy z atrybutami vc:, które nie pasują do
+// procesora 1.1, znikają z dokumentu schematu razem z potomkami, zanim powstaną składniki; złe wartości atrybutów
+// to src-cip. W trybie 1.0 atrybuty vc: są zwykłymi obcymi atrybutami.
+// REQ: VER-028
+func TestConditionalInclusion(t *testing.T) {
+	const vc = ` xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning"`
+	two := func(a1, a2 string) string {
+		return `<xs:schema ` + xsdNS + vc + `>
+			<xs:element name="r" type="xs:int" ` + a1 + `/>
+			<xs:element name="r" type="xs:boolean" ` + a2 + `/></xs:schema>`
+	}
+	cases := []struct {
+		name, schema, doc, want11 string
+	}{
+		{"minVersion keeps 1.1", two(`vc:minVersion="1.1"`, `vc:minVersion="3.2"`), "<r>5</r>", "ok"},
+		{"minVersion drops 3.2", two(`vc:minVersion="3.2"`, `vc:minVersion="1.0"`), "<r>true</r>", "ok"},
+		{"maxVersion is exclusive", two(`vc:maxVersion="1.1"`, `vc:maxVersion="1.10001"`), "<r>true</r>", "ok"},
+		{"decimal forms", two(`vc:minVersion=" +01.100 "`, `vc:maxVersion="1.1"`), "<r>5</r>", "ok"},
+		{"typeAvailable", two(`vc:typeAvailable="xs:dateTimeStamp xs:error"`, `vc:typeUnavailable="xs:int"`), "<r>x</r>", "cvc-datatype-valid.1.2.1"},
+		{"typeAvailable missing type", two(`vc:typeAvailable="xs:precisionDecimal"`, `vc:typeUnavailable="xs:precisionDecimal"`), "<r>true</r>", "ok"},
+		{"typeUnavailable empty list", two(`vc:typeUnavailable=""`, `vc:typeAvailable=""`), "<r>true</r>", "ok"},
+		{"facetAvailable", two(`vc:facetAvailable="xs:explicitTimezone"`, `vc:facetUnavailable="xs:pattern xs:length"`), "<r>5</r>", "ok"},
+		{"facetUnavailable assertion without engine", two(`vc:facetUnavailable="xs:assertion"`, `vc:facetAvailable="xs:assertion"`), "<r>true</r>", "ok"},
+		{"descendants go too", `<xs:schema ` + xsdNS + vc + `><xs:element name="r"><xs:complexType vc:minVersion="2">
+			<xs:attribute name="a" type="xs:bogus"/></xs:complexType></xs:element></xs:schema>`, "<r/>", "ok"},
+		{"whole schema ignored", `<xs:schema ` + xsdNS + vc + ` vc:minVersion="2" elementFormDefault="bogus">
+			<xs:element name="r"/></xs:schema>`, "", "ok"},
+		{"bad decimal", two(`vc:minVersion="1.1.3"`, `vc:minVersion="3"`), "", "src-cip.1"},
+		{"bad QName", two(`vc:typeAvailable="xs:int 23"`, `vc:minVersion="3"`), "", "src-cip.2"},
+		{"unbound prefix", two(`vc:typeUnavailable="nope:t"`, `vc:minVersion="3"`), "", "src-cip.2"},
+		{"other vc attribute", two(`vc:other="x"`, `vc:minVersion="3"`), "<r>5</r>", "ok"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := versionOutcome(t, Version11, c.schema, c.doc); got != c.want11 {
+				t.Errorf("Version11: got %s, want %s", got, c.want11)
+			}
+		})
+	}
+	// W trybie 1.0 nic nie znika: dwie deklaracje r to błąd schematu.
+	if got := versionOutcome(t, Version10, two(`vc:minVersion="1.1"`, `vc:minVersion="3.2"`), ""); got == "ok" || strings.HasPrefix(got, "unsupported:") {
+		t.Errorf("Version10: got %s, want a duplicate declaration error", got)
+	}
+}

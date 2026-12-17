@@ -180,6 +180,8 @@ var compat = map[string]compatEntry{
 	"src-attribute.6":                              {3052, "assigned like src-attribute.2 (Version11 only; libxml2 has no XSD 1.1)"},
 	"src-attribute_group.2":                        {3087, "assigned like ag-props-correct.2"},
 	"src-attribute_group.3":                        {3073, "observed 4/4"},
+	"src-cip.1":                                    {3035, "assigned like sfs-attribute (Version11 only; libxml2 has no XSD 1.1)"},
+	"src-cip.2":                                    {3035, "assigned like sfs-attribute (Version11 only; libxml2 has no XSD 1.1)"},
 	"src-ct.1":                                     {3076, "observed 2/2"},
 	"src-ct.2.1":                                   {3076, "observed 8/8"},
 	"src-ct.2.2":                                   {3076, "observed 1/1"},

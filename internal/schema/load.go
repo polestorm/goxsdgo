@@ -330,6 +330,9 @@ func (l *loader) loadDocument(p, base string, r role, from *document, ref *node,
 		l.errorf(r.notSchemaCode(), pos, "%s is not a schema document (root element is not xs:schema)", p)
 		return nil
 	}
+	if l.cfg.XSD11 {
+		l.conditionalInclusion(root, p)
+	}
 	tns, hasTNS := root.attr("targetNamespace")
 	tns = collapse(tns)
 	if hasTNS && tns == "" {
