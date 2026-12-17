@@ -337,6 +337,25 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   dwa przypadki IBM defaultAttributesApply, które inaczej miałyby dwa komplety komponentów). Kody `src-override.1`
   i `src-override.2`. W trybie 1.1 nie ma już konstrukcji `unsupported-xsd11` (mechanizm zostaje z pustymi listami).
   VER-002, VER-029. Tryb 1.1: 41 541 / 41 661 (+95: wszystkie przypadki Override i dwa IBM), tryb 1.0 bez zmian.
+- **11.5, krok 3, zrobione 2026-12-17.** Restrykcja treści elementowej według znaczenia (3.4.6.4,
+  `internal/schema/semantic.go`). Po skompilowaniu modeli wszystkich typów przeszukujemy wszerz pary stanów
+  dopasowania (`Matcher`) restrykcji R i bazy B. Alfabet to nazwy deklaracji z obu modeli, nazwy z `notQName`,
+  przy `##defined` nazwy deklaracji globalnych, a do tego po jednej nazwie zastępczej (nie-NCName) na każdą
+  wymienioną przestrzeń nazw, na brak przestrzeni i na przestrzeń spoza wszystkich: nazwy z jednej klasy
+  zachowują się w obu modelach tak samo. Naruszeniem jest stan, w którym R przyjmuje ciąg, a B nie, albo krok,
+  w którym wiązanie B nie obejmuje wiązania R. Oba liczą się tylko wtedy, gdy R może z tego miejsca dojść do
+  ciągu poprawnego (s3_4_1v05: otwarta treść suffix przed wymaganymi elementami). Licznik grupy all z
+  `maxOccurs="unbounded"` w kluczu stanu ograniczamy do `minOccurs` (all237). Po 20 000 parach stanów
+  rozstrzygają reguły cząstek z 1.0 razem z dotychczasowymi przybliżonymi regułami otwartej treści. To samo
+  dzieje się przy przepełnieniu konfiguracji dopasowania. Odstępstwo od tekstu: punkt 3 definicji
+  „subsumes” wymienia tylko „oba strict”, a my uznajemy też, że `strict` w bazie obejmuje deklarację elementu
+  w restrykcji. Bez tego element w miejscu symbolu `strict` byłby niepoprawną restrykcją (ctG001,
+  particlesHa020 i ok. 250 innych przypadków z oczekiwaniem z 1.0 i 1.1). Przy okazji poprawiony kontekst
+  schematu dla schematów: w restrykcji `complexContent` element `openContent` wymaga cząstki (complex018).
+  VER-030. Tryb 1.1: 41 569 / 41 661 (+31, −3). Trzy przypadki MS (elemZ026, particlesK006, particlesV020) mają
+  oczekiwanie z reguł cząstek 1.0, a według 1.1 restrykcja jest poprawna (`docs/differences.md`). Tryb 1.0 bez
+  zmian. Wszystkie 170 schematów MF kompiluje się w trybie 1.1 bez błędów, w czasie jak w 1.0 (2,26 s wobec
+  2,32 s).
 
 ## Plan etapów 11.3 i 11.4 (2026-12-15)
 

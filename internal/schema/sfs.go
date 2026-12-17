@@ -168,7 +168,8 @@ var sfs11Overrides = map[string]*sfsContext{
 		required: []string{"name"}},
 	"localComplexType": {content: "annotation?(simpleContent|complexContent|(openContent?(group|all|choice|sequence)?(attribute|attributeGroup)*anyAttribute?assert*))",
 		attrs: attrs("mixed", akBoolean, "defaultAttributesApply", akBoolean)},
-	"complexRestriction": {content: "annotation?openContent?(group|all|choice|sequence)?(attribute|attributeGroup)*anyAttribute?assert*", attrs: attrs("base", akQName), required: []string{"base"}},
+	// complexRestrictionType w schemacie dla schematów 1.1: openContent tylko razem z cząstką (complex018, błąd W3C 16786).
+	"complexRestriction": {content: "annotation?(openContent?(group|all|choice|sequence))?(attribute|attributeGroup)*anyAttribute?assert*", attrs: attrs("base", akQName), required: []string{"base"}},
 	"complexExtension":   {content: "annotation?openContent?(group|all|choice|sequence)?(attribute|attributeGroup)*anyAttribute?assert*", attrs: attrs("base", akQName), required: []string{"base"}},
 	"simpleExtension":    {content: "annotation?(attribute|attributeGroup)*anyAttribute?assert*", attrs: attrs("base", akQName), required: []string{"base"}},
 	// xs:override (XSD 1.1, 4.2.5).

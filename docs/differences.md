@@ -72,6 +72,7 @@ schematów odrzuconych z powodów opisanych wyżej.
 | Przypadek | `goxsdgo` (`Version11`) | Zestaw | Rekomendacja | Skutek dla odbiorcy |
 |---|---|---|---|---|
 | MS-Additional addB159, addB161, addB162, addB164, addB166 (instancje) | przyjmuje | odrzuca (oczekiwanie bez wersji, status `queried`, błąd 4078 albo xsdtests#10) | XSD 1.1, dodatek G.1: `xsi:schemaLocation` po pierwszym elemencie z danej przestrzeni nie jest błędem; addB156 i addB158 tej samej serii mają oczekiwanie `valid` dla 1.1 | tylko w trybie 1.1; w trybie 1.0 bez zmian (`schema-location-hint`) |
+| MS-Element elemZ026, MS-Particles particlesK006, particlesV020 (schematy) | przyjmuje | odrzuca (oczekiwanie bez wersji z reguł cząstek XSD 1.0; elemZ026 i particlesV020 ze statusem `queried`, błędy 4146 i 4147) | XSD 1.1, 3.4.6.4: restrykcja jest relacją na językach. Restrykcja przyjmuje podzbiór ciągów bazy (zawężona liczność albo grupa all z `minOccurs="0"` zamieniona na sekwencję), a deklaracje są te same albo członkami grupy podstawienia głowy z bazy | tylko w trybie 1.1; w trybie 1.0 bez zmian (reguły cząstek) |
 
 ## Wyłączenia z zestawu W3C
 

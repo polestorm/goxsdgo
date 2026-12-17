@@ -15,6 +15,15 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
 
 ## Unreleased
 
+- **Class 2.** XSD 1.1 mode, stage 11.5, step 3 (ADR 0016): a complex type restriction with element content is
+  checked by its meaning (part 1, 3.4.6.4). Every sequence of children valid for the restriction must be valid for
+  the base, and the base's binding of each child must subsume the restriction's. The particle mapping rules of
+  XSD 1.0 now decide only when the check exceeds its state limit. The error message shows an example sequence.
+  Some restrictions that XSD 1.0 rejects are now accepted in 1.1 mode, for example an optional `xs:all` restricted
+  to a sequence; see `docs/differences.md`. In a `complexContent` restriction, `xs:openContent` now requires a
+  particle, as in the 1.1 schema for schemas. XSD 1.0 mode is unchanged. The W3C suite in 1.1 mode: 41,569 of
+  41,661 (+31, −3). VER-030.
+
 - **Class 2.** XSD 1.1 mode, stage 11.5, step 2 (ADR 0016): `xs:override` (part 1, 4.2.5 and appendix F.2). The
   overridden document contributes its components with those named by the override's children replaced, also in
   the documents it includes or overrides; children that match nothing are ignored. New codes `src-override.1`

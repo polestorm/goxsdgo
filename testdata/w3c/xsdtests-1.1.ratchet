@@ -1,28 +1,14 @@
 # W3C XML Schema test suite, XSD 1.1 mode (TestW3CSuite11 in the module xsd11, go test ./... -update there; ADR 0016).
 # A case stops passing only with an explanation in the commit message.
-# in scope 41661, passing 41541
+# in scope 41661, passing 41569
 # mode: failing
-All/all201/all201.xsd
-All/all206/all206.xsd
-All/all216/all216.xsd
-All/all218/all218.xsd
-All/all221/all221.xsd
-All/all222/all222.xsd
-All/all225/all225.xsd
-All/all226/all226.xsd
-All/all231/all231.xsd
-All/all232/all232.xsd
-All/all234/all234.xsd
-All/all237/all237.xsd
 CTA/cta0022/cta0022.v01
 Complex/complex002/complex002.xsd
 Complex/complex009/complex009.v1.xml
 Complex/complex009/complex009.v2.xml
 Complex/complex010/complex010.v1.xml
-Complex/complex018/complex018.xsd
 EDCWildcard/s3_8_6v01/s3_8_6v01i
 Id/id022/id022.v01.xml
-MS-Additional2006-07-15/addB118/addB118
 MS-Additional2006-07-15/addB159/addB159.i
 MS-Additional2006-07-15/addB161/addB161.i
 MS-Additional2006-07-15/addB162/addB162.i
@@ -31,21 +17,12 @@ MS-Additional2006-07-15/addB166/addB166.i
 MS-DataTypes2006-07-15/anyURI_a004_1339/anyURI_a004_1339.i
 MS-DataTypes2006-07-15/gMonth002_2061/gMonth002_2061.v
 MS-DataTypes2006-07-15/gMonth004_2063/gMonth004_2063.v
+MS-Element2006-07-15/elemZ026/elemZ026
 MS-Element2006-07-15/elemZ027_c/elemZ027_c
 MS-Errata102006-07-15/errF001/errF001
 MS-Errata102006-07-15/errF001/errF001.i
-MS-Group2006-07-15/groupH021v/groupH021v
-MS-Particles2006-07-15/particlesHa161/particlesHa161
-MS-Particles2006-07-15/particlesHb008/particlesHb008
-MS-Particles2006-07-15/particlesHb011/particlesHb011
-MS-Particles2006-07-15/particlesS002/particlesS002
-MS-Particles2006-07-15/particlesT002/particlesT002
-MS-Particles2006-07-15/particlesT009/particlesT009
-MS-Particles2006-07-15/particlesZ001/particlesZ001
-MS-Particles2006-07-15/particlesZ001/particlesZ001.i
-MS-Particles2006-07-15/particlesZ023/particlesZ023
-MS-Particles2006-07-15/particlesZ024/particlesZ024
-MS-Particles2006-07-15/particlesZ028/particlesZ028
+MS-Particles2006-07-15/particlesK006/particlesK006
+MS-Particles2006-07-15/particlesV020/particlesV020
 MS-Particles2006-07-15/particlesZ033_g/particlesZ033_g
 MS-Particles2006-07-15/particlesZ035_a/particlesZ035_a.i
 MS-Particles2006-07-15/particlesZ036_b1/particlesZ036_b1.i
@@ -77,8 +54,6 @@ MS-Schema2006-07-15/schU5/schU5.i
 MS-SimpleType2006-07-15/stZ073ba/stZ073b.i
 MS-SimpleType2006-07-15/ste110/ste110
 MS-SimpleType2006-07-15/ste110/ste110.i
-Open/open022/open022.v1.xml
-Open/open022/open022.xsd
 Simple/simple012/simple012.n01.xml
 Simple/simple012/simple012.n02.xml
 Simple/simple012/simple012.v01.xml
@@ -89,8 +64,6 @@ Simple/simple015/simple015.xsd
 Simple/simple016/simple016.n01.xml
 Simple/simple092/simple092.xsd
 Simple/simple093/simple093.xsd
-Wild/wild049/wild049.xsd
-Wild/wild050/wild050.xsd
 Wild/wild054/wild054.v1.xml
 Wild/wild061/wild061.n1.xml
 Wild/wild062/wild062.n1.xml
@@ -100,7 +73,6 @@ Wild/wild063/wild063.n2.xml
 Wild/wild064/wild064.n1.xml
 Wild/wild067/wild067.n1.xml
 Wild/wild068/wild068.n1.xml
-Wild/wild069/wild069.xsd
 Wild/wild075/wild075.n1.xml
 Wild/wild076/wild076.n1.xml
 Wild/wild078/wild078.bad.xsd

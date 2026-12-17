@@ -23,6 +23,7 @@ func (l *loader) finalChecks() {
 		l.checkComplexType(ct)
 		l.checkContentModel(ct)
 	}
+	l.checkSemanticRestrictions()
 	for _, df := range l.groupRedefs {
 		l.checkGroupRedefine(df)
 	}
@@ -254,27 +255,61 @@ func (l *loader) checkRestriction(ct, base *ComplexType) {
 		} else if ct.Content == ContentMixed && base.Content != ContentMixed {
 			l.errorf(CodeRestriction+".5.4.1.2", ct.Pos, "mixed content cannot restrict element-only content")
 		}
-		// XSD 1.1 (Content type restricts, 3.4.6.4): otwarta treść nie może przyjąć więcej niż otwarta treść bazy.
-		if ro, bo := ct.OpenContent, base.OpenContent; l.cfg.XSD11 && ro != nil {
-			switch {
-			case bo == nil:
-				l.errorf(CodeRestriction+".5.4.2", ct.Pos, "the open content of %s is not allowed by %s, which has none", typeLabel(ct), typeLabel(base))
-			case !ro.Suffix && bo.Suffix && !noElements(ct.Particle):
-				// Bez elementów w modelu przeplot i przyrostek przyjmują to samo (open020, open021).
-				l.errorf(CodeRestriction+".5.4.2", ct.Pos, "open content in interleave mode cannot restrict the suffix open content of %s", typeLabel(base))
-			case !wildcardSubset(ro.Wildcard.Namespaces, bo.Wildcard.Namespaces):
-				l.errorf(CodeRestriction+".5.4.2", ct.Pos, "the open content wildcard of %s is not a subset of that of %s", typeLabel(ct), typeLabel(base))
-			case ro.Wildcard.Process > bo.Wildcard.Process:
-				l.errorf(CodeRestriction+".5.4.2", ct.Pos, "the open content wildcard of %s must process contents at least as strictly as that of %s", typeLabel(ct), typeLabel(base))
-			}
+		if base.Content == ContentEmpty || base.Content == ContentSimple {
+			return
 		}
-		// 5.4.2: cząstka musi być poprawną restrykcją cząstki bazowej (cos-particle-restrict).
-		if ct.Particle != nil && base.Particle != nil {
-			l.rs.why = ""
-			if !l.rs.validRestriction(ct.Particle, base.Particle) {
-				l.errorf(CodeRestriction+".5.4.2", ct.Pos, "the content of %s is not a valid restriction of the content of %s: %s",
-					typeLabel(ct), typeLabel(base), l.rs.why)
-			}
+		if l.cfg.XSD11 {
+			// XSD 1.1 (Content type restricts, 3.4.6.4): relacja na językach, sprawdzana po skompilowaniu modeli
+			// wszystkich typów (checkSemanticRestrictions).
+			l.semantic = append(l.semantic, [2]*ComplexType{ct, base})
+			return
+		}
+		l.checkParticleRestriction(ct, base)
+	}
+}
+
+// checkParticleRestriction sprawdza 5.4.2 regułami cząstek z XSD 1.0 (Particle Valid (Restriction)); w trybie 1.1
+// tylko wtedy, gdy przeszukiwanie według znaczenia przekroczy limit stanów, razem z przybliżonymi regułami dla
+// otwartej treści.
+func (l *loader) checkParticleRestriction(ct, base *ComplexType) {
+	// XSD 1.1 (Content type restricts, 3.4.6.4): otwarta treść nie może przyjąć więcej niż otwarta treść bazy.
+	if ro, bo := ct.OpenContent, base.OpenContent; l.cfg.XSD11 && ro != nil {
+		switch {
+		case bo == nil:
+			l.errorf(CodeRestriction+".5.4.2", ct.Pos, "the open content of %s is not allowed by %s, which has none", typeLabel(ct), typeLabel(base))
+		case !ro.Suffix && bo.Suffix && !noElements(ct.Particle):
+			// Bez elementów w modelu przeplot i przyrostek przyjmują to samo (open020, open021).
+			l.errorf(CodeRestriction+".5.4.2", ct.Pos, "open content in interleave mode cannot restrict the suffix open content of %s", typeLabel(base))
+		case !wildcardSubset(ro.Wildcard.Namespaces, bo.Wildcard.Namespaces):
+			l.errorf(CodeRestriction+".5.4.2", ct.Pos, "the open content wildcard of %s is not a subset of that of %s", typeLabel(ct), typeLabel(base))
+		case ro.Wildcard.Process > bo.Wildcard.Process:
+			l.errorf(CodeRestriction+".5.4.2", ct.Pos, "the open content wildcard of %s must process contents at least as strictly as that of %s", typeLabel(ct), typeLabel(base))
+		}
+	}
+	// 5.4.2: cząstka musi być poprawną restrykcją cząstki bazowej (cos-particle-restrict).
+	if ct.Particle != nil && base.Particle != nil {
+		l.rs.why = ""
+		if !l.rs.validRestriction(ct.Particle, base.Particle) {
+			l.errorf(CodeRestriction+".5.4.2", ct.Pos, "the content of %s is not a valid restriction of the content of %s: %s",
+				typeLabel(ct), typeLabel(base), l.rs.why)
+		}
+	}
+}
+
+// checkSemanticRestrictions sprawdza odłożone restrykcje treści elementowej trybu 1.1 (3.4.6.4).
+func (l *loader) checkSemanticRestrictions() {
+	for _, p := range l.semantic {
+		ct, base := p[0], p[1]
+		if ct.Model == nil || base.Model == nil {
+			continue
+		}
+		res := l.semanticRestricts(ct.Model, base.Model)
+		switch {
+		case res.undecided:
+			l.checkParticleRestriction(ct, base)
+		case !res.ok:
+			l.errorf(CodeRestriction+".5.4.2", ct.Pos, "the content of %s is not a valid restriction of the content of %s: %s",
+				typeLabel(ct), typeLabel(base), res.why)
 		}
 	}
 }

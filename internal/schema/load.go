@@ -157,6 +157,8 @@ type loader struct {
 	// subst to grupy podstawienia, liczone na początku kontroli końcowych; rs sprawdza restrykcje cząstek.
 	subst map[*ElementDecl][]*ElementDecl
 	rs    *restrictor
+	// semantic: restrykcje typów złożonych z treścią elementową do sprawdzenia według znaczenia (XSD 1.1, 3.4.6.4).
+	semantic [][2]*ComplexType
 	// groupRedefs: redefinicje grup modeli (do src-redefine.6.2.2 po zbudowaniu grup podstawienia).
 	groupRedefs []*def
 }

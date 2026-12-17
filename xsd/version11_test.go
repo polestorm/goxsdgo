@@ -877,3 +877,64 @@ func TestOverride(t *testing.T) {
 		t.Errorf("Version10: got ok, want a schema error")
 	}
 }
+
+// TestSemanticRestriction sprawdza restrykcję treści elementowej według XSD 1.1 (3.4.6.4): każdy ciąg dzieci
+// poprawny względem restrykcji jest poprawny względem bazy, a wiązanie bazy obejmuje wiązanie restrykcji. Tryb 1.0
+// zostaje przy regułach cząstek.
+// REQ: VER-030
+func TestSemanticRestriction(t *testing.T) {
+	restr := func(base, r string) string {
+		return `<xs:schema ` + xsdNS + `><xs:complexType name="b">` + base + `</xs:complexType>
+			<xs:complexType name="r"><xs:complexContent><xs:restriction base="b">` + r + `</xs:restriction></xs:complexContent></xs:complexType>
+			<xs:element name="g" type="xs:int"/></xs:schema>`
+	}
+	const bad = "derivation-ok-restriction.5.4.2"
+	cases := []struct {
+		name, schema, want11, want10 string
+	}{
+		{"all to sequence (particlesK006)", restr(`<xs:all minOccurs="0"><xs:element name="a0" minOccurs="0"/><xs:element name="a1"/><xs:element name="a2" minOccurs="0"/></xs:all>`,
+			`<xs:sequence><xs:element name="a1" minOccurs="0"/></xs:sequence>`), "ok", bad},
+		{"choice reordered", restr(`<xs:choice maxOccurs="unbounded"><xs:element name="a"/><xs:element name="b"/></xs:choice>`,
+			`<xs:sequence><xs:element name="b"/><xs:element name="a"/></xs:sequence>`), "ok", "ok"},
+		{"sequence not a subset", restr(`<xs:sequence><xs:element name="a"/><xs:element name="b" minOccurs="0"/></xs:sequence>`,
+			`<xs:sequence><xs:element name="b"/></xs:sequence>`), bad, bad},
+		{"missing required element", restr(`<xs:sequence><xs:element name="a"/></xs:sequence>`,
+			`<xs:sequence><xs:element name="a" minOccurs="0"/></xs:sequence>`), bad, bad},
+		{"element for a strict wildcard", restr(`<xs:sequence><xs:any processContents="strict"/></xs:sequence>`,
+			`<xs:sequence><xs:element name="x"/></xs:sequence>`), "ok", "ok"},
+		{"lax for strict", restr(`<xs:sequence><xs:any processContents="strict"/></xs:sequence>`,
+			`<xs:sequence><xs:any processContents="lax"/></xs:sequence>`), bad, bad},
+		{"wildcard for an element", restr(`<xs:sequence><xs:element name="x" type="xs:int"/></xs:sequence>`,
+			`<xs:sequence><xs:any namespace="##local" notQName="g"/></xs:sequence>`), bad, "unsupported:other"},
+		{"type not a restriction", restr(`<xs:sequence><xs:element name="x" type="xs:int"/></xs:sequence>`,
+			`<xs:sequence><xs:element name="x" type="xs:string"/></xs:sequence>`), bad, bad},
+		{"nillable widened", restr(`<xs:sequence><xs:element name="x"/></xs:sequence>`,
+			`<xs:sequence><xs:element name="x" nillable="true"/></xs:sequence>`), bad, bad},
+		{"global element through a lax wildcard", restr(`<xs:sequence><xs:any processContents="lax" namespace="##local"/></xs:sequence>`,
+			`<xs:sequence><xs:element ref="g"/></xs:sequence>`), "ok", "ok"},
+		{"unbounded all counts (all237)", restr(`<xs:all><xs:any namespace="urn:a urn:b" minOccurs="5" maxOccurs="unbounded"/><xs:any namespace="urn:c" minOccurs="0" maxOccurs="2"/></xs:all>`,
+			`<xs:all><xs:any namespace="urn:a" minOccurs="3" maxOccurs="unbounded"/><xs:any namespace="urn:b" minOccurs="2" maxOccurs="2"/><xs:any namespace="urn:c" minOccurs="2" maxOccurs="2"/></xs:all>`), "ok", "unsupported:other"},
+		{"open content wider than the base", restr(`<xs:openContent><xs:any namespace="urn:a"/></xs:openContent><xs:sequence><xs:element name="x" minOccurs="0"/></xs:sequence>`,
+			`<xs:openContent><xs:any namespace="##any"/></xs:openContent><xs:sequence><xs:element name="x" minOccurs="0"/></xs:sequence>`), bad, "unsupported:other"},
+		{"open content without a particle (complex018)", restr(`<xs:openContent><xs:any/></xs:openContent><xs:sequence><xs:element name="x" minOccurs="0"/></xs:sequence>`,
+			`<xs:openContent><xs:any namespace="##other"/></xs:openContent>`), "sfs-content", "unsupported:other"},
+		// Licznik z dużym maxOccurs przekracza limit stanów: rozstrzygają reguły cząstek z XSD 1.0.
+		{"large counter falls back", restr(`<xs:sequence><xs:element name="a" maxOccurs="100000"/></xs:sequence>`,
+			`<xs:sequence><xs:element name="a" minOccurs="2" maxOccurs="100000"/></xs:sequence>`), "ok", "ok"},
+		{"large counter falls back, invalid", restr(`<xs:sequence><xs:element name="a" minOccurs="2" maxOccurs="100000"/></xs:sequence>`,
+			`<xs:sequence><xs:element name="a" maxOccurs="100000"/></xs:sequence>`), bad, bad},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := versionOutcome(t, Version11, c.schema, ""); got != c.want11 {
+				t.Errorf("Version11: got %s, want %s", got, c.want11)
+			}
+			if strings.HasPrefix(c.want10, "unsupported:") {
+				return // konstrukcja tylko z XSD 1.1
+			}
+			if got := versionOutcome(t, Version10, c.schema, ""); got != c.want10 {
+				t.Errorf("Version10: got %s, want %s", got, c.want10)
+			}
+		})
+	}
+}
