@@ -158,7 +158,7 @@ var sfs11Overrides = map[string]*sfsContext{
 	"stRestriction":     {content: "annotation?simpleType?" + facetNames11 + "*", attrs: attrs("base", akQName)},
 	"explicitTimezone":  {content: "annotation?", attrs: attrs("value", akTimezone, "fixed", akBoolean), required: []string{"value"}},
 	// openContent i defaultOpenContent (XSD 1.1, 3.4.2 i 3.4.2.3.3; dodatek A).
-	"schema": {content: "(include|import|redefine|annotation)*(defaultOpenContent(annotation)*)?((simpleType|complexType|group|attributeGroup|element|attribute|notation)annotation*)*",
+	"schema": {content: "(include|import|redefine|override|annotation)*(defaultOpenContent(annotation)*)?((simpleType|complexType|group|attributeGroup|element|attribute|notation)annotation*)*",
 		attrs: attrs("targetNamespace", akAnyURI, "version", akToken, "finalDefault", akFullDerivationSet,
 			"blockDefault", akBlockSet, "attributeFormDefault", akForm, "elementFormDefault", akForm,
 			"defaultAttributes", akQName, "xpathDefaultNamespace", akXPathDefaultNS)},
@@ -171,6 +171,8 @@ var sfs11Overrides = map[string]*sfsContext{
 	"complexRestriction": {content: "annotation?openContent?(group|all|choice|sequence)?(attribute|attributeGroup)*anyAttribute?assert*", attrs: attrs("base", akQName), required: []string{"base"}},
 	"complexExtension":   {content: "annotation?openContent?(group|all|choice|sequence)?(attribute|attributeGroup)*anyAttribute?assert*", attrs: attrs("base", akQName), required: []string{"base"}},
 	"simpleExtension":    {content: "annotation?(attribute|attributeGroup)*anyAttribute?assert*", attrs: attrs("base", akQName), required: []string{"base"}},
+	// xs:override (XSD 1.1, 4.2.5).
+	"override": {content: "(annotation|simpleType|complexType|group|attributeGroup|element|attribute|notation)*", attrs: attrs("schemaLocation", akAnyURI), required: []string{"schemaLocation"}},
 	// Asercje (XSD 1.1, 3.13.2).
 	"assert":             {content: "annotation?", attrs: attrs("test", akString, "xpathDefaultNamespace", akXPathDefaultNS), required: []string{"test"}},
 	"assertion":          {content: "annotation?", attrs: attrs("test", akString, "xpathDefaultNamespace", akXPathDefaultNS), required: []string{"test"}},
@@ -217,7 +219,7 @@ var childNames = []string{"include", "import", "redefine", "annotation", "simple
 	"simpleContent", "complexContent", "all", "choice", "sequence", "anyAttribute", "restriction", "extension",
 	"any", "selector", "field", "list", "union", "minExclusive", "minInclusive", "maxExclusive", "maxInclusive",
 	"totalDigits", "fractionDigits", "length", "minLength", "maxLength", "enumeration", "whiteSpace", "pattern",
-	"explicitTimezone", "openContent", "defaultOpenContent", "assert", "assertion", "alternative"}
+	"explicitTimezone", "openContent", "defaultOpenContent", "assert", "assertion", "alternative", "override"}
 
 var (
 	childLetter map[string]rune
@@ -285,7 +287,7 @@ func contextOf(n *node) string {
 	if n.parent != nil && n.parent.space == NamespaceXSD {
 		p = n.parent.local
 	}
-	topLevel := p == "schema" || p == "redefine"
+	topLevel := p == "schema" || p == "redefine" || p == "override"
 	switch n.local {
 	case "any":
 		if n.doc.xsd11 && (p == "openContent" || p == "defaultOpenContent") {
@@ -293,12 +295,12 @@ func contextOf(n *node) string {
 		}
 		return "any"
 	case "schema", "annotation", "appinfo", "documentation", "simpleContent", "complexContent", "anyAttribute",
-		"include", "import", "redefine", "notation", "keyref", "selector", "field", "list", "union", "pattern",
+		"include", "import", "redefine", "override", "notation", "keyref", "selector", "field", "list", "union", "pattern",
 		"whiteSpace", "totalDigits":
 		return n.local
 	case "element":
 		switch p {
-		case "schema":
+		case "schema", "override":
 			return "topElement"
 		case "all":
 			if !n.doc.xsd11 { // XSD 1.1 (dodatek A, allModel): element w all to zwykły localElement
@@ -307,7 +309,7 @@ func contextOf(n *node) string {
 		}
 		return "localElement"
 	case "attribute":
-		if p == "schema" {
+		if p == "schema" || p == "override" {
 			return "topAttribute"
 		}
 		return "attribute"
@@ -335,12 +337,12 @@ func contextOf(n *node) string {
 		}
 		return "attributeGroupRef"
 	case "all":
-		if p == "group" && n.parent.parent != nil && (n.parent.parent.is("schema") || n.parent.parent.is("redefine")) {
+		if p == "group" && n.parent.parent != nil && (n.parent.parent.is("schema") || n.parent.parent.is("redefine") || n.parent.parent.is("override")) {
 			return "namedAll"
 		}
 		return "all"
 	case "choice", "sequence":
-		if p == "group" && n.parent.parent != nil && (n.parent.parent.is("schema") || n.parent.parent.is("redefine")) {
+		if p == "group" && n.parent.parent != nil && (n.parent.parent.is("schema") || n.parent.parent.is("redefine") || n.parent.parent.is("override")) {
 			return "simpleExplicitGroup"
 		}
 		return "explicitGroup"
@@ -376,6 +378,9 @@ func contextOf(n *node) string {
 // checkSFS sprawdza poddrzewo elementu XSD n według schematu dla schematów i zbiera błędy.
 func (l *loader) checkSFS(n *node, ids map[string]bool) {
 	sfsOnce.Do(sfsInit)
+	if n.src != nil {
+		return // kopia z xs:override: sprawdzona w dokumencie, z którego pochodzi
+	}
 	key := contextOf(n)
 	ctx := sfsContexts[key]
 	if n.doc.xsd11 {

@@ -16,7 +16,7 @@ i może się zmieniać, a do tłumaczenia służy kod i parametry.
 - **Źródło**: `goxsdgo` — kod emituje walidator; `goxmlgo` — kod czytnika XML `github.com/polestorm/goxmlgo/xmlreader`
   (ADR 0014), przekazany przez walidator bez zmian; jego opis i reguła są też w `docs/errors.md` goxmlgo.
 
-Kodów: 266 (schema 169, document 84, limit 13); własnych 47; z odpowiednikiem libxml2 253.
+Kodów: 268 (schema 171, document 84, limit 13); własnych 47; z odpowiednikiem libxml2 255.
 
 ## Błędy dokumentu
 
@@ -242,6 +242,8 @@ Kodów: 266 (schema 169, document 84, limit 13); własnych 47; z odpowiednikiem 
 | `src-import.3.2` | goxsdgo | [XSD 1 4.2.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-import) | Document | 3069 (assigned like src-import.3.1) | An import without a namespace refers to a document with a target namespace. |
 | `src-include.1` | goxsdgo | [XSD 1 4.2.1](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-include) | Document | 1772 (observed 1/1) | The included document is not a valid schema document. |
 | `src-include.2.1` | goxsdgo | [XSD 1 4.2.1](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-include) | Document | 3050 (observed 2/2) | The included document has a different target namespace. |
+| `src-override.1` | goxsdgo | [XSD 1.1/1 4.2.5](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-override) | Document | 1772 (assigned like src-include.1 (Version11 only; libxml2 has no XSD 1.1)) | The document an xs:override points to is not a schema document (XSD 1.1 mode only). |
+| `src-override.2` | goxsdgo | [XSD 1.1/1 4.2.5](https://www.w3.org/TR/2012/REC-xmlschema11-1-20120405/#src-override) | Document | 3050 (assigned like src-include.2.1 (Version11 only; libxml2 has no XSD 1.1)) | The document an xs:override points to has a different target namespace (XSD 1.1 mode only). |
 | `src-qname` | goxsdgo | [XSD 1 3.15.3](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-qname) | Document | 3037 (observed 5/5) | The prefix of a QName value in a schema document is not declared. |
 | `src-redefine` | goxsdgo | [XSD 1 4.2.2](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-redefine) | Document | 3081 (observed 5/9) | A redefinition refers to a component the redefined document does not define. |
 | `src-redefine.1` | goxsdgo | [XSD 1 4.2.2](https://www.w3.org/TR/2004/REC-xmlschema-1-20041028/#src-redefine) | Document | 3081 (assigned like src-redefine.6.1.2) | xs:redefine with components has a schemaLocation that does not resolve. |
@@ -297,5 +299,5 @@ Kodów: 266 (schema 169, document 84, limit 13); własnych 47; z odpowiednikiem 
 | `unsupported-conditional-section` | goxmlgo | [XML 1.0 3.4](https://www.w3.org/TR/2008/REC-xml-20081126/#sec-condition-sect), własny | — | — | A conditional section in a parameter entity (errors.ErrUnsupported). |
 | `unsupported-entity-unresolved` | goxmlgo | [XML 1.0 5.1](https://www.w3.org/TR/2008/REC-xml-20081126/#proc-types), własny | — | — | A reference to an entity that may be declared in the unread external subset (errors.ErrUnsupported). |
 | `unsupported-external-entity` | goxmlgo | [XML 1.0 5.1](https://www.w3.org/TR/2008/REC-xml-20081126/#proc-types), własny | — | — | A reference to an external entity in content; external entities are never read (errors.ErrUnsupported). |
-| `unsupported-xsd11` | goxsdgo | —, własny | — | — | In Version11 mode the schema uses an XSD 1.1 construct not implemented yet (errors.ErrUnsupported). |
+| `unsupported-xsd11` | goxsdgo | —, własny | — | — | In Version11 mode the schema uses an XSD 1.1 construct not implemented yet (errors.ErrUnsupported); since stage 11.5 no construct gives it. |
 

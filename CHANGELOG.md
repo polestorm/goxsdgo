@@ -15,6 +15,13 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
 
 ## Unreleased
 
+- **Class 2.** XSD 1.1 mode, stage 11.5, step 2 (ADR 0016): `xs:override` (part 1, 4.2.5 and appendix F.2). The
+  overridden document contributes its components with those named by the override's children replaced, also in
+  the documents it includes or overrides; children that match nothing are ignored. New codes `src-override.1`
+  (not a schema document) and `src-override.2` (different target namespace). No XSD 1.1 construct gives
+  `unsupported-xsd11` any more. XSD 1.0 mode is unchanged: there, `xs:override` is an unknown schema element. The
+  W3C suite in 1.1 mode: 41,541 of 41,661 (+95). VER-002, VER-029.
+
 - **Class 2.** XSD 1.1 mode, stage 11.5, step 1 (ADR 0016): conditional inclusion (part 1, 4.2.2). Before a schema
   document is used, elements whose `vc:minVersion`, `vc:maxVersion`, `vc:typeAvailable`, `vc:typeUnavailable`,
   `vc:facetAvailable` or `vc:facetUnavailable` do not match an XSD 1.1 processor are removed with their

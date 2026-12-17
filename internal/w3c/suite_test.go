@@ -129,3 +129,26 @@ func TestLoadSuite(t *testing.T) {
 		t.Errorf("fewer cases in scope than expected: %v", inScope)
 	}
 }
+
+// TestLoadSkipsReferencedDocuments: dokument schematu z atrybutem role innym niż "principal" (np. "overridden")
+// jest wskazywany przez inny dokument grupy, więc nie trafia do listy dokumentów podawanych procesorowi.
+// REQ: VER-029
+func TestLoadSkipsReferencedDocuments(t *testing.T) {
+	fsys := fstest.MapFS{
+		"suite.xml": {Data: []byte(`<testSuite ` + ts + `><testSetRef xlink:href="ibmMeta/o.testSet"/></testSuite>`)},
+		"ibmMeta/o.testSet": {Data: []byte(`<testSet ` + ts + ` name="O" version="1.1">
+			<testGroup name="g"><schemaTest name="s">
+				<schemaDocument xlink:href="../ibmData/a.xsd"/>
+				<schemaDocument xlink:href="../ibmData/b.xsd" role="overridden"/>
+				<schemaDocument xlink:href="../ibmData/c.xsd" role="principal"/>
+				<expected validity="valid"/></schemaTest></testGroup></testSet>`)},
+		"ibmData/a.xsd": {}, "ibmData/b.xsd": {}, "ibmData/c.xsd": {},
+	}
+	cases, err := Load(fsys, Tokens1_1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cases) != 1 || len(cases[0].SchemaDocs) != 2 || cases[0].SchemaDocs[0] != "ibmData/a.xsd" || cases[0].SchemaDocs[1] != "ibmData/c.xsd" {
+		t.Fatalf("got %+v, want ibmData/a.xsd and ibmData/c.xsd", cases)
+	}
+}

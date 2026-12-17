@@ -131,6 +131,11 @@ func Load(fsys fs.FS, tokens []string) ([]*Case, error) {
 			var docs []string
 			if g.Schema != nil {
 				for _, d := range g.Schema.Docs {
+					if r := strings.TrimSpace(d.Role); r != "" && r != "principal" {
+						// Dokument wskazywany przez inny dokument grupy (np. przez xs:override) nie jest podawany
+						// procesorowi wprost: dokument nadpisany wczytany też sam dałby drugi komplet komponentów.
+						continue
+					}
 					q, err := resolve(dir, d.Href)
 					if err != nil {
 						return nil, fmt.Errorf("%s: group %s: %w", p, g.Name, err)
@@ -209,6 +214,9 @@ type testSet struct {
 
 type href struct {
 	Href string `xml:"http://www.w3.org/1999/xlink href,attr"`
+	// Role (tylko schemaDocument): "principal" albo sposób, w jaki inny dokument grupy wskazuje ten (imported,
+	// included, redefined, overridden); brak to dokument podawany procesorowi.
+	Role string `xml:"role,attr"`
 }
 
 type expected struct {

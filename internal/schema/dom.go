@@ -22,6 +22,9 @@ type node struct {
 	textLine, textCol int
 	line, col         int
 	doc               *document
+	// src: węzeł, z którego ten powstał jako kopia przy xs:override (XSD 1.1, 4.2.5); nil dla węzłów z pliku.
+	// Pozycja kopii to pozycja pierwowzoru.
+	src *node
 }
 
 type nodeAttr struct {
@@ -94,6 +97,9 @@ func (n *node) lookupPrefix(prefix string) (string, bool) {
 func (n *node) LookupPrefix(prefix string) (string, bool) { return n.lookupPrefix(prefix) }
 
 func (n *node) pos() Position {
+	if n.src != nil {
+		return n.src.pos()
+	}
 	p := Position{Line: n.line, Column: n.col}
 	if n.doc != nil {
 		p.Document = n.doc.path

@@ -24,7 +24,7 @@ Szacunki z 2026-11-24, w godzinach pracy z asystentem. Kryteria zakończenia ca�
 | 11.2 | typy i fasety 1.1 (`dateTimeStamp`, `dayTimeDuration`, `yearMonthDuration`, `anyAtomicType`, `explicitTimezone`, rok 0000, `anyURI`) | zrobione 2026-12-15 (`4086b1f`, poprawka po CI): 40 258 / 41 661, tryb 1.0 bez zmian; VER-013, VER-014 |
 | 11.3 | `notQName`/`notNamespace`, `openContent`, `defaultAttributes`, `xs:all` 1.1, lokalny `targetNamespace`, atrybuty dziedziczone, `ref` w ograniczeniach tożsamości, wiele głów `substitutionGroup` | zrobione 2026-12-16 w siedmiu krokach: 40 905 / 41 661 (z 40 258); VER-015…022. Zbiór atrybutów dziedziczonych liczy 11.4 |
 | 11.4 | interfejs XPath, moduł `xsd11` na goxpath3go; asercje, alternatywy, `xs:error` | w toku: krok 1 (interfejs `xsd/xpath`, moduł `xsd11`, `xs:assert`), krok 2 (faseta `assertion`) i krok 3 (alternatywy, `xs:error`) i krok 4 (fuzzery 1.1, pomiar kosztu) 2026-12-16, 41 375 / 41 661; krok 5 (`fn:base-uri`) 41 376 / 41 661; zostaje `cta0022` (pusta domyślna kolekcja, czeka na opcję goxpath3go) |
-| 11.5 | `xs:override`, `vc:`, semantyczna restrykcja typu złożonego | w toku: krok 1 (`vc:`, warunkowe włączanie) 2026-12-17, 41 446 / 41 661 |
+| 11.5 | `xs:override`, `vc:`, semantyczna restrykcja typu złożonego | w toku: krok 1 (`vc:`, warunkowe włączanie) 2026-12-17, 41 446 / 41 661; krok 2 (`xs:override`) 41 541 / 41 661 |
 | 11.6 | wydanie z 1.1: fuzzing, porównanie z Xerces-J, dokumenty | — |
 
 Walidator odniesienia w `tools/compare`: `goxsdval` z libxml2 2.15.3 lub nowszą (wersja przypięta w pomiarach).

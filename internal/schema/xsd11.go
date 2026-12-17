@@ -9,9 +9,7 @@ import "strings"
 const NamespaceVC = "http://www.w3.org/2007/XMLSchema-versioning"
 
 // unsupported11Elements to elementy XSD 1.1 bez implementacji w trybie 1.1.
-var unsupported11Elements = map[string]bool{
-	"override": true,
-}
+var unsupported11Elements = map[string]bool{}
 
 // unsupported11Attrs to atrybuty bez przestrzeni nazw na elementach XSD, które wprowadza XSD 1.1, z elementami,
 // na których je wprowadza ("" znaczy: na każdym).

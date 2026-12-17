@@ -64,6 +64,9 @@ const (
 	// CodeConditionalInclusion: Conditional Inclusion Constraints (4.2.2): .1 vc:minVersion albo vc:maxVersion
 	// nie jest xs:decimal, .2 vc:typeAvailable i pokrewne nie są listą xs:QName.
 	CodeConditionalInclusion = "src-cip"
+	// CodeOverride: Override Constraints and Semantics (XSD 1.1, 4.2.5): .1 wskazany dokument nie jest dokumentem
+	// schematu, .2 jego targetNamespace różni się od targetNamespace dokumentu z override.
+	CodeOverride = "src-override"
 	// CodeTypeAlternativeRep: Type Alternative Representation OK (3.12.3).
 	CodeTypeAlternativeRep = "src-ta"
 	// CodeInheritable to własny kod dla XSD 1.1: użycie atrybutu w restrykcji (albo w redefinicji grupy

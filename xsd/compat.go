@@ -205,6 +205,8 @@ var compat = map[string]compatEntry{
 	"src-import.3.2":                               {3069, "assigned like src-import.3.1"},
 	"src-include.1":                                {1772, "observed 1/1"},
 	"src-include.2.1":                              {3050, "observed 2/2"},
+	"src-override.1":                               {1772, "assigned like src-include.1 (Version11 only; libxml2 has no XSD 1.1)"},
+	"src-override.2":                               {3050, "assigned like src-include.2.1 (Version11 only; libxml2 has no XSD 1.1)"},
 	"src-qname":                                    {3037, "observed 5/5"},
 	"src-redefine":                                 {3081, "observed 5/9"},
 	"src-redefine.1":                               {3081, "assigned like src-redefine.6.1.2"},

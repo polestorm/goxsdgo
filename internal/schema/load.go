@@ -202,7 +202,7 @@ func Load(fsys fs.FS, cfg Config, names ...string) (*Schema, error) {
 			l.errorf(CodeNotSchema, Position{Document: name}, "schema document %s cannot be read: %v", name, err)
 			continue
 		}
-		l.loadDocument(p, "", roleTop, nil, nil, 0)
+		l.loadDocument(p, "", roleTop, nil, nil, 0, nil)
 	}
 	if l.fatal != nil {
 		return nil, l.fatal
@@ -232,6 +232,8 @@ const (
 	roleInclude
 	roleRedefine
 	roleImport
+	// roleOverride: dokument wskazany przez xs:override (XSD 1.1, 4.2.5), włączany jak include po przekształceniu.
+	roleOverride
 )
 
 // notSchemaCode to kod błędu „wskazany dokument nie jest poprawnym dokumentem schematu”: src-include.1,
@@ -244,34 +246,44 @@ func (r role) notSchemaCode() string {
 		return CodeRedefine + ".2"
 	case roleImport:
 		return CodeImport + ".2"
+	case roleOverride:
+		return CodeOverride + ".1"
 	}
 	return CodeNotSchema
 }
 
 // namespaceCode to kod niezgodności targetNamespace dokumentu włączanego: src-include.2.1 albo src-redefine.3.1.
 func (r role) namespaceCode() string {
-	if r == roleRedefine {
+	switch r {
+	case roleRedefine:
 		return CodeRedefine + ".3.1"
+	case roleOverride:
+		return CodeOverride + ".2"
 	}
 	return CodeInclude + ".2.1"
 }
 
-// loadDocument wczytuje dokument p. from to dokument zawierający include/import/redefine (nil dla dokumentów
-// podanych wprost), ref to ten element. Zwraca dokument albo nil, gdy go nie wczytano.
-func (l *loader) loadDocument(p, base string, r role, from *document, ref *node, depth int) *document {
+// loadDocument wczytuje dokument p. from to dokument zawierający include/import/redefine/override (nil dla
+// dokumentów podanych wprost), ref to ten element, ov to zestaw xs:override do zastosowania (nil: dokument bez
+// zmian). Zwraca dokument albo nil, gdy go nie wczytano.
+func (l *loader) loadDocument(p, base string, r role, from *document, ref *node, depth int, ov *overrideSet) *document {
 	// Klucz dokumentu to ścieżka i docelowa przestrzeń po zamianie kameleona: ten sam plik podany wprost
 	// i włączony przez include daje te same komponenty, a plik bez targetNamespace włączony przez dwa dokumenty
 	// o różnych przestrzeniach daje dwa komplety komponentów (4.2.1).
 	effective := func(own string) string {
-		if own == "" && (r == roleInclude || r == roleRedefine) {
+		if own == "" && (r == roleInclude || r == roleRedefine || r == roleOverride) {
 			return from.tns
 		}
 		return own
 	}
+	sig := ""
+	if ov != nil {
+		sig = ov.sig
+	}
 	if own, known := l.ownTNS[p]; known {
-		if d, ok := l.loaded[p+"\x00"+effective(own)]; ok {
+		if d, ok := l.loaded[p+"\x00"+effective(own)+"\x00"+sig]; ok {
 			switch r {
-			case roleInclude, roleRedefine:
+			case roleInclude, roleRedefine, roleOverride:
 				l.checkNamespaceMatch(d, r, from, ref)
 			case roleImport:
 				l.checkImportNamespace(d, ref)
@@ -332,6 +344,9 @@ func (l *loader) loadDocument(p, base string, r role, from *document, ref *node,
 	}
 	if l.cfg.XSD11 {
 		l.conditionalInclusion(root, p)
+		if ov != nil {
+			applyOverride(root, ov)
+		}
 	}
 	tns, hasTNS := root.attr("targetNamespace")
 	tns = collapse(tns)
@@ -344,7 +359,7 @@ func (l *loader) loadDocument(p, base string, r role, from *document, ref *node,
 		hasTNS = false
 	}
 	l.ownTNS[p] = tns
-	key := p + "\x00" + effective(tns)
+	key := p + "\x00" + effective(tns) + "\x00" + sig
 	if d, ok := l.loaded[key]; ok {
 		return d
 	}
@@ -362,7 +377,7 @@ func (l *loader) loadDocument(p, base string, r role, from *document, ref *node,
 	}
 	l.checkSFS(root, map[string]bool{})
 	switch r {
-	case roleInclude, roleRedefine:
+	case roleInclude, roleRedefine, roleOverride:
 		l.checkNamespaceMatch(d, r, from, ref)
 	case roleImport:
 		l.checkImportNamespace(d, ref)
@@ -403,7 +418,7 @@ func (l *loader) loadDocument(p, base string, r role, from *document, ref *node,
 		case k.is("include"):
 			loc, _ := k.attr("schemaLocation")
 			if q, b, ok := l.locateOrResolve(d, loc, Ref{Kind: "include"}); ok {
-				if inc := l.loadDocument(q, b, roleInclude, d, k, depth+1); inc != nil {
+				if inc := l.loadDocument(q, b, roleInclude, d, k, depth+1, nil); inc != nil {
 					d.included = append(d.included, inc)
 					d.included = append(d.included, inc.included...)
 				}
@@ -428,15 +443,24 @@ func (l *loader) loadDocument(p, base string, r role, from *document, ref *node,
 				q, b, ok = l.fetchDocument(d, loc, Ref{Kind: "import", Namespace: ns})
 			}
 			if ok {
-				l.loadDocument(q, b, roleImport, d, k, depth+1)
+				l.loadDocument(q, b, roleImport, d, k, depth+1, nil)
 			}
 		case k.is("redefine"):
 			loc, _ := k.attr("schemaLocation")
 			var red *document
 			if q, b, ok := l.locateOrResolve(d, loc, Ref{Kind: "redefine"}); ok {
-				red = l.loadDocument(q, b, roleRedefine, d, k, depth+1)
+				red = l.loadDocument(q, b, roleRedefine, d, k, depth+1, nil)
 			}
 			l.applyRedefine(d, k, red)
+		case k.is("override") && d.xsd11:
+			// Dokument nieosiągalny nie jest błędem (4.2.1); wtedy dzieci override niczego nie dają.
+			loc, _ := k.attr("schemaLocation")
+			if q, b, ok := l.locateOrResolve(d, loc, Ref{Kind: "override"}); ok {
+				if od := l.loadDocument(q, b, roleOverride, d, k, depth+1, newOverrideSet(k.kids)); od != nil {
+					d.included = append(d.included, od)
+					d.included = append(d.included, od.included...)
+				}
+			}
 		}
 	}
 	// Komponenty najwyższego poziomu.
@@ -702,6 +726,11 @@ func newComponent(kind defKind, q QName, n *node) any {
 
 func (l *loader) put(df *def) {
 	if old, ok := l.index[df.kind][df.name]; ok && old.node != df.node {
+		if origin(old.node) == origin(df.node) && old.node.doc.tns == df.node.doc.tns {
+			// Ten sam element źródłowy wczytany drugi raz (dokument i jego wersja po xs:override): ten sam komponent.
+			l.defOf[df.node] = old
+			return
+		}
 		l.errorf(CodeSchemaProps+".2", df.node.pos(), "duplicate %s %s (also at %s:%d)", kindNames[df.kind],
 			df.name, old.node.doc.path, old.node.line)
 		return

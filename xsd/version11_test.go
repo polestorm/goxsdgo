@@ -129,29 +129,22 @@ func TestVersion11Rules(t *testing.T) {
 	}
 }
 
-// TestVersion11Unsupported sprawdza, że konstrukcje XSD 1.1 bez implementacji kończą Compile błędem
-// errors.ErrUnsupported (kod unsupported-xsd11) tylko w trybie Version11; w trybie 1.0 są zwykłym błędem schematu.
+// TestVersion11Unsupported: od etapu 11.5 (krok 2) tryb Version11 obsługuje wszystkie konstrukcje XSD 1.1, więc
+// żadna nie kończy Compile błędem errors.ErrUnsupported (kod unsupported-xsd11); schematy, które go dawały
+// (xs:override, atrybuty vc:), kompilują się, a zawartość xs:appinfo nie jest sprawdzana.
 // REQ: VER-002
 func TestVersion11Unsupported(t *testing.T) {
 	schemas := map[string]string{
 		"override": `<xs:schema ` + xsdNS + `><xs:override schemaLocation="o.xsd"/><xs:element name="r"/></xs:schema>`,
-		"in documentation": `<xs:schema ` + xsdNS + `><xs:annotation><xs:appinfo><xs:assert test="1"/></xs:appinfo></xs:annotation>
+		"vc": `<xs:schema ` + xsdNS + ` xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" vc:minVersion="1.1">
+			<xs:element name="r"/></xs:schema>`,
+		"in appinfo": `<xs:schema ` + xsdNS + `><xs:annotation><xs:appinfo><xs:assert test="1"/></xs:appinfo></xs:annotation>
 			<xs:element name="r"/></xs:schema>`,
 	}
 	for name, s := range schemas {
 		t.Run(name, func(t *testing.T) {
-			got11 := versionOutcome(t, Version11, s, "")
-			if name == "in documentation" {
-				if got11 != "ok" {
-					t.Errorf("Version11: got %s, want ok (appinfo is not checked)", got11)
-				}
-				return
-			}
-			if got11 != "unsupported:unsupported-xsd11" {
-				t.Errorf("Version11: got %s, want unsupported-xsd11", got11)
-			}
-			if got10 := versionOutcome(t, Version10, s, ""); strings.HasPrefix(got10, "unsupported:") {
-				t.Errorf("Version10: got %s, want a schema error or ok", got10)
+			if got := versionOutcome(t, Version11, s, ""); got != "ok" {
+				t.Errorf("Version11: got %s, want ok", got)
 			}
 		})
 	}
@@ -775,5 +768,112 @@ func TestConditionalInclusion(t *testing.T) {
 	// W trybie 1.0 nic nie znika: dwie deklaracje r to błąd schematu.
 	if got := versionOutcome(t, Version10, two(`vc:minVersion="1.1"`, `vc:minVersion="3.2"`), ""); got == "ok" || strings.HasPrefix(got, "unsupported:") {
 		t.Errorf("Version10: got %s, want a duplicate declaration error", got)
+	}
+}
+
+// overrideOutcome kompiluje schemat z kilku dokumentów (pierwszy podany wprost) w trybie v i waliduje doc.
+func overrideOutcome(t *testing.T, v Version, docs map[string]string, doc string) (string, *SchemaError) {
+	t.Helper()
+	fsys := fstest.MapFS{}
+	for name, s := range docs {
+		fsys[name] = &fstest.MapFile{Data: []byte(s)}
+	}
+	set, err := Config{Version: v}.Compile(fsys, "new.xsd")
+	if err != nil {
+		var se *SchemaError
+		if errors.As(err, &se) && len(se.Errors) > 0 {
+			return se.Errors[0].Code, se
+		}
+		t.Fatalf("compile: %v", err)
+	}
+	if doc == "" {
+		return "ok", nil
+	}
+	errs, err := set.Validate(strings.NewReader(doc))
+	if err != nil {
+		t.Fatalf("validate: %v", err)
+	}
+	if len(errs) > 0 {
+		return errs[0].Code, nil
+	}
+	return "ok", nil
+}
+
+// TestOverride sprawdza xs:override (XSD 1.1, 4.2.5, F.2): składniki wskazanego dokumentu o rodzaju i nazwie
+// dziecka override są zastąpione, także w dokumentach, które ten dokument włącza albo nadpisuje; dziecko bez
+// odpowiednika jest pomijane; dokument bez przestrzeni przyjmuje przestrzeń nadpisującego (kameleon).
+// REQ: VER-029
+func TestOverride(t *testing.T) {
+	const old = `<xs:schema ` + xsdNS + `>
+		<xs:simpleType name="t"><xs:restriction base="xs:int"/></xs:simpleType>
+		<xs:element name="r" type="t"/></xs:schema>`
+	over := func(body string) string {
+		return `<xs:schema ` + xsdNS + `><xs:override schemaLocation="old.xsd">` + body + `</xs:override></xs:schema>`
+	}
+	boolT := `<xs:simpleType name="t"><xs:restriction base="xs:boolean"/></xs:simpleType>`
+	cases := []struct {
+		name string
+		docs map[string]string
+		doc  string
+		want string
+	}{
+		{"replaced type", map[string]string{"new.xsd": over(boolT), "old.xsd": old}, "<r>true</r>", "ok"},
+		{"replaced type rejects old values", map[string]string{"new.xsd": over(boolT), "old.xsd": old}, "<r>5</r>", "cvc-datatype-valid.1.2.1"},
+		{"empty override is include", map[string]string{"new.xsd": over(""), "old.xsd": old}, "<r>5</r>", "ok"},
+		{"replaced element", map[string]string{"new.xsd": over(`<xs:element name="r" type="xs:date"/>`), "old.xsd": old}, "<r>2026-12-17</r>", "ok"},
+		{"unmatched child is ignored", map[string]string{"new.xsd": over(`<xs:simpleType name="u"><xs:restriction base="xs:int"/></xs:simpleType>`) +
+			"", "old.xsd": old}, "<r>5</r>", "ok"},
+		{"unmatched child is not a component", map[string]string{"new.xsd": `<xs:schema ` + xsdNS + `><xs:override schemaLocation="old.xsd">
+			<xs:element name="r" type="u"/><xs:simpleType name="u"><xs:restriction base="xs:int"/></xs:simpleType></xs:override></xs:schema>`, "old.xsd": old}, "", "src-resolve"},
+		{"different kind does not match", map[string]string{"new.xsd": over(`<xs:complexType name="t"/>`), "old.xsd": old}, "<r>5</r>", "ok"},
+		{"through include", map[string]string{"new.xsd": over(boolT), "old.xsd": `<xs:schema ` + xsdNS + `><xs:include schemaLocation="inc.xsd"/>
+			<xs:element name="r" type="t"/></xs:schema>`, "inc.xsd": `<xs:schema ` + xsdNS + `><xs:simpleType name="t"><xs:restriction base="xs:int"/></xs:simpleType></xs:schema>`},
+			"<r>true</r>", "ok"},
+		{"nested override: outer wins", map[string]string{"new.xsd": over(boolT), "old.xsd": `<xs:schema ` + xsdNS + `><xs:override schemaLocation="inc.xsd">
+			<xs:simpleType name="t"><xs:restriction base="xs:date"/></xs:simpleType></xs:override><xs:element name="r" type="t"/></xs:schema>`,
+			"inc.xsd": `<xs:schema ` + xsdNS + `><xs:simpleType name="t"><xs:restriction base="xs:int"/></xs:simpleType></xs:schema>`},
+			"<r>true</r>", "ok"},
+		{"chameleon", map[string]string{"new.xsd": `<xs:schema ` + xsdNS + ` targetNamespace="urn:n" xmlns:n="urn:n"><xs:override schemaLocation="old.xsd">` +
+			boolT + `</xs:override></xs:schema>`, "old.xsd": old}, `<r xmlns="urn:n">true</r>`, "ok"},
+		{"namespace mismatch", map[string]string{"new.xsd": over(boolT), "old.xsd": `<xs:schema ` + xsdNS + ` targetNamespace="urn:o"/>`}, "", "src-override.2"},
+		{"not a schema document", map[string]string{"new.xsd": over(boolT), "old.xsd": `<notschema/>`}, "", "src-override.1"},
+		{"missing document is ignored", map[string]string{"new.xsd": over(boolT), "x.xsd": old}, "", "ok"},
+		{"two different overrides conflict", map[string]string{"new.xsd": `<xs:schema ` + xsdNS + `>
+			<xs:override schemaLocation="old.xsd">` + boolT + `</xs:override>
+			<xs:override schemaLocation="old.xsd"><xs:simpleType name="t"><xs:restriction base="xs:date"/></xs:simpleType></xs:override></xs:schema>`,
+			"old.xsd": old}, "", "sch-props-correct.2"},
+		{"equivalent overrides do not conflict", map[string]string{"new.xsd": `<xs:schema ` + xsdNS + `><xs:include schemaLocation="b.xsd"/>
+			<xs:override schemaLocation="old.xsd">` + boolT + `</xs:override></xs:schema>`,
+			"b.xsd":   `<xs:schema ` + xsdNS + `><xs:override schemaLocation="old.xsd">` + boolT + `</xs:override></xs:schema>`,
+			"old.xsd": old}, "<r>true</r>", "ok"},
+		{"overridden and plain conflict", map[string]string{"new.xsd": `<xs:schema ` + xsdNS + `><xs:include schemaLocation="old.xsd"/>
+			<xs:override schemaLocation="old.xsd">` + boolT + `</xs:override></xs:schema>`, "old.xsd": old}, "", "sch-props-correct.2"},
+		{"cycle terminates", map[string]string{"new.xsd": `<xs:schema ` + xsdNS + `><xs:override schemaLocation="old.xsd">` + boolT + `</xs:override>
+			<xs:element name="s" type="xs:int"/></xs:schema>`,
+			"old.xsd": `<xs:schema ` + xsdNS + `><xs:include schemaLocation="new.xsd"/>
+			<xs:simpleType name="t"><xs:restriction base="xs:int"/></xs:simpleType><xs:element name="r" type="t"/></xs:schema>`},
+			"<r>true</r>", "ok"},
+		{"import of the overriding document", map[string]string{"new.xsd": `<xs:schema ` + xsdNS + ` xmlns:i="urn:i">
+			<xs:import namespace="urn:i" schemaLocation="imp.xsd"/>
+			<xs:override schemaLocation="old.xsd"><xs:simpleType name="t"><xs:restriction base="i:b"/></xs:simpleType></xs:override></xs:schema>`,
+			"imp.xsd": `<xs:schema ` + xsdNS + ` targetNamespace="urn:i"><xs:simpleType name="b"><xs:restriction base="xs:boolean"/></xs:simpleType></xs:schema>`,
+			"old.xsd": old}, "<r>true</r>", "ok"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got, _ := overrideOutcome(t, Version11, c.docs, c.doc); got != c.want {
+				t.Errorf("Version11: got %s, want %s", got, c.want)
+			}
+		})
+	}
+	// Błąd w kopii wskazuje miejsce w dokumencie z override.
+	_, se := overrideOutcome(t, Version11, map[string]string{"new.xsd": over(`<xs:simpleType name="t"><xs:restriction base="nope"/></xs:simpleType>`),
+		"old.xsd": old}, "")
+	if se == nil || se.Errors[0].Document != "new.xsd" {
+		t.Errorf("error in an override copy: got %+v, want a position in new.xsd", se)
+	}
+	// W trybie 1.0 xs:override jest nieznanym elementem schematu.
+	if got, _ := overrideOutcome(t, Version10, map[string]string{"new.xsd": over(boolT), "old.xsd": old}, ""); got == "ok" {
+		t.Errorf("Version10: got ok, want a schema error")
 	}
 }

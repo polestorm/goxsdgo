@@ -20,6 +20,18 @@ func (l *loader) qname(n *node, v string) (QName, bool) {
 	return QName{Space: ns, Local: local}, true
 }
 
+// srcAllowed: w kopii z xs:override odwołanie może wskazywać także przestrzeń dostępną w dokumencie, w którym
+// odwołanie stoi naprawdę (dokument z override). Tak rozstrzyga zestaw W3C (over029, błąd W3C 17574): import
+// w dokumencie z override wystarcza, choć dokument nadpisany tej przestrzeni nie importuje.
+func srcAllowed(n *node, ns string) bool {
+	for x := n.src; x != nil; x = x.src {
+		if x.doc != nil && nsAllowed(x.doc, ns) {
+			return true
+		}
+	}
+	return false
+}
+
 // nsAllowed sprawdza punkt 4 z QName resolution (Schema Document): przestrzeń odwołania musi być docelową
 // przestrzenią dokumentu albo zaimportowaną. Przestrzeń XSD jest zawsze dostępna (typy wbudowane), ADR 0006.
 func nsAllowed(d *document, ns string) bool {
@@ -80,7 +92,7 @@ func (l *loader) resolveName(n *node, attr, v string) (QName, bool) {
 		l.errorf(CodeQName, n.attrPos(attr), "prefix of %q in %s/@%s is not declared", collapse(v), n.name(), attr)
 		return QName{}, false
 	}
-	if !nsAllowed(n.doc, q.Space) && !(l.cfg.XSD11 && q.Space == NamespaceXSI) { // XSD 1.1, dodatek G.1: XSI bez importu
+	if !nsAllowed(n.doc, q.Space) && !srcAllowed(n, q.Space) && !(l.cfg.XSD11 && q.Space == NamespaceXSI) { // XSD 1.1, dodatek G.1: XSI bez importu
 		code := CodeResolve4 + ".2"
 		if q.Space == "" {
 			code = CodeResolve4 + ".1"

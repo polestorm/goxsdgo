@@ -323,6 +323,20 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   zgłosić `xsd11-xpath-engine`. Złe wartości to `src-cip.1` i `src-cip.2`; element z błędną wartością zostaje. Atrybuty
   na elementach pominiętego przodka nie są sprawdzane. VER-028. Tryb 1.1: 41 446 / 41 661 (+70: wszystkie przypadki
   VC i ConditionalInclusion), tryb 1.0 bez zmian.
+- **11.5, krok 2, zrobione 2026-12-17.** `xs:override` (4.2.5, dodatek F.2, `internal/schema/override.go`):
+  przekształcenie na drzewie. Dokument wskazany przez override wczytujemy od nowa i podmieniamy w nim dzieci
+  `xs:schema` i `xs:redefine` o tym samym rodzaju elementu i nazwie na kopie dzieci override, `xs:include` zamieniamy
+  na override z tymi dziećmi, a w zagnieżdżonych override scalamy dzieci (pierwszeństwo ma zewnętrzny). Klucz
+  wczytanego dokumentu to ścieżka, przestrzeń po kameleonie i podpis zestawu override (postać kanoniczna dzieci
+  z przestrzeniami nazw w zasięgu), więc równoważne nadpisania dają jeden dokument, a cykl include/override się
+  kończy. Kopia pamięta węzeł źródłowy: błąd wskazuje miejsce w dokumencie z override, a niezmieniony komponent
+  wczytany dwa razy (dokument i jego wersja po override) nie jest duplikatem (to samo miejsce źródłowe i ta sama
+  przestrzeń). Dwie decyzje z zestawu W3C: odwołanie w kopii może wskazywać przestrzeń zaimportowaną w dokumencie
+  z override (over029, błąd W3C 17574; ściśle według F.2 i 3.17.6.2 punkt 4 byłby to `src-resolve`), a dokument
+  z `role="overridden"` w metadanych zestawu nie jest podawany procesorowi wprost (czytnik `internal/w3c`;
+  dwa przypadki IBM defaultAttributesApply, które inaczej miałyby dwa komplety komponentów). Kody `src-override.1`
+  i `src-override.2`. W trybie 1.1 nie ma już konstrukcji `unsupported-xsd11` (mechanizm zostaje z pustymi listami).
+  VER-002, VER-029. Tryb 1.1: 41 541 / 41 661 (+95: wszystkie przypadki Override i dwa IBM), tryb 1.0 bez zmian.
 
 ## Plan etapów 11.3 i 11.4 (2026-12-15)
 
