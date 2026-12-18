@@ -168,3 +168,21 @@ func TestAssertionFacet(t *testing.T) {
 		}
 	}
 }
+
+// TestDefaultCollection: domyślna kolekcja w asercji jest pusta (XSD 1.1, część 1, 3.13.4.1; cta0022), a
+// fn:collection z adresem jest błędem dynamicznym, więc asercja jest fałszywa.
+// REQ: VER-023
+func TestDefaultCollection(t *testing.T) {
+	set := compile(t, `<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+	<xs:element name="e"><xs:complexType><xs:assert test="empty(collection())"/></xs:complexType></xs:element>
+	<xs:element name="f"><xs:complexType><xs:assert test="empty(collection('x'))"/></xs:complexType></xs:element>
+	</xs:schema>`)
+	for _, c := range []struct{ doc, want string }{
+		{`<e/>`, ""},
+		{`<f/>`, "cvc-assertion"},
+	} {
+		if got := codes(t, set, c.doc); got != c.want {
+			t.Errorf("%s: %q, want %q", c.doc, got, c.want)
+		}
+	}
+}

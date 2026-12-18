@@ -409,6 +409,11 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   przy dwóch elementach override wzrost wykładniczy do limitu głębokości. Poprawka: dziecko identyczne
   (ten sam podpis) z dzieckiem O też jest zastąpione; kopia identyczna nie zmienia zbioru komponentów.
   Kampanię trzeba powtórzyć na kodzie końcowym (K5).
+- **11.6, goxpath3go v0.2.0, 2026-12-18.** Moduł `xsd11` podbity do podpisanego tagu goxpath3go v0.2.0
+  (sprawdzony `git tag -v`; pośrednio goregexgo v0.3.0) i ustawia `EvalOptions.EmptyDefaultCollection`: domyślna
+  kolekcja jest pusta (3.13.4.1, pkt 9–10). cta0022 przechodzi. Tryb 1.1: 41 614 / 41 661 (+1). Pozostałe
+  niezaliczone przypadki trybu 1.1 albo nie przechodzą też w 1.0, albo są opisane w `docs/differences.md`.
+  `BenchmarkCost11` nie powtórzony: pomiary czasu wstrzymane przez właściciela.
 
 ## Plan etapów 11.3 i 11.4 (2026-12-15)
 

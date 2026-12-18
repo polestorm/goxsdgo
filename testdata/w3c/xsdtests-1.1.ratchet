@@ -1,8 +1,7 @@
 # W3C XML Schema test suite, XSD 1.1 mode (TestW3CSuite11 in the module xsd11, go test ./... -update there; ADR 0016).
 # A case stops passing only with an explanation in the commit message.
-# in scope 41661, passing 41613
+# in scope 41661, passing 41614
 # mode: failing
-CTA/cta0022/cta0022.v01
 MS-Additional2006-07-15/addB159/addB159.i
 MS-Additional2006-07-15/addB161/addB161.i
 MS-Additional2006-07-15/addB162/addB162.i

@@ -15,6 +15,11 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
 
 ## Unreleased
 
+- **Class 1.** Module `xsd11` on goxpath3go v0.2.0 (was v0.1.0; indirectly goregexgo v0.3.0, was v0.1.0). The
+  default collection of assertions and type alternatives is empty (part 1, 3.13.4.1): `fn:collection()` without
+  a URI gives the empty sequence instead of the dynamic error FODC0002. The core module is unchanged (it does
+  not depend on goxpath3go). The W3C suite in 1.1 mode: 41,614 of 41,661 (+1, cta0022). VER-023.
+
 - **Class 1.** XSD 1.1 mode: compiling a schema in which `xs:override` closes a cycle with `xs:include` (a
   document overrides a document that includes it back) and an override has a child without a name took
   minutes, because every pass of the cycle added a copy of that child to the transformed documents. A child

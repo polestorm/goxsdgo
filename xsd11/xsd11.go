@@ -65,7 +65,9 @@ type expr struct {
 }
 
 func (x *expr) Evaluate(ctx context.Context, t xpath.Tree, value []xpath.Atomic, l xpath.Limits) (bool, error) {
-	opts := xpath3.EvalOptions{MaxSteps: l.MaxSteps, MaxSequence: l.MaxSequence, MaxStringLength: l.MaxStringLength}
+	// Domyślna kolekcja jest pusta (XSD 1.1, część 1, 3.13.4.1): fn:collection() bez URI daje pustą sekwencję.
+	opts := xpath3.EvalOptions{MaxSteps: l.MaxSteps, MaxSequence: l.MaxSequence, MaxStringLength: l.MaxStringLength,
+		EmptyDefaultCollection: true}
 	if x.value {
 		seq := make(xpath3.Sequence, 0, len(value))
 		for _, a := range value {
