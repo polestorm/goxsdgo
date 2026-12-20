@@ -6,9 +6,37 @@ corrected. Earlier history (v0.1.0–v0.7.0, every campaign since 2026-11-25) is
 and 10 slower cores) only the 10 fast cores count, so with P > 10 processes in a campaign a fuzzer gets
 wall-clock time × its processes × 10/P.
 
-## Unreleased (XSD 1.1 mode, stage 11.6)
+## v0.8.0 — 2026-12-21
+
+XSD 1.1 mode (ADR 0016) and module `github.com/polestorm/goxsdgo/xsd11` v0.8.0 (tag `xsd11/v0.8.0`, on
+goxpath3go v0.2.0, goregexgo v0.3.0 and goxmlgo v0.6.0). Library code of `1ce471f`; the tags are on the commit that
+adds this entry, which changes documentation and the required core version in `xsd11/go.mod` only.
 
 ### Fuzzing
+
+Release campaign on `1ce471f` (K5), two jobs at once, 24 core-hours per fuzzer, test binaries built with
+`-fuzz=Fuzz` (every log starts with "gathering baseline coverage"). Job `goxsdgo-1ce471f` on M5 Pro (darwin/arm64,
+Apple M5 Pro), 2026-12-20 14:54 – 22:54 CET, four fuzzers, 3 processes each (12 in total); job `goxsdgo-1ce471f-2` on
+pgx1 (linux/arm64, GB10), 2026-12-20 14:54 – 2026-12-21 00:30 CET, four fuzzers, 4 processes each (16 in total, so
+9.6 h × 4 × 10/16 = 24 core-hours). The fuzzers of the module `xsd11` ran on a station for the first time.
+
+| Fuzzer | Package | Station | Wall clock | Processes | Core-hours | Executions | New failing inputs | Result |
+|---|---|---|---|---|---|---|---|---|
+| `FuzzValidate` | `xsd` | M5 Pro | 8 h | 3 | 24 | 1,552,249,664 | 0 | ok |
+| `FuzzCompile` | `xsd` | M5 Pro | 8 h | 3 | 24 | 1,091,043,119 | 0 | ok |
+| `FuzzCompile11` | `xsd11` | M5 Pro | 8 h | 3 | 24 | 1,240,170,973 | 0 | ok |
+| `FuzzValidate11` | `xsd11` | M5 Pro | 8 h | 3 | 24 | 1,408,757,807 | 0 | ok |
+| `FuzzDecimal` | `internal/datatypes` | pgx1 | 9 h 36 min | 4 | 24 | 4,845,112,317 | 0 | ok |
+| `FuzzLexical` | `internal/datatypes` | pgx1 | 9 h 36 min | 4 | 24 | 2,520,518,528 | 0 | ok |
+| `FuzzRegexTranslate` | `internal/regex` | pgx1 | 9 h 36 min | 4 | 24 | 3,352,392,337 | 0 | ok |
+| `FuzzContentModel` | `internal/schema` | pgx1 | 9 h 36 min | 4 | 24 | 2,953,880,105 | 0 | ok |
+
+Total: 192 core-hours, 18.96 billion executions, no failure. Raw rows: [fuzzing.md](fuzzing.md), section
+"Kampania K5 na kandydacie `1ce471f`". Together with the two campaigns of `FuzzCompileV11` and `FuzzValidateV11`
+below (the second on code these fuzzers reach unchanged in `1ce471f`), every fuzzer of v0.8.0 ran 24 core-hours
+without failure; the longest wall-clock run was 9 h 36 min.
+
+Campaigns of the XSD 1.1 fuzzers of the core during stage 11.6:
 
 Campaign `goxsdgo-6d09d6c` (commit `6d09d6c`, the first commit with the 1.1 core fuzzers) on pgx2 (linux/arm64,
 GB10), started 2026-12-17 09:33 CET, two fuzzers at once, 9 processes each (18 in total), planned 24 core-hours
@@ -42,6 +70,9 @@ Total: 48 core-hours, 2.48 billion executions, no failure.
 | Date | Commit | Corpus | Result |
 |---|---|---|---|
 | 2026-12-20 | `4126542` | W3C test suite, XSD 1.1 mode (in scope) | goxsdgo 41,614 / 41,661; Xerces-J 2.12.2 (XSD 1.1 variant) 41,236 / 41,661, same verdict in 41,233 cases; every case Xerces-J passes and goxsdgo does not (20) is among the known failures ([differences.md](differences.md), KI-2); raw rows: [results/xerces11/](results/xerces11/summary.json) |
+| 2026-12-21 | `1ce471f` | W3C XSD 1.0 test suite (in scope) | 39,369 / 39,439 passed, unchanged; every reported error identical to v0.7.1 (`TestDumpErrors`, SHA-256 `c1abb66c…`, 56,522 lines) |
+| 2026-12-21 | `1ce471f` | W3C test suite, XSD 1.1 mode (in scope) | 41,614 / 41,661 passed (ratchet `testdata/w3c/xsdtests-1.1.ratchet`); the other 47: KI-19 |
+| 2026-12-21 | `1ce471f` | MF schemas and documents | 170 / 170 schemas compile; 15 / 15 documents with the expected verdict and errors |
 
 ## v0.7.1 — 2026-12-15
 

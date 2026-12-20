@@ -310,3 +310,25 @@ nowych wejść błędu brak. K5 spełnione dla kandydata `6eccbbd` (v0.7.1).
 | 2026-12-14 18:57 | `c39dcbd` | ./internal/regex | `FuzzRegexTranslate` | 14h24m1s | 3944577650 | ok (pgx1 (linux/arm64, GB10), 3 procesy) |
 | 2026-12-14 18:57 | `c39dcbd` | ./internal/schema | `FuzzContentModel` | 14h24m1s | 3727183133 | ok (pgx1 (linux/arm64, GB10), 3 procesy) |
 | 2026-12-14 18:57 | `c39dcbd` | ./xsd | `FuzzCompile` | 14h24m2s | 1301987392 | ok (pgx1 (linux/arm64, GB10), 3 procesy) |
+
+## Kampania K5 na kandydacie `1ce471f` (v0.8.0, tryb XSD 1.1)
+
+Zlecona 2026-12-20 przez `fuzzboard submit --on` w dwóch zadaniach, po 24 h rdzenia na fuzzer, binarki z `-fuzz=Fuzz`
+(każdy dziennik zaczyna się od „gathering baseline coverage”). M5 Pro (`goxsdgo-1ce471f`): `FuzzValidate`,
+`FuzzCompile` i fuzzery modułu `xsd11` (`FuzzCompile11`, `FuzzValidate11`, pierwszy raz na stacji), każdy 3 procesy
+przez 8 h (12 procesów, limit stacji). pgx1 (`goxsdgo-1ce471f-2`): cztery fuzzery pakietów wewnętrznych, każdy
+4 procesy przez 9 h 36 min (16 procesów, liczymy 10 szybkich rdzeni: 9,6 h × 4 × 10/16 = 24 h). Wszystkie osiem
+przeszło bez błędu (1,1–4,8 mld wykonań, razem 18,96 mld), nowych wejść błędu brak; pamięć podręczną fuzzingu obu
+zadań wyczyszczono. Fuzzery `FuzzCompileV11` i `FuzzValidateV11` przeszły 24 h rdzenia na `f0b73bb`, a kod, który
+osiągają, jest w `1ce471f` taki sam (docs/test-log.md). K5 spełnione dla kandydata `1ce471f`.
+
+| Data | Commit | Pakiet | Fuzzer | Czas | Wykonania | Wynik |
+|---|---|---|---|---|---|---|
+| 2026-12-20 14:54 | `1ce471f` | ./xsd | `FuzzValidate` | 8h0m1s | 1552249664 | ok (M5 Pro, 3 procesy) |
+| 2026-12-20 14:54 | `1ce471f` | ./xsd | `FuzzCompile` | 8h0m2s | 1091043119 | ok (M5 Pro, 3 procesy) |
+| 2026-12-20 14:54 | `1ce471f` | ./xsd11 | `FuzzCompile11` | 8h0m2s | 1240170973 | ok (M5 Pro, 3 procesy) |
+| 2026-12-20 14:54 | `1ce471f` | ./xsd11 | `FuzzValidate11` | 8h0m2s | 1408757807 | ok (M5 Pro, 3 procesy) |
+| 2026-12-20 14:54 | `1ce471f` | ./internal/datatypes | `FuzzDecimal` | 9h36m0s | 4845112317 | ok (pgx1 (linux/arm64, GB10), 4 procesy) |
+| 2026-12-20 14:54 | `1ce471f` | ./internal/schema | `FuzzContentModel` | 9h36m0s | 2953880105 | ok (pgx1 (linux/arm64, GB10), 4 procesy) |
+| 2026-12-20 14:54 | `1ce471f` | ./internal/datatypes | `FuzzLexical` | 9h36m0s | 2520518528 | ok (pgx1 (linux/arm64, GB10), 4 procesy) |
+| 2026-12-20 14:54 | `1ce471f` | ./internal/regex | `FuzzRegexTranslate` | 9h36m0s | 3352392337 | ok (pgx1 (linux/arm64, GB10), 4 procesy) |

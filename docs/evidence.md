@@ -26,7 +26,7 @@ spełnione; pakiet zapisuje także wtedy.
 |---|---|
 | `report.md` | raport po polsku: tabela K1–K9 (wartość, cel, stan, źródło), przebiegi testów, macierz śledzenia, zestaw W3C według dostawców i niezaliczone przypadki, zapadki, dziennik fuzzingu, dane testowe z sumami, ADR, sekcje `differences.md` |
 | `evidence.json` | to samo w postaci maszynowej |
-| `go-test-module.json`, `go-test-fetch.json`, `go-test-evidence.json` | surowy wynik `go test -count=1 -json ./...` modułu głównego, `tools/fetch` i `tools/evidence` |
+| `go-test-module.json`, `go-test-xsd11.json`, `go-test-fetch.json`, `go-test-evidence.json` | surowy wynik `go test -count=1 -json ./...` modułu głównego, modułu `xsd11`, `tools/fetch` i `tools/evidence` |
 | `python-fetch.txt` | wynik testów `tools/fetch` w Pythonie |
 | `fetch-verify.txt` | wynik `tools/fetch -verify`: czy pobrane dane mają sumy z `testdata/sources.json` |
 

@@ -89,6 +89,8 @@ func build(root string, streamMB int, now time.Time) (*Evidence, map[string][]by
 	var runs []*TestRun
 	for _, spec := range []struct{ name, dir, file string }{
 		{"moduł główny", ".", "go-test-module.json"},
+		// moduł xsd11 (ADR 0016): silnik XPath trybu 1.1; jego testy wskazują wymagania VER
+		{"moduł xsd11", "xsd11", "go-test-xsd11.json"},
 		{"tools/fetch", "tools/fetch", "go-test-fetch.json"},
 		{"tools/evidence", "tools/evidence", "go-test-evidence.json"},
 	} {

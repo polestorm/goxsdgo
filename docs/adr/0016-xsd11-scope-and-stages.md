@@ -425,6 +425,12 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   różnic (gMonth002/004, reJ* z Unicode 15, xv003/006/008 z regułami nazw XML 1.0 5e, s3_4_2_4si03); tylko
   goxsdgo 398 (najwięcej Particles, Wildcards, Override, DataTypes, Regex). Xerces-J przekroczył 60 s w 9
   przypadkach. Z dokumentów etapu 11.6 zostaje decyzja właściciela o wydaniu.
+- **11.6, wydanie v0.8.0, 2026-12-21.** Właściciel zlecił wydanie. Kampania K5 na kandydacie `1ce471f`: sześć
+  fuzzerów rdzenia i dwa fuzzery modułu `xsd11` (pierwszy raz na stacji; `fuzzboard submit` buduje już moduł
+  zagnieżdżony), po 24 h rdzenia, bez błędu (M5 Pro i pgx1, `docs/fuzzing.md`). Moduł `xsd11` wymaga w `go.mod`
+  rdzenia v0.8.0, a `replace ../` zostaje dla budowania w repozytorium (w programie użytkownika `replace` modułu
+  zależnego nie działa). Tagi `v0.8.0` i `xsd11/v0.8.0` na tym samym commicie. `tools/evidence` uruchamia też testy
+  modułu `xsd11`, bo bez nich wymagania VER z testami w tym module były w macierzy nieprzypisane.
 
 ## Plan etapów 11.3 i 11.4 (2026-12-15)
 

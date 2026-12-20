@@ -13,7 +13,18 @@ Every release lists its changes with an impact class and the requirements they t
 Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Known limitations:
 [docs/known-issues.md](docs/known-issues.md).
 
-## Unreleased
+## v0.8.0 (2026-12-21)
+
+XSD 1.1 mode (`Config.Version = Version11`, ADR 0016) and the new module `github.com/polestorm/goxsdgo/xsd11`
+v0.8.0 (tag `xsd11/v0.8.0`), which gives XSD 1.1 its XPath engine (assertions, the `assertion` facet, type
+alternatives) on goxpath3go v0.2.0. Programs that do not import `xsd11` do not depend on goxpath3go. XSD 1.0 mode,
+the default, reports every error of every in-scope W3C case and corpus document exactly as v0.7.1
+(`TestDumpErrors`). Limits of XSD 1.1 mode: KI-19 in [docs/known-issues.md](docs/known-issues.md).
+
+- **Class 0.** Release campaign (K5) on `1ce471f`: the six fuzzers of the core and the two fuzzers of the module
+  `xsd11`, 24 core-hours each, without failure; with the two XSD 1.1 fuzzers of the core (24 core-hours each on
+  `f0b73bb`) every fuzzer of v0.8.0 ran 24 core-hours ([docs/test-log.md](docs/test-log.md)). The evidence package
+  (`tools/evidence`) also runs the tests of the module `xsd11`, so requirements tested there are traced. VER-001.
 
 - **Class 0.** XSD 1.1 mode compared with Xerces-J 2.12.2 (XSD 1.1 variant) on the W3C suite: goxsdgo passes
   41,614 of 41,661 in-scope cases, Xerces-J 41,236; the 20 cases where only Xerces-J passes are known
