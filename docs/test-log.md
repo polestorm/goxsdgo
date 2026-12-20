@@ -37,6 +37,12 @@ change the code these fuzzers reach (the goxpath3go bump is in the separate modu
 
 Total: 48 core-hours, 2.48 billion executions, no failure.
 
+### Test corpora
+
+| Date | Commit | Corpus | Result |
+|---|---|---|---|
+| 2026-12-20 | `4126542` | W3C test suite, XSD 1.1 mode (in scope) | goxsdgo 41,614 / 41,661; Xerces-J 2.12.2 (XSD 1.1 variant) 41,236 / 41,661, same verdict in 41,233 cases; every case Xerces-J passes and goxsdgo does not (20) is among the known failures ([differences.md](differences.md), KI-2); raw rows: [results/xerces11/](results/xerces11/summary.json) |
+
 ## v0.7.1 — 2026-12-15
 
 Library code of `6eccbbd` (v0.7.0 with the fix of KI-17); the tag is on the commit that adds this entry and changes

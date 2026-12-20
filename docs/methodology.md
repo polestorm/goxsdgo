@@ -132,6 +132,36 @@ v0.5.0 was measured the same way, with the runs of `BenchmarkValidateJPK` also i
 [`results/goxmlgo-v0.5.0/`](results/goxmlgo-v0.5.0/README.md), and the move to v0.6.0 the same way:
 [`results/goxmlgo-v0.6.0/`](results/goxmlgo-v0.6.0/README.md).
 
+## XSD 1.1 mode: Xerces-J
+
+libxml2 has no XSD 1.1, so XSD 1.1 mode is compared with Xerces-J 2.12.2, XSD 1.1 variant (Apache 2.0; ADR 0016,
+point 7), run as a black box through its public JAXP API. Its code is not read (provenance.md). Saxon-EE is not
+compared (licence).
+
+- **Input**: every in-scope case of the W3C suite in XSD 1.1 mode (tokens `1.1` and `full-xpath-in-CTA`, the
+  same 41,661 cases as `TestW3CSuite11`), from the suite pinned in `testdata/sources.json`.
+- **Xerces-J**: `Xerces-J-bin.2.12.2-xml-schema-1.1.tar.gz` from the Apache archive, checked against its published
+  SHA-512. [`tools/xerces11/xerces11.js`](../tools/xerces11/xerces11.js) runs in Nashorn (`jjs`, Java 8), so no Java
+  compiler is needed. It uses `XMLSchema11Factory` with the features `schema-full-checking` and
+  `cta-full-xpath-checking` on, an error handler that counts errors and fatal errors (warnings do not count), and a
+  resource resolver that reads the w3.org addresses of `xml.xsd` and `xlink.xsd` from `testdata/w3c/schemas`.
+  Any other http(s) address gets an empty document, because goxsdgo does not fetch from the network either. A
+  compiled schema is reused for every document of its group. Each schema or document has 60 s; running out of
+  time counts as no verdict.
+- **goxsdgo**: `Config{Version: Version11, XPath: xsd11.XPath(), SchemaLocationHints: true}`, as in
+  `TestW3CSuite11`.
+- **Verdicts**: the same rule for both validators, the one `TestW3CSuite11` uses. A schema test is valid when
+  the schema compiles. A document whose schema is rejected counts as invalid only when the suite expects the
+  schema to be invalid; otherwise it has no verdict. For `notKnown`, "invalid" passes.
+- **Command** (from the repository root; the host needs only a Java 8 runtime): `sh tools/xerces11/run.sh <ssh
+  host>`. It writes [`results/xerces11/verdicts.tsv`](results/xerces11/verdicts.tsv) (one row per case: expected,
+  goxsdgo, Xerces-J, first Xerces-J message) and [`results/xerces11/summary.json`](results/xerces11/summary.json).
+  The machines are in [`results/xerces11/environment.json`](results/xerces11/environment.json).
+- **Known limits**: one run decides a case, as verdicts do not depend on timing (except the 60 s limit). When a
+  group lists its schema documents, Xerces-J gets a schema built from them alone, while goxsdgo also follows
+  `xsi:schemaLocation` hints in the document (`SchemaLocationHints`); a group without schema documents uses the
+  hints in both (`newSchema()` without sources in Xerces-J).
+
 ## Known limits of the numbers
 
 - The W3C rows count verdicts only, not error codes or positions.

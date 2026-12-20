@@ -1,0 +1,13 @@
+{
+  "mode": "xerces11-w3c",
+  "time": "2026-12-20T10:05:28Z",
+  "goxsdgo_commit": "4126542",
+  "goxsdgo_mode": "Config.Version = Version11, XPath from module xsd11 (goxpath3go v0.2.0)",
+  "xerces": "Xerces-J 2.12.2, XSD 1.1 variant (Xerces-J-bin.2.12.2-xml-schema-1.1.tar.gz, SHA-512 3b5dc91018867a66833039957ca7d869c40a9f8a5fcdf977916c23394f0acad9ea02ffcbbfe610c3b7d882b1f3e2312e87b9e355734e501f086790103100bf27)",
+  "xerces_settings": "org.apache.xerces.jaxp.validation.XMLSchema11Factory; features schema-full-checking and cta-full-xpath-checking on; w3.org schema addresses from testdata/w3c/schemas, no network; 60 s per schema or document",
+  "java": "OpenJDK 1.8.0_514 (Nashorn jjs)",
+  "xerces_host": "pgx1 (linux/arm64, NVIDIA GB10, Linux 7.0.0-1025-nvidia)",
+  "xerces_wall_clock": "7 min 47 s, one JVM, peak RSS 6.7 GB",
+  "goxsdgo_host": "Apple M4 (darwin/arm64), go1.26.6",
+  "suite": "W3C XML Schema test suite as pinned in testdata/sources.json, XSD 1.1 tokens 1.1 and full-xpath-in-CTA"
+}

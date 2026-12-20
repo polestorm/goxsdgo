@@ -1,0 +1,12 @@
+{
+  "cases_in_scope": 41661,
+  "goxsdgo_pass": 41614,
+  "xerces_pass": 41236,
+  "both_pass": 41216,
+  "only_goxsdgo_pass": 398,
+  "only_xerces_pass": 20,
+  "neither_passes": 27,
+  "same_verdict": 41233,
+  "xerces_timeouts": 9,
+  "xerces_missing": 0
+}

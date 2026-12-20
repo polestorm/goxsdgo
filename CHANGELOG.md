@@ -15,6 +15,12 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
 
 ## Unreleased
 
+- **Class 0.** XSD 1.1 mode compared with Xerces-J 2.12.2 (XSD 1.1 variant) on the W3C suite: goxsdgo passes
+  41,614 of 41,661 in-scope cases, Xerces-J 41,236; the 20 cases where only Xerces-J passes are known
+  differences. New tool `tools/xerces11` (a separate module; Xerces-J runs as a black box through JAXP in
+  Nashorn), method in [docs/methodology.md](docs/methodology.md), raw results in `docs/results/xerces11/`.
+  VER-001.
+
 - **Class 0.** Documentation: KI-10 no longer lists XSD 1.1 as out of scope; the new KI-19 describes the limits
   of XSD 1.1 mode (not yet in a release, 47 W3C cases that do not pass, the state limit of semantic
   restriction, the XPath engine in the module `xsd11`). The 24 core-hour fuzz campaign of both 1.1 fuzzers on

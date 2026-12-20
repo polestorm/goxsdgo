@@ -418,6 +418,13 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   FuzzValidateV11 po 24 h rdzenia, 2,48 mld wykonań, bez błędu (`docs/test-log.md`). KI-10 bez XSD 1.1, nowy
   KI-19 z ograniczeniami trybu 1.1. Pomiary: `BenchmarkValidateJPK` 371,9 ms wobec 373,2 ms na `1635feb`,
   `BenchmarkCost11` bez zmian po goxpath3go v0.2.0 (`docs/testing.md`).
+- **11.6, porównanie z Xerces-J, 2026-12-20.** Xerces-J 2.12.2 (wariant XSD 1.1, suma SHA-512 z archiwum
+  Apache) jako czarna skrzynka przez JAXP w Nashornie (`jjs`, Java 8 na pgx1; na Macu nic nie instalowano),
+  narzędzie `tools/xerces11`, opis w `docs/methodology.md`. Na 41 661 przypadkach trybu 1.1: goxsdgo 41 614,
+  Xerces-J 41 236, ten sam werdykt w 41 233; tylko Xerces-J przechodzi 20 przypadków, wszystkie ze znanych
+  różnic (gMonth002/004, reJ* z Unicode 15, xv003/006/008 z regułami nazw XML 1.0 5e, s3_4_2_4si03); tylko
+  goxsdgo 398 (najwięcej Particles, Wildcards, Override, DataTypes, Regex). Xerces-J przekroczył 60 s w 9
+  przypadkach. Z dokumentów etapu 11.6 zostaje decyzja właściciela o wydaniu.
 
 ## Plan etapów 11.3 i 11.4 (2026-12-15)
 
