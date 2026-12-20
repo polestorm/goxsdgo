@@ -15,6 +15,11 @@ Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Kn
 
 ## Unreleased
 
+- **Class 0.** Documentation: KI-10 no longer lists XSD 1.1 as out of scope; the new KI-19 describes the limits
+  of XSD 1.1 mode (not yet in a release, 47 W3C cases that do not pass, the state limit of semantic
+  restriction, the XPath engine in the module `xsd11`). The 24 core-hour fuzz campaign of both 1.1 fuzzers on
+  `f0b73bb` found no failure ([docs/test-log.md](docs/test-log.md)). VER-001.
+
 - **Class 1.** Module `xsd11` on goxpath3go v0.2.0 (was v0.1.0; indirectly goregexgo v0.3.0, was v0.1.0). The
   default collection of assertions and type alternatives is empty (part 1, 3.13.4.1): `fn:collection()` without
   a URI gives the empty sequence instead of the dynamic error FODC0002. The core module is unchanged (it does

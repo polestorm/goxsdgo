@@ -25,6 +25,18 @@ child of `xs:override` made the transformed documents grow exponentially up to t
 schema). Fixed in the commit that adds this entry; both inputs are kept as seeds in `xsd/testdata/fuzz` and
 `TestOverrideCycleUnnamed` covers the case. The campaign has to be repeated on the final code.
 
+Campaign `goxsdgo-f0b73bb` (commit `f0b73bb`, with the fix above) on pgx2 (linux/arm64, GB10),
+2026-12-17 21:18 – 2026-12-18 02:06 CET, two fuzzers at once, 9 processes each (18 in total), test binaries built
+with `-fuzz=Fuzz` (every log starts with "gathering baseline coverage"). Later commits up to `4126542` do not
+change the code these fuzzers reach (the goxpath3go bump is in the separate module `xsd11`).
+
+| Fuzzer | Package | Wall clock | Processes | Core-hours | Executions | New inputs | Result |
+|---|---|---|---|---|---|---|---|
+| `FuzzValidateV11` | `xsd` | 4 h 48 min | 9 | 24 | 1,453,751,676 | 2,188 | ok |
+| `FuzzCompileV11` | `xsd` | 4 h 48 min | 9 | 24 | 1,023,349,105 | 2,786 | ok |
+
+Total: 48 core-hours, 2.48 billion executions, no failure.
+
 ## v0.7.1 — 2026-12-15
 
 Library code of `6eccbbd` (v0.7.0 with the fix of KI-17); the tag is on the commit that adds this entry and changes

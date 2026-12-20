@@ -414,6 +414,10 @@ Etapy 11.1–11.3 i 11.5 nie potrzebują XPath i mogą iść przed tagiem goxpat
   kolekcja jest pusta (3.13.4.1, pkt 9–10). cta0022 przechodzi. Tryb 1.1: 41 614 / 41 661 (+1). Pozostałe
   niezaliczone przypadki trybu 1.1 albo nie przechodzą też w 1.0, albo są opisane w `docs/differences.md`.
   `BenchmarkCost11` nie powtórzony: pomiary czasu wstrzymane przez właściciela.
+- **11.6, dokumenty i pomiary, 2026-12-20.** Kampania `goxsdgo-f0b73bb` na pgx2: FuzzCompileV11 i
+  FuzzValidateV11 po 24 h rdzenia, 2,48 mld wykonań, bez błędu (`docs/test-log.md`). KI-10 bez XSD 1.1, nowy
+  KI-19 z ograniczeniami trybu 1.1. Pomiary: `BenchmarkValidateJPK` 371,9 ms wobec 373,2 ms na `1635feb`,
+  `BenchmarkCost11` bez zmian po goxpath3go v0.2.0 (`docs/testing.md`).
 
 ## Plan etapów 11.3 i 11.4 (2026-12-15)
 
