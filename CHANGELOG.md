@@ -13,6 +13,17 @@ Every release lists its changes with an impact class and the requirements they t
 Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Known limitations:
 [docs/known-issues.md](docs/known-issues.md).
 
+## Unreleased
+
+- **Class 2.** XSD 1.1 mode: two new limits for XPath evaluation on untrusted documents (ADR 0017).
+  `DocumentLimits.MaxXPathMemory` limits the memory estimate of the values one evaluation creates (default 64 MiB),
+  and `DocumentLimits.MaxXPathDocumentSteps` limits the steps of all evaluations of one document together, that is
+  assertions, assertion facets and type alternatives (default 1,000,000,000). Before, only each evaluation was
+  limited, so a document with many asserted elements could take the step limit of one evaluation many times over.
+  Exceeding a limit ends validation with `ErrLimit`. The interface `xsd/xpath` gets `Limits.MaxMemory` and
+  `Limits.Budget` (additions only). Module `xsd11` on goxpath3go v0.3.0 (was v0.2.0; goxmlgo v0.6.0 and goregexgo
+  v0.3.0 unchanged), which provides the memory estimate and budgets. XSD 1.0 mode is unchanged. VER-041.
+
 ## v0.8.0 (2026-12-21)
 
 XSD 1.1 mode (`Config.Version = Version11`, ADR 0016) and the new module `github.com/polestorm/goxsdgo/xsd11`

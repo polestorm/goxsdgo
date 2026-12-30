@@ -139,6 +139,18 @@ type Limits struct {
 	MaxSteps        int // work of the evaluation, roughly one step per operation on one item
 	MaxSequence     int // length of a sequence
 	MaxStringLength int // length of a string built by the expression, in bytes
+	// MaxMemory limits the memory of the values the evaluation creates, in bytes, as the engine estimates it;
+	// zero means the engine's default.
+	MaxMemory int64
+	// Budget, when not nil, is shared by every evaluation of one document (ADR 0017). The engine limits the
+	// evaluation to the steps left in it (and to MaxSteps) and subtracts the steps the evaluation took; when no
+	// steps are left, the evaluation exceeds a limit.
+	Budget *Budget
+}
+
+// Budget is the work left for the evaluations of one document. It is used by one goroutine, like the document.
+type Budget struct {
+	Steps int // steps left
 }
 
 // ErrLimit is the sentinel an engine wraps when an evaluation exceeds a limit.

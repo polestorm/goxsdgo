@@ -36,18 +36,24 @@ type DocumentLimits struct {
 	MaxAssertionNodes int // nodes copied for assertions, all copies of one document together (an element in N nested asserted elements counts N times)
 	MaxAssertionText  int // text and attribute values copied for assertions, all copies together, in bytes
 	MaxXPathSteps     int // work of one evaluation of an assertion or a type alternative's test, in the engine's steps
+	// memory of the values one evaluation creates, in bytes, as the engine estimates it (ADR 0017)
+	MaxXPathMemory int
+	// work of all evaluations of one document together (assertions, assertion facets, type alternatives), in
+	// the engine's steps (ADR 0017)
+	MaxXPathDocumentSteps int
 }
 
 // DefaultDocumentLimits returns the default document limits: depth 512, name 16 KiB, 4096 attributes,
 // text 16 MiB, entity expansion 4 MiB, entity nesting 32, DOCTYPE 1 MiB, 256 namespace declarations in scope;
-// for XML Schema 1.1 assertions 1,000,000 copied nodes, 16 MiB of copied text and 20,000,000 steps of one
-// evaluation.
+// for XML Schema 1.1 assertions 1,000,000 copied nodes, 16 MiB of copied text, 20,000,000 steps and 64 MiB of
+// values of one evaluation, and 1,000,000,000 steps of all evaluations of a document.
 func DefaultDocumentLimits() DocumentLimits {
 	l := xmlreader.DefaultLimits()
 	return DocumentLimits{MaxDepth: l.MaxDepth, MaxNameLength: l.MaxNameLength, MaxAttributes: l.MaxAttributes,
 		MaxTextSize: l.MaxTextSize, MaxEntityExpansion: l.MaxEntityExpansion, MaxEntityDepth: l.MaxEntityDepth,
 		MaxDTDSize: l.MaxDTDSize, MaxNamespaces: l.MaxNamespaces, MaxAssertionNodes: validate.DefaultAssertionNodes,
-		MaxAssertionText: validate.DefaultAssertionText, MaxXPathSteps: validate.DefaultXPathSteps}
+		MaxAssertionText: validate.DefaultAssertionText, MaxXPathSteps: validate.DefaultXPathSteps,
+		MaxXPathMemory: validate.DefaultXPathMemory, MaxXPathDocumentSteps: validate.DefaultXPathDocumentSteps}
 }
 
 // ErrLimit reports that validation exceeded a library limit (depth, text size, number of ID and identity-constraint
@@ -326,7 +332,7 @@ func (s *Set) ValidateDocument(r io.Reader, name string) ([]Error, error) {
 			MaxAttributes: d.MaxAttributes, MaxTextSize: d.MaxTextSize, MaxEntityExpansion: d.MaxEntityExpansion,
 			MaxEntityDepth: d.MaxEntityDepth, MaxDTDSize: d.MaxDTDSize, MaxNamespaces: d.MaxNamespaces}, Names: s.cfg.names(),
 		AssertionNodes: d.MaxAssertionNodes, AssertionText: d.MaxAssertionText, XPathSteps: d.MaxXPathSteps,
-		BaseURI: name}
+		XPathMemory: d.MaxXPathMemory, XPathDocumentSteps: d.MaxXPathDocumentSteps, BaseURI: name}
 	if f := s.cfg.OnValue; f != nil {
 		opts.OnValue = func(ev validate.ValueEvent) {
 			f(TypedValue{Path: ev.Path, Name: ev.Name, Attribute: ev.Attribute, Type: ev.Type, Builtin: ev.Builtin,

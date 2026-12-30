@@ -9,6 +9,7 @@ import (
 
 	"github.com/polestorm/goxmlgo/xmlchars"
 	"github.com/polestorm/goxsdgo/internal/regex"
+	"github.com/polestorm/goxsdgo/xsd/xpath"
 )
 
 // NamespaceResolver rozwiązuje prefiks przestrzeni nazw w miejscu, w którym stoi wartość QName albo NOTATION
@@ -26,8 +27,9 @@ type Context struct {
 	Names xmlchars.Edition
 	// XSD11: reguły XSD 1.1 tam, gdzie część 2 w wersji 1.1 różni się od 1.0 (ADR 0016); dziś składnia wzorców.
 	XSD11 bool
-	// XPathSteps ogranicza pracę jednej oceny asercji fasety assertions (0: domyślnie silnika).
-	XPathSteps int
+	// XPath limits the evaluations of the assertion facet; its budget is shared with the other evaluations of
+	// the document (ADR 0017). The zero value means the engine's defaults.
+	XPath xpath.Limits
 }
 
 // is11 mówi, czy kontekst wybiera reguły XSD 1.1.

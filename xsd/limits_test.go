@@ -14,7 +14,8 @@ import (
 func TestDocumentLimits(t *testing.T) {
 	want := DocumentLimits{MaxDepth: 512, MaxNameLength: 16 << 10, MaxAttributes: 4096, MaxTextSize: 16 << 20,
 		MaxEntityExpansion: 4 << 20, MaxEntityDepth: 32, MaxDTDSize: 1 << 20, MaxNamespaces: 256,
-		MaxAssertionNodes: 1_000_000, MaxAssertionText: 16 << 20, MaxXPathSteps: 20_000_000}
+		MaxAssertionNodes: 1_000_000, MaxAssertionText: 16 << 20, MaxXPathSteps: 20_000_000,
+		MaxXPathMemory: 64 << 20, MaxXPathDocumentSteps: 1_000_000_000}
 	if got := DefaultDocumentLimits(); got != want {
 		t.Fatalf("DefaultDocumentLimits() = %+v, want %+v", got, want)
 	}

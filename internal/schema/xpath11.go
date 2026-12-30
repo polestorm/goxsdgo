@@ -154,15 +154,15 @@ func assertionFacet(st *SimpleType, all []*Assertion) datatypes.AssertFunc {
 		if !ok {
 			return &datatypes.Error{Code: datatypes.CodeAssertions, Value: lex, Facet: "assertion", Detail: "the value has no XDM representation"}
 		}
-		steps := 0
+		var limits xpath.Limits
 		if ctx != nil {
-			steps = max(ctx.XPathSteps, 0)
+			limits = ctx.XPath
 		}
 		for _, a := range all {
 			if a.Expr == nil {
 				continue
 			}
-			ok, err := a.Expr.Evaluate(context.Background(), nil, value, xpath.Limits{MaxSteps: steps})
+			ok, err := a.Expr.Evaluate(context.Background(), nil, value, limits)
 			if ok && err == nil {
 				continue
 			}

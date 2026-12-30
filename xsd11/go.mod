@@ -3,7 +3,7 @@ module github.com/polestorm/goxsdgo/xsd11
 go 1.26
 
 require (
-	github.com/polestorm/goxpath3go v0.2.0
+	github.com/polestorm/goxpath3go v0.3.0
 	github.com/polestorm/goxsdgo v0.8.0
 )
 

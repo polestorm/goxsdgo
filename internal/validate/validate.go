@@ -49,6 +49,9 @@ type Options struct {
 	// AssertionNodes i AssertionText ograniczają kopie poddrzew dla asercji XSD 1.1 (wszystkie kopie dokumentu
 	// razem), XPathSteps pracę jednej ewaluacji. 0: wartości domyślne (Default*), ujemne: bez limitu.
 	AssertionNodes, AssertionText, XPathSteps int
+	// XPathMemory limits the memory estimate of one evaluation, in bytes; XPathDocumentSteps the steps of all
+	// evaluations of the document together (ADR 0017). 0: the defaults (Default*), negative: no limit.
+	XPathMemory, XPathDocumentSteps int
 	// BaseURI to nazwa dokumentu, od której fn:base-uri liczy adres bazowy (XSD 1.1); pusta: brak.
 	BaseURI string
 	// OnValue, jeśli nie nil, dostaje każdą poprawną wartość typu prostego: treść elementu o typie prostym albo
@@ -110,7 +113,7 @@ func Validate(sch *schema.Schema, r io.Reader, opts Options) ([]Error, error) {
 	v.ctx.XSD11 = sch.XSD11
 	if sch.XPath != nil {
 		v.assertLimits()
-		v.ctx.XPathSteps = v.opts.XPathSteps
+		v.ctx.XPath = v.xpathLimits()
 	}
 	err := v.run()
 	return v.errs, err

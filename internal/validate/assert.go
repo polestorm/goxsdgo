@@ -25,12 +25,26 @@ const (
 	DefaultAssertionNodes = 1_000_000
 	DefaultAssertionText  = 16 << 20
 	DefaultXPathSteps     = 20_000_000
+	// DefaultXPathMemory and DefaultXPathDocumentSteps: ADR 0017 (64 MiB as goxpath3go suggests for untrusted
+	// expressions; 10^9 steps, about 30 s of evaluation on an Apple M4).
+	DefaultXPathMemory        = 64 << 20
+	DefaultXPathDocumentSteps = 1_000_000_000
 )
 
 // assertTree to drzewo asercji otwartego elementu: depth to frame.depth jego korzenia.
 type assertTree struct {
 	tree  xpath.Tree
 	depth int
+}
+
+// xpathLimits gives the limits of every evaluation of the document, with one budget of steps shared by all of
+// them (ADR 0017); assertLimits has set the defaults.
+func (v *validator) xpathLimits() xpath.Limits {
+	l := xpath.Limits{MaxSteps: max(v.opts.XPathSteps, 0), MaxMemory: int64(max(v.opts.XPathMemory, 0))}
+	if v.opts.XPathDocumentSteps > 0 {
+		l.Budget = &xpath.Budget{Steps: v.opts.XPathDocumentSteps}
+	}
+	return l
 }
 
 // assertLimits ustala limity asercji z Options (0: domyślne, ujemne: bez limitu).
@@ -40,6 +54,12 @@ func (v *validator) assertLimits() {
 	}
 	if v.opts.AssertionText == 0 {
 		v.opts.AssertionText = DefaultAssertionText
+	}
+	if v.opts.XPathMemory == 0 {
+		v.opts.XPathMemory = DefaultXPathMemory
+	}
+	if v.opts.XPathDocumentSteps == 0 {
+		v.opts.XPathDocumentSteps = DefaultXPathDocumentSteps
 	}
 	if v.opts.XPathSteps == 0 {
 		v.opts.XPathSteps = DefaultXPathSteps
@@ -257,7 +277,7 @@ func (v *validator) checkAssertions(fr *frame, tree xpath.Tree) {
 	if len(v.errs) == fr.errMark && !fr.nilled && fr.ct.Content == schema.ContentSimple && fr.valueOK {
 		value = v.atoms(fr.st, fr.value, fr.lexical)
 	}
-	limits := xpath.Limits{MaxSteps: max(v.opts.XPathSteps, 0)}
+	limits := v.ctx.XPath
 	for _, a := range fr.ct.Assertions {
 		if a.Expr == nil {
 			continue
@@ -331,7 +351,7 @@ func (v *validator) selectType(fr *frame, tok *xmlreader.Token, tt *schema.TypeT
 		treeErr(t.Attribute(a.name.Space, a.name.Local, prefix, a.value, xpath.NodeType{}))
 	}
 	treeErr(t.EndElement(xpath.NodeType{}))
-	limits := xpath.Limits{MaxSteps: max(v.opts.XPathSteps, 0)}
+	limits := v.ctx.XPath
 	for _, ta := range tt.Alternatives {
 		if ta.Expr == nil {
 			continue

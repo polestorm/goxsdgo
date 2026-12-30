@@ -65,9 +65,25 @@ type expr struct {
 }
 
 func (x *expr) Evaluate(ctx context.Context, t xpath.Tree, value []xpath.Atomic, l xpath.Limits) (bool, error) {
-	// Domyślna kolekcja jest pusta (XSD 1.1, część 1, 3.13.4.1): fn:collection() bez URI daje pustą sekwencję.
-	opts := xpath3.EvalOptions{MaxSteps: l.MaxSteps, MaxSequence: l.MaxSequence, MaxStringLength: l.MaxStringLength,
-		EmptyDefaultCollection: true}
+	// The default collection is empty (XSD 1.1, part 1, 3.13.4.1): fn:collection() without a URI gives the empty
+	// sequence. The limits go into a budget of this evaluation alone, so that its steps can be charged to the
+	// budget of the document (ADR 0017).
+	lim := xpath3.EvalOptions{MaxSteps: l.MaxSteps, MaxSequence: l.MaxSequence, MaxStringLength: l.MaxStringLength,
+		MaxMemory: l.MaxMemory}
+	if l.Budget != nil {
+		if l.Budget.Steps <= 0 {
+			return false, fmt.Errorf("%w: the evaluations of the document took all their steps", xpath.ErrLimit)
+		}
+		if lim.MaxSteps <= 0 {
+			lim.MaxSteps = xpath3.DefaultMaxSteps
+		}
+		lim.MaxSteps = min(lim.MaxSteps, l.Budget.Steps)
+	}
+	budget := xpath3.NewBudget(lim)
+	if l.Budget != nil {
+		defer func() { l.Budget.Steps -= budget.Steps() }()
+	}
+	opts := xpath3.EvalOptions{Budget: budget, EmptyDefaultCollection: true}
 	if x.value {
 		seq := make(xpath3.Sequence, 0, len(value))
 		for _, a := range value {

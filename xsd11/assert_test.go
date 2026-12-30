@@ -127,6 +127,58 @@ func TestAssertLimits(t *testing.T) {
 	}
 }
 
+// TestXPathDocumentLimits: one evaluation is limited by the memory of its values, and every evaluation of a
+// document (assertions, assertion facets, type alternatives) draws on one budget of steps, renewed for each
+// document (ADR 0017); exceeding either is ErrLimit, not a verdict.
+// REQ: VER-041
+func TestXPathDocumentLimits(t *testing.T) {
+	const many = `every $i in 1 to 1000 satisfies $i gt 0`
+	schema := `<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+	<xs:simpleType name="n"><xs:restriction base="xs:integer"><xs:assertion test="` + many + `"/></xs:restriction></xs:simpleType>
+	<xs:complexType name="plain"/>
+	<xs:element name="r"><xs:complexType><xs:choice maxOccurs="unbounded">
+		<xs:element name="a"><xs:complexType><xs:assert test="` + many + `"/></xs:complexType></xs:element>
+		<xs:element name="n" type="n"/>
+		<xs:element name="t"><xs:alternative test="not(` + many + `)" type="xs:string"/><xs:alternative type="plain"/></xs:element>
+		<xs:element name="m"><xs:complexType>
+			<xs:assert test="string-length(string-join(for $i in 1 to 200000 return string($i), ',')) gt 0"/>
+		</xs:complexType></xs:element>
+	</xs:choice></xs:complexType></xs:element></xs:schema>`
+	docs := map[string]string{
+		"assert":      "<r>" + strings.Repeat("<a/>", 50) + "</r>",
+		"facet":       "<r>" + strings.Repeat("<n>1</n>", 50) + "</r>",
+		"alternative": "<r>" + strings.Repeat("<t/>", 50) + "</r>",
+		"memory":      "<r><m/></r>",
+	}
+	for _, c := range []struct {
+		doc     string
+		limits  xsd.DocumentLimits
+		limited bool
+	}{
+		{"assert", xsd.DocumentLimits{}, false},
+		{"assert", xsd.DocumentLimits{MaxXPathDocumentSteps: 20_000}, true},
+		{"assert", xsd.DocumentLimits{MaxXPathDocumentSteps: -1, MaxXPathSteps: 100_000}, false},
+		{"facet", xsd.DocumentLimits{MaxXPathDocumentSteps: 20_000}, true},
+		{"alternative", xsd.DocumentLimits{MaxXPathDocumentSteps: 20_000}, true},
+		{"memory", xsd.DocumentLimits{}, false},
+		{"memory", xsd.DocumentLimits{MaxXPathMemory: 1 << 20}, true},
+		{"memory", xsd.DocumentLimits{MaxXPathMemory: -1}, false},
+	} {
+		cfg := xsd.Config{Version: xsd.Version11, XPath: xsd11.XPath(), Document: c.limits}
+		set, err := cfg.Compile(fstest.MapFS{"s.xsd": {Data: []byte(schema)}}, "s.xsd")
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Twice: the budget of steps belongs to one document, so the second document starts with a full one.
+		for range 2 {
+			errs, err := set.Validate(strings.NewReader(docs[c.doc]))
+			if got := errors.Is(err, xsd.ErrLimit); got != c.limited || !c.limited && len(errs) != 0 {
+				t.Errorf("%s %+v: ErrLimit = %v (%v, %v), want %v", c.doc, c.limits, got, err, errs, c.limited)
+			}
+		}
+	}
+}
+
 // TestAssertionFacet: faseta xs:assertion typu prostego (część 2, 4.3.13): $value to wartość typowana bez
 // elementu kontekstu; asercje przechodzą na typ pochodny; działa dla elementów list, w wyborze członka unii, dla
 // atrybutów i w restrykcji treści prostej; '.' to błąd dynamiczny, więc asercja jest fałszywa.
