@@ -13,7 +13,15 @@ Every release lists its changes with an impact class and the requirements they t
 Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Known limitations:
 [docs/known-issues.md](docs/known-issues.md).
 
-## Unreleased
+## v0.9.0 (2026-12-31)
+
+XPath limits per document in XSD 1.1 mode (ADR 0017) and module `github.com/polestorm/goxsdgo/xsd11` v0.9.0 (tag
+`xsd11/v0.9.0`) on goxpath3go v0.3.0. XSD 1.0 mode, the default, reports every error of every in-scope W3C case and
+corpus document exactly as v0.8.0 (`TestDumpErrors`, when built with the same Go version).
+
+- **Class 0.** Release campaign (K5) on `e7457f5`: all ten fuzzers (six of the core, two of XSD 1.1 mode in the
+  core, two of the module `xsd11`), 24 core-hours each, without failure ([docs/test-log.md](docs/test-log.md)).
+  VER-001.
 
 - **Class 2.** XSD 1.1 mode: two new limits for XPath evaluation on untrusted documents (ADR 0017).
   `DocumentLimits.MaxXPathMemory` limits the memory estimate of the values one evaluation creates (default 64 MiB),

@@ -1,6 +1,7 @@
 # 0017 XPath limits per document: memory of one evaluation, steps of all evaluations
 
-Status: accepted · 2026-12-30 (the owner's decision to move the module `xsd11` to goxpath3go v0.3.0)
+Status: accepted · 2026-12-30 (the owner's decision to move the module `xsd11` to goxpath3go v0.3.0); released in v0.9.0
+(2026-12-31)
 
 ## Context
 

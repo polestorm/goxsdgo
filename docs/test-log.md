@@ -4,7 +4,50 @@ Releases, fuzzing campaigns and runs of the test corpora, one entry per event. E
 corrected. Earlier history (v0.1.0–v0.7.0, every campaign since 2026-11-25) is in [fuzzing.md](fuzzing.md) and
 [testing.md](testing.md) (Polish). Fuzzing time is counted in core-hours per fuzzer: on pgx1 (NVIDIA GB10: 10 fast
 and 10 slower cores) only the 10 fast cores count, so with P > 10 processes in a campaign a fuzzer gets
-wall-clock time × its processes × 10/P.
+wall-clock time × its processes × 10/P; on P16 (i9-13980HX) likewise only the 8 fast cores (× 8/P).
+
+## v0.9.0 — 2026-12-31
+
+XPath limits per document in XSD 1.1 mode (ADR 0017) and module `github.com/polestorm/goxsdgo/xsd11` v0.9.0 (tag
+`xsd11/v0.9.0`, on goxpath3go v0.3.0, goregexgo v0.3.0 and goxmlgo v0.6.0; the core depends on goxmlgo v0.6.0
+only). Library code of `e7457f5`; the tags are on the commit that adds this entry, which changes documentation and
+the required core version in `xsd11/go.mod` and `tools/xerces11/go.mod` only.
+
+### Fuzzing
+
+Release campaign on `e7457f5` (K5), two jobs at once, 24 core-hours per fuzzer, test binaries built with
+`-fuzz=Fuzz` (every log starts with "gathering baseline coverage"). Job `goxsdgo-e7457f5` on M5 Pro (darwin/arm64,
+Apple M5 Pro, Go 1.26.6), 2026-12-30 16:40 – 2026-12-31 04:40 CET, six fuzzers, 2 processes each (12 in total); job
+`goxsdgo-e7457f5-2` on P16 (linux/amd64, i9-13980HX, Go 1.27.5), 2026-12-30 13:47 – 2026-12-31 01:47 CET, four
+fuzzers, 4 processes each (16 in total; only the 8 fast cores count, so 12 h × 4 × 8/16 = 24 core-hours). The two
+stations ran different Go versions: M5 Pro had not yet been moved to Go 1.27.5.
+
+| Fuzzer | Package | Station | Wall clock | Processes | Core-hours | Executions | New failing inputs | Result |
+|---|---|---|---|---|---|---|---|---|
+| `FuzzValidate` | `xsd` | M5 Pro | 12 h | 2 | 24 | 1,542,012,492 | 0 | ok |
+| `FuzzCompile` | `xsd` | M5 Pro | 12 h | 2 | 24 | 1,567,058,701 | 0 | ok |
+| `FuzzValidateV11` | `xsd` | M5 Pro | 12 h | 2 | 24 | 1,312,047,429 | 0 | ok |
+| `FuzzCompileV11` | `xsd` | M5 Pro | 12 h | 2 | 24 | 1,335,676,632 | 0 | ok |
+| `FuzzValidate11` | `xsd11` | M5 Pro | 12 h | 2 | 24 | 1,329,579,187 | 0 | ok |
+| `FuzzCompile11` | `xsd11` | M5 Pro | 12 h | 2 | 24 | 1,244,501,766 | 0 | ok |
+| `FuzzDecimal` | `internal/datatypes` | P16 | 12 h | 4 | 24 | 2,545,602,564 | 0 | ok |
+| `FuzzLexical` | `internal/datatypes` | P16 | 12 h | 4 | 24 | 1,243,359,013 | 0 | ok |
+| `FuzzRegexTranslate` | `internal/regex` | P16 | 12 h | 4 | 24 | 1,666,565,499 | 0 | ok |
+| `FuzzContentModel` | `internal/schema` | P16 | 12 h | 4 | 24 | 1,850,320,215 | 0 | ok |
+
+Total: 240 core-hours, 15.64 billion executions, no failure; every fuzzer of v0.9.0 ran 24 core-hours on the
+release code, the longest wall-clock run was 12 h. Raw rows: [fuzzing.md](fuzzing.md), section "K5 campaign on
+candidate `e7457f5`".
+
+### Test corpora
+
+Measured with Go 1.27.5 on Apple M4 (darwin/arm64) unless stated otherwise.
+
+| Date | Commit | Corpus | Result |
+|---|---|---|---|
+| 2026-12-31 | `e7457f5` | W3C XSD 1.0 test suite (in scope) | 39,369 / 39,439 passed, unchanged; `TestDumpErrors` (56,522 lines) built with Go 1.26.12 identical to v0.8.0 (SHA-256 `c1abb66c…`); built with Go 1.27.5 `2f8a3d23…`, the same as v0.8.0 built with Go 1.27.5: 5 `Message` texts quote U+2FFC–U+2FFF literally instead of as `\u` escapes, because Go 1.27 treats them as printable ([testing.md](testing.md), row of 2026-12-30) |
+| 2026-12-31 | `e7457f5` | W3C test suite, XSD 1.1 mode (in scope) | 41,614 / 41,661 passed, unchanged (ratchet `testdata/w3c/xsdtests-1.1.ratchet`); the other 47: KI-19 |
+| 2026-12-31 | `e7457f5` | MF schemas and documents | 170 / 170 schemas compile; 15 / 15 documents with the expected verdict and errors |
 
 ## v0.8.0 — 2026-12-21
 

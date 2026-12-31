@@ -332,3 +332,26 @@ osiągają, jest w `1ce471f` taki sam (docs/test-log.md). K5 spełnione dla kand
 | 2026-12-20 14:54 | `1ce471f` | ./internal/schema | `FuzzContentModel` | 9h36m0s | 2953880105 | ok (pgx1 (linux/arm64, GB10), 4 procesy) |
 | 2026-12-20 14:54 | `1ce471f` | ./internal/datatypes | `FuzzLexical` | 9h36m0s | 2520518528 | ok (pgx1 (linux/arm64, GB10), 4 procesy) |
 | 2026-12-20 14:54 | `1ce471f` | ./internal/regex | `FuzzRegexTranslate` | 9h36m0s | 3352392337 | ok (pgx1 (linux/arm64, GB10), 4 procesy) |
+
+## K5 campaign on candidate `e7457f5` (v0.9.0, XPath limits per document)
+
+Submitted 2026-12-30 with `fuzzboard submit` in two jobs, 24 core-hours per fuzzer, test binaries built with
+`-fuzz=Fuzz` (every log starts with "gathering baseline coverage"). M5 Pro (`goxsdgo-e7457f5`, Go 1.26.6): the six
+fuzzers of the packages `xsd` and `xsd11`, 2 processes each for 12 h (12 processes, the station limit). P16
+(`goxsdgo-e7457f5-2`, Go 1.27.5): the four fuzzers of the internal packages, 4 processes each for 12 h (16 processes;
+only the 8 fast cores count: 12 h × 4 × 8/16 = 24 h). All ten passed without failure (1.24–2.55 billion executions,
+15.64 billion in total), no new failing inputs; the fuzzing caches of both jobs were cleared. K5 met for candidate
+`e7457f5`.
+
+| Date | Commit | Package | Fuzzer | Time | Executions | Result |
+|---|---|---|---|---|---|---|
+| 2026-12-30 16:40 | `e7457f5` | ./xsd | `FuzzValidate` | 12h0m1s | 1542012492 | ok (M5 Pro, 2 processes) |
+| 2026-12-30 16:40 | `e7457f5` | ./xsd | `FuzzCompile` | 12h0m1s | 1567058701 | ok (M5 Pro, 2 processes) |
+| 2026-12-30 16:40 | `e7457f5` | ./xsd | `FuzzValidateV11` | 12h0m1s | 1312047429 | ok (M5 Pro, 2 processes) |
+| 2026-12-30 16:40 | `e7457f5` | ./xsd | `FuzzCompileV11` | 12h0m1s | 1335676632 | ok (M5 Pro, 2 processes) |
+| 2026-12-30 16:40 | `e7457f5` | ./xsd11 | `FuzzValidate11` | 12h0m1s | 1329579187 | ok (M5 Pro, 2 processes) |
+| 2026-12-30 16:40 | `e7457f5` | ./xsd11 | `FuzzCompile11` | 12h0m2s | 1244501766 | ok (M5 Pro, 2 processes) |
+| 2026-12-30 13:47 | `e7457f5` | ./internal/datatypes | `FuzzDecimal` | 12h0m1s | 2545602564 | ok (P16 (linux/amd64, i9-13980HX), 4 processes) |
+| 2026-12-30 13:47 | `e7457f5` | ./internal/datatypes | `FuzzLexical` | 12h0m1s | 1243359013 | ok (P16 (linux/amd64, i9-13980HX), 4 processes) |
+| 2026-12-30 13:47 | `e7457f5` | ./internal/schema | `FuzzContentModel` | 12h0m1s | 1850320215 | ok (P16 (linux/amd64, i9-13980HX), 4 processes) |
+| 2026-12-30 13:47 | `e7457f5` | ./internal/regex | `FuzzRegexTranslate` | 12h0m1s | 1666565499 | ok (P16 (linux/amd64, i9-13980HX), 4 processes) |
