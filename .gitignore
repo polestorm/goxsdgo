@@ -15,3 +15,6 @@ __pycache__/
 # skompilowane programy
 /tools/compare/compare
 /cmd/goxsdgo/goxsdgo
+
+# Binary of go build in tools/xerces11
+/tools/xerces11/xerces11

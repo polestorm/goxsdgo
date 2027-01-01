@@ -10,7 +10,7 @@ require (
 require (
 	github.com/polestorm/goregexgo v0.3.0 // indirect
 	github.com/polestorm/goxmlgo v0.6.0 // indirect
-	github.com/polestorm/goxpath3go v0.3.0 // indirect
+	github.com/polestorm/goxpath3go v0.4.0 // indirect
 )
 
 replace (

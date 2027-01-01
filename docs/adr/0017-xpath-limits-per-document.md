@@ -45,3 +45,12 @@ share (its ADR 0013). The session of goxpath3go recommended both for goxsdgo.
 - The memory limit is an estimate from the sizes of values, not the heap: the same document and schema give the same
   result on every run (determinism, ADR 0001).
 - XSD 1.0 mode and schemas without XPath are not affected.
+
+## Addendum (2027-01-01): size of expressions
+
+goxpath3go v0.4.0 (its ADR 0015) refuses at compilation an expression with more than 100,000 links of chains
+(`MaxExprLinks`). The module
+`xsd11` reports that refusal like any other static error of the expression: the schema is rejected with the code of
+the construct (VER-042). The limit is not configurable through `xsd.DocumentLimits`: it applies to the schema, which
+is compiled once, and no ordinary assertion comes close to it.
+

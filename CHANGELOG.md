@@ -13,6 +13,19 @@ Every release lists its changes with an impact class and the requirements they t
 Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Known limitations:
 [docs/known-issues.md](docs/known-issues.md).
 
+## Unreleased
+
+- **Class 2.** XSD 1.1 mode: module `xsd11` on goxpath3go v0.4.0 (was v0.3.0; goxmlgo v0.6.0 and goregexgo v0.3.0
+  unchanged). goxpath3go now refuses to compile an expression with more than 100,000 links of chains (binary
+  operators, path steps, predicates, calls), so a schema with such an assertion, assertion facet or type
+  alternative is rejected with `as-props-correct.2` or `ta-props-correct.2`; before, it compiled. Ordinary
+  expressions are far below the limit. Limits given to an evaluation next to a budget now apply to that evaluation
+  instead of being a usage error; `xsd11` does not combine them, so its behaviour is unchanged. The core and XSD 1.0
+  mode are unchanged. VER-042.
+- **Class 0.** The commit of v0.9.0 added by mistake the binary `tools/xerces11/xerces11` (8.9 MB, a build of the
+  comparison tool, not part of any module zip: `tools/xerces11` is a module of its own and not published); it is
+  removed and ignored. VER-001.
+
 ## v0.9.0 (2026-12-31)
 
 XPath limits per document in XSD 1.1 mode (ADR 0017) and module `github.com/polestorm/goxsdgo/xsd11` v0.9.0 (tag
