@@ -3,7 +3,7 @@ module github.com/polestorm/goxsdgo/tools/xerces11
 go 1.26
 
 require (
-	github.com/polestorm/goxsdgo v0.9.0
+	github.com/polestorm/goxsdgo v0.10.0
 	github.com/polestorm/goxsdgo/xsd11 v0.0.0
 )
 

@@ -4,7 +4,7 @@ go 1.26
 
 require (
 	github.com/polestorm/goxpath3go v0.4.0
-	github.com/polestorm/goxsdgo v0.9.0
+	github.com/polestorm/goxsdgo v0.10.0
 )
 
 require (

@@ -1,8 +1,8 @@
 {
   "note": "Pomiary wykonywane poza `go test` (libxml2 przez tools/compare, plik 1 GB, korpus prywatny, testy odbiorcy), z których korzysta pakiet dowodów (tools/evidence, docs/evidence.md). Wartości przepisane z docs/testing.md; po nowym pomiarze zmień je tutaj i zbuduj pakiet ponownie. Korpus prywatny wyłącznie jako liczby zbiorcze.",
   "candidate": {
-    "commit": "e7457f5",
-    "note": "Kandydat do wydania: v0.9.0 (limity XPath na dokument, ADR 0017; od 2026-12-30, wydany 2026-12-31; wcześniej 1ce471f = v0.8.0, 6eccbbd = v0.7.1, 0ea74f9 = v0.7.0, 7c25128, 72166c9 = v0.6.0, ae99efe = v0.5.0, 140b2de = v0.4.1, 4749d94 = v0.4.0, 51b65ae, etap 7). K5 liczy godziny fuzzingu na nim i na commitach, które nie zmieniają kodu biblioteki (docs/fuzzing.md)."
+    "commit": "7377d6a",
+    "note": "Kandydat do wydania: v0.10.0 (moduł xsd11 na goxpath3go v0.4.0; od 2027-01-01, wydany 2027-01-01; wcześniej e7457f5 = v0.9.0, 1ce471f = v0.8.0, 6eccbbd = v0.7.1, 0ea74f9 = v0.7.0, 7c25128, 72166c9 = v0.6.0, ae99efe = v0.5.0, 140b2de = v0.4.1, 4749d94 = v0.4.0, 51b65ae, etap 7). K5 liczy godziny fuzzingu na nim i na commitach, które nie zmieniają kodu biblioteki (docs/fuzzing.md)."
   },
   "k3": {
     "date": "2026-11-25",

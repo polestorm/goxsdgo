@@ -6,6 +6,41 @@ corrected. Earlier history (v0.1.0–v0.7.0, every campaign since 2026-11-25) is
 and 10 slower cores) only the 10 fast cores count, so with P > 10 processes in a campaign a fuzzer gets
 wall-clock time × its processes × 10/P; on P16 (i9-13980HX) likewise only the 8 fast cores (× 8/P).
 
+## v0.10.0 — 2027-01-01
+
+Module `github.com/polestorm/goxsdgo/xsd11` v0.10.0 (tag `xsd11/v0.10.0`) on goxpath3go v0.4.0 (was v0.3.0),
+goregexgo v0.3.0 and goxmlgo v0.6.0; the core depends on goxmlgo v0.6.0 only and its code is the same as in
+v0.9.0. Library code of `7377d6a`; the tags are on the commit that adds this entry, which changes documentation, the
+counting of K5 in `tools/evidence` and the required core version in `xsd11/go.mod` and `tools/xerces11/go.mod`
+only.
+
+### Fuzzing
+
+Release campaign on `7377d6a` (K5) for the two fuzzers of the module `xsd11`, job `goxsdgo-7377d6a` on M5 Pro
+(darwin/arm64, Apple M5 Pro, Go 1.27.5), 2027-01-01 11:48 – 15:48 CET, 6 processes each (12 in total), test binaries
+built with `-fuzz=Fuzz` (every log starts with "gathering baseline coverage").
+
+| Fuzzer | Package | Station | Wall clock | Processes | Core-hours | Executions | New failing inputs | Result |
+|---|---|---|---|---|---|---|---|---|
+| `FuzzValidate11` | `xsd11` | M5 Pro | 4 h | 6 | 24 | 1,266,320,688 | 0 | ok |
+| `FuzzCompile11` | `xsd11` | M5 Pro | 4 h | 6 | 24 | 1,187,066,290 | 0 | ok |
+
+Total: 48 core-hours, 2.45 billion executions, no failure. The eight fuzzers of the core reach no code changed since
+`e7457f5` (the difference is in the module `xsd11`, tools, documents and `.gitignore`), so their 24 core-hours each
+from the campaign of v0.9.0 below count for this release; every fuzzer of v0.10.0 ran 24 core-hours on code
+identical to the release, the longest wall-clock run was 12 h. Raw rows: [fuzzing.md](fuzzing.md), section "K5
+campaign on candidate `7377d6a`", and the rule on nested modules in its section "Jak liczymy godziny do K5".
+
+### Test corpora
+
+Measured with Go 1.27.5 on Apple M4 (darwin/arm64).
+
+| Date | Commit | Corpus | Result |
+|---|---|---|---|
+| 2027-01-01 | `7377d6a` | W3C XSD 1.0 test suite (in scope) | 39,369 / 39,439 passed, unchanged (core unchanged since v0.9.0) |
+| 2027-01-01 | `7377d6a` | W3C test suite, XSD 1.1 mode (in scope) | 41,614 / 41,661 passed, unchanged (ratchet `testdata/w3c/xsdtests-1.1.ratchet`); the other 47: KI-19 |
+| 2027-01-01 | `7377d6a` | MF schemas and documents | 170 / 170 schemas compile; 15 / 15 documents with the expected verdict and errors |
+
 ## v0.9.0 — 2026-12-31
 
 XPath limits per document in XSD 1.1 mode (ADR 0017) and module `github.com/polestorm/goxsdgo/xsd11` v0.9.0 (tag

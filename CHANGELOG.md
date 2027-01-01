@@ -13,7 +13,15 @@ Every release lists its changes with an impact class and the requirements they t
 Tags up to v0.3.0 are annotated, not signed; from v0.4.0 on, tags are signed. Known limitations:
 [docs/known-issues.md](docs/known-issues.md).
 
-## Unreleased
+## v0.10.0 (2027-01-01)
+
+Module `github.com/polestorm/goxsdgo/xsd11` v0.10.0 (tag `xsd11/v0.10.0`) on goxpath3go v0.4.0. The core is the
+same as in v0.9.0; XSD 1.0 mode reports every error exactly as v0.9.0.
+
+- **Class 0.** Release campaign (K5) on `7377d6a`: the two fuzzers of the module `xsd11`, 24 core-hours each,
+  without failure; the eight fuzzers of the core keep their 24 core-hours from v0.9.0, because the core is
+  unchanged. `tools/evidence` now counts a change in the nested module `xsd11` only against its own fuzzers, and
+  does not count `.gitignore` as library code ([docs/fuzzing.md](docs/fuzzing.md)). VER-001, EVD-003.
 
 - **Class 2.** XSD 1.1 mode: module `xsd11` on goxpath3go v0.4.0 (was v0.3.0; goxmlgo v0.6.0 and goregexgo v0.3.0
   unchanged). goxpath3go now refuses to compile an expression with more than 100,000 links of chains (binary

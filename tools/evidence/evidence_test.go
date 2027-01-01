@@ -118,12 +118,29 @@ func TestFuzzHoursCountOnlyCleanRunsOfTheCandidate(t *testing.T) {
 	if len(runs) != 5 {
 		t.Fatalf("%d runs: %+v", len(runs), runs)
 	}
-	total := countFuzzHours(runs, func(c string) bool { return c == "abc1234" || c == "def5678" })
+	total := countFuzzHours(runs, func(r FuzzRun) bool { return r.Commit == "abc1234" || r.Commit == "def5678" })
 	if total != 15*time.Minute+3*time.Second {
 		t.Errorf("counted %v; rows %+v", total, runs)
 	}
 	if !runs[1].Dirty || runs[1].Counted || runs[2].Counted || runs[3].Counted || !runs[4].Blind || runs[4].Counted {
 		t.Errorf("flags: %+v", runs)
+	}
+}
+
+// TestLibraryPathspec: the nested module xsd11 is library code only for its own fuzzers; .gitignore never is.
+// REQ: EVD-003
+func TestLibraryPathspec(t *testing.T) {
+	for _, c := range []struct {
+		pkg   string
+		xsd11 bool
+	}{{"./xsd", false}, {"./internal/datatypes", false}, {"./xsd11", true}, {"xsd11", true}, {"./xsd11x", false}} {
+		spec := strings.Join(libraryPathspec(c.pkg), " ")
+		if got := !strings.Contains(spec, ":!xsd11"); got != c.xsd11 {
+			t.Errorf("%s: xsd11 counted = %v, want %v (%s)", c.pkg, got, c.xsd11, spec)
+		}
+		if !strings.Contains(spec, ":!.gitignore") {
+			t.Errorf("%s: .gitignore counted (%s)", c.pkg, spec)
+		}
 	}
 }
 

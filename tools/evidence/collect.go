@@ -668,13 +668,13 @@ func parseFuzzJournal(text string) []FuzzRun {
 	return out
 }
 
-// countFuzzHours oznacza wiersze liczone do K5 i zwraca ich łączny czas. same mówi, czy commit ma ten sam kod
-// biblioteki co kandydat.
-func countFuzzHours(runs []FuzzRun, same func(commit string) bool) time.Duration {
+// countFuzzHours oznacza wiersze liczone do K5 i zwraca ich łączny czas. same says whether the row's commit has
+// the same library code as the candidate for the row's package.
+func countFuzzHours(runs []FuzzRun, same func(r FuzzRun) bool) time.Duration {
 	var total time.Duration
 	for i := range runs {
 		r := &runs[i]
-		r.Counted = strings.HasPrefix(r.Result, "ok") && !r.Dirty && !r.Blind && r.seconds > 0 && r.Commit != "" && same(r.Commit)
+		r.Counted = strings.HasPrefix(r.Result, "ok") && !r.Dirty && !r.Blind && r.seconds > 0 && r.Commit != "" && same(*r)
 		if r.Counted {
 			total += r.seconds
 		}

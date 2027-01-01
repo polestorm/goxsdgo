@@ -59,6 +59,11 @@ go -C tools/fuzz run . -root ../.. -import /ścieżka/do/journal.tsv   # wynik z
   `testdata/fuzz/<Fuzzer>/` jako test regresji, a godziny liczymy od nowego commitu.
 - Od v0.5.0 (ADR 0014) kod czytnika jest w module goxmlgo; jego wersja w `go.mod` jest częścią kodu biblioteki, więc
   podbicie goxmlgo zeruje licznik tak samo jak zmiana kodu goxsdgo.
+- Since 2027-01-01 the nested module `xsd11` (its own `go.mod`, it imports the core and the core does not import it)
+  is library code only for its own fuzzers (`FuzzCompile11`, `FuzzValidate11`): a change in `xsd11`, including its
+  goxpath3go version, resets their count but not that of the fuzzers of the core, which cannot reach it. A change in
+  the core resets every fuzzer, those of `xsd11` too. `.gitignore` is not library code. `tools/evidence` applies
+  this per row (`libraryPathspec`).
 - Wejścia startowe pochodzą z pobranych danych testowych (schematy i przykłady MF, próbka zestawu W3C; do v0.4.1
   także XML Conformance dla `FuzzReader`); bez nich fuzzery startują z wejść wpisanych w kod. Danych prywatnych nie używamy.
 
@@ -355,3 +360,17 @@ only the 8 fast cores count: 12 h × 4 × 8/16 = 24 h). All ten passed without f
 | 2026-12-30 13:47 | `e7457f5` | ./internal/datatypes | `FuzzLexical` | 12h0m1s | 1243359013 | ok (P16 (linux/amd64, i9-13980HX), 4 processes) |
 | 2026-12-30 13:47 | `e7457f5` | ./internal/schema | `FuzzContentModel` | 12h0m1s | 1850320215 | ok (P16 (linux/amd64, i9-13980HX), 4 processes) |
 | 2026-12-30 13:47 | `e7457f5` | ./internal/regex | `FuzzRegexTranslate` | 12h0m1s | 1666565499 | ok (P16 (linux/amd64, i9-13980HX), 4 processes) |
+
+## K5 campaign on candidate `7377d6a` (v0.10.0, module `xsd11` on goxpath3go v0.4.0)
+
+Submitted 2027-01-01 with `fuzzboard submit`, 24 core-hours per fuzzer, test binaries built with `-fuzz=Fuzz` (every
+log starts with "gathering baseline coverage"). Only the two fuzzers of the module `xsd11` ran: since `e7457f5` the
+core is unchanged (the difference is in `xsd11`, tools, documents and `.gitignore`), so the eight fuzzers of the
+core keep their 24 core-hours from the campaign on `e7457f5` (rule above). M5 Pro (`goxsdgo-7377d6a`, Go 1.27.5):
+6 processes each for 4 h (12 processes, the station limit). Both passed without failure (2.45 billion executions),
+no new failing inputs; the fuzzing cache was cleared. K5 met for candidate `7377d6a`.
+
+| Date | Commit | Package | Fuzzer | Time | Executions | Result |
+|---|---|---|---|---|---|---|
+| 2027-01-01 11:48 | `7377d6a` | ./xsd11 | `FuzzValidate11` | 4h0m1s | 1266320688 | ok (M5 Pro, 6 processes) |
+| 2027-01-01 11:48 | `7377d6a` | ./xsd11 | `FuzzCompile11` | 4h0m2s | 1187066290 | ok (M5 Pro, 6 processes) |

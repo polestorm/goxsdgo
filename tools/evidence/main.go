@@ -153,7 +153,7 @@ func build(root string, streamMB int, now time.Time) (*Evidence, map[string][]by
 	journal, _ := os.ReadFile(filepath.Join(root, "docs", "fuzzing.md"))
 	fuzz := parseFuzzJournal(string(journal))
 	candidate := meas.Candidate.Commit
-	in.FuzzHours = countFuzzHours(fuzz, func(commit string) bool { return sameLibrary(root, candidate, commit) })
+	in.FuzzHours = countFuzzHours(fuzz, func(r FuzzRun) bool { return sameLibrary(root, candidate, r.Commit, r.Package) })
 
 	libText, _ := os.ReadFile(filepath.Join(root, "docs", "differences-libxml2.md"))
 	in.DiffTotal, in.DiffUncat, in.DiffStamp, in.DiffFound = differencesLibxml2(string(libText))
@@ -216,23 +216,41 @@ func testEnv() []string {
 	return env
 }
 
-// sameLibrary mówi, czy commit ma ten sam kod biblioteki co kandydat: różnica poza testami, danymi testowymi
-// (w każdym katalogu testdata), dokumentami (docs i pliki .md), narzędziami, CI i ustawieniami Claude jest pusta
-// (docs/fuzzing.md, „Jak liczymy godziny do K5”). W pathspec bez „glob” gwiazdka obejmuje też „/”.
-func sameLibrary(root, candidate, commit string) bool {
+// sameLibrary says whether commit has the same library code as the candidate for a fuzzer of package pkg: the
+// difference outside tests, test data (in every testdata directory), documents (docs and .md files), tools, CI,
+// Claude settings and .gitignore is empty (docs/fuzzing.md, "Jak liczymy godziny do K5"). For a package of the
+// core the nested modules (libraryModules) do not count either: the core does not import them. In a pathspec
+// without "glob" an asterisk also matches "/".
+func sameLibrary(root, candidate, commit, pkg string) bool {
 	if candidate == "" || commit == "" {
 		return false
 	}
 	if strings.HasPrefix(candidate, commit) || strings.HasPrefix(commit, candidate) {
 		return true
 	}
-	cmd := exec.Command("git", append([]string{"diff", "--quiet", candidate, commit, "--", "."}, libraryExcludes...)...)
+	cmd := exec.Command("git", append([]string{"diff", "--quiet", candidate, commit, "--", "."}, libraryPathspec(pkg)...)...)
 	cmd.Dir = root
 	return cmd.Run() == nil
 }
 
 // libraryExcludes: ścieżki, które nie są kodem biblioteki (sameLibrary, docs/evidence.md K5).
-var libraryExcludes = []string{":!*_test.go", ":!*testdata/*", ":!docs", ":!*.md", ":!tools", ":!.github", ":!.claude"}
+var libraryExcludes = []string{":!*_test.go", ":!*testdata/*", ":!docs", ":!*.md", ":!tools", ":!.github", ":!.claude", ":!.gitignore"}
+
+// libraryModules: nested modules of the repository that the core does not import (xsd11 imports the core).
+var libraryModules = []string{"xsd11"}
+
+// libraryPathspec gives the exclusions of sameLibrary for a fuzzer of package pkg ("./xsd", "./xsd11"): a nested
+// module counts only for its own fuzzers.
+func libraryPathspec(pkg string) []string {
+	out := append([]string(nil), libraryExcludes...)
+	p := strings.TrimPrefix(pkg, "./")
+	for _, m := range libraryModules {
+		if p != m && !strings.HasPrefix(p, m+"/") {
+			out = append(out, ":!"+m)
+		}
+	}
+	return out
+}
 
 func runCmd(dir string, env []string, name string, args ...string) []byte {
 	out, _ := runCmdErr(dir, env, name, args...)
